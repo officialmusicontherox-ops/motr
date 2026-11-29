@@ -228,7 +228,7 @@ export default function ChartsView() {
                 <ol className="space-y-1.5">
                   {data.artists.map((artist) => (
                     <li
-                      key={artist.id}
+                      key={`${artist.rank}-${artist.name}`}
                       className="border-edge bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
                     >
                       <Rank n={artist.rank} />
@@ -257,7 +257,7 @@ export default function ChartsView() {
                 <ol className="space-y-1.5">
                   {(data.aiArtists ?? []).map((artist) => (
                     <li
-                      key={artist.id}
+                      key={`${artist.rank}-${artist.name}`}
                       className="border-edge bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
                     >
                       <Rank n={artist.rank} />
@@ -281,7 +281,7 @@ export default function ChartsView() {
                 <ol className="space-y-1.5">
                   {(data.battles ?? []).map((artist) => (
                     <li
-                      key={artist.id}
+                      key={`${artist.rank}-${artist.name}`}
                       className="border-edge bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
                     >
                       <Rank n={artist.rank} />
