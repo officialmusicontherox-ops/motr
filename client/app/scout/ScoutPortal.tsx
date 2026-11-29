@@ -180,7 +180,7 @@ export default function ScoutPortal() {
         <Leaderboard title="Top artists this week" empty="No swipes yet this week.">
           {data.weekly.artists.map((artist, i) => (
             <LeaderRow
-              key={artist.artistId}
+              key={`${i}-${artist.name}`}
               rank={i + 1}
               primary={artist.name}
               secondary={`${artist.tracks} track${artist.tracks === 1 ? "" : "s"} in rotation`}
