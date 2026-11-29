@@ -32,7 +32,9 @@
   # Pinned rather than left to drift. Next 16 wants a modern runtime, and a
   # silent major-version bump on the build image is the kind of thing that
   # breaks a deploy weeks after the change that caused it.
-  NODE_VERSION = "22"
+  # 24 since 28 Nov 2026: matches the laptop every check runs on. Node 22
+  # loses security fixes in April 2027.
+  NODE_VERSION = "24"
 
 # No [[plugins]] block on purpose: Netlify detects Next.js and installs its
 # own runtime at the version it supports. Pinning the plugin here is how you
