@@ -77,8 +77,8 @@ export default function AdminEmailProblems() {
       ) : (
         <>
           <ul className="space-y-2">
-            {rows.slice(shown * page.pageSize, shown * page.pageSize + page.pageSize).map((r) => (
-              <li key={r.email} className="border-edge bg-surface rounded-xl border p-3">
+            {rows.slice(shown * page.pageSize, shown * page.pageSize + page.pageSize).map((r, i) => (
+              <li key={`${i}-${r.email}`} className="border-edge bg-surface rounded-xl border p-3">
                 <p className="text-sm font-semibold">
                   {r.artistName ?? (r.who === "listener" ? "Listener" : "Not on MOTR")}
                   {r.who === "artist" && (

@@ -233,7 +233,7 @@ export default function AdminChartBlast({
               <p className="motr-label text-muted mb-1.5">Top artists</p>
               <ol className="space-y-1 text-sm">
                 {preview.artists.map((a, i) => (
-                  <li key={a.name} className="flex gap-2">
+                  <li key={`${i}-${a.name}`} className="flex gap-2">
                     <span className="text-muted w-5 tabular-nums">{i + 1}</span>
                     <span className="truncate">{a.name}</span>
                   </li>
@@ -244,7 +244,7 @@ export default function AdminChartBlast({
               <p className="motr-label text-muted mb-1.5">AI artists</p>
               <ol className="space-y-1 text-sm">
                 {preview.aiArtists.map((a, i) => (
-                  <li key={a.name} className="flex gap-2">
+                  <li key={`${i}-${a.name}`} className="flex gap-2">
                     <span className="text-muted w-5 tabular-nums">{i + 1}</span>
                     <span className="truncate">{a.name}</span>
                   </li>

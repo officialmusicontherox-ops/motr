@@ -117,8 +117,8 @@ export default function AdminArtistUpdates() {
 
       {preview && preview.artists > 0 && (
         <ul className="mt-4 space-y-2">
-          {preview.recipients.slice(0, list.visible).map((r) => (
-            <li key={r.artistId} className="border-edge bg-surface rounded-xl border p-3">
+          {preview.recipients.slice(0, list.visible).map((r, i) => (
+            <li key={`${i}-${r.artistId}`} className="border-edge bg-surface rounded-xl border p-3">
               <p className="font-medium">{r.artistName}</p>
               <p className="text-muted truncate text-xs">{r.email}</p>
               <ul className="mt-2 space-y-1">

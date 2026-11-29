@@ -508,7 +508,7 @@ function TrackRow({ track: t }: { track: ScoutTrack }) {
             <p className="text-muted mt-1 text-xs">
               More liked than{" "}
               {t.benchmark.beats.map((b, i) => (
-                <span key={b.title}>
+                <span key={`${i}-${b.title}`}>
                   {i > 0 && " and "}
                   <span className="text-ink">
                     &ldquo;{b.title}&rdquo; by {b.artistName}
@@ -526,7 +526,7 @@ function TrackRow({ track: t }: { track: ScoutTrack }) {
         <p className="text-muted mt-3 text-xs">
           <span className="motr-label">Catching in</span>{" "}
           {places.map((p, i) => (
-            <span key={p.name}>
+            <span key={`${i}-${p.name}`}>
               {i > 0 && " · "}
               <span className="text-ink">{p.name}</span> {p.swipes}
             </span>
