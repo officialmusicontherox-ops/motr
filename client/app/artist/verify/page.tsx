@@ -32,7 +32,7 @@ export default async function ArtistVerifyPage({
         <>
           <h1 className="font-display text-3xl uppercase tracking-wide">Link expired</h1>
           <p className="text-muted max-w-sm text-sm leading-relaxed">
-            Sign-in links last 30 minutes and work once. Ask for a fresh one.
+            Sign-in links work once and expire after a while. Ask for a fresh one.
           </p>
           <Link
             href="/artist"

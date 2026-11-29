@@ -23,7 +23,15 @@ export type ArtistLinkResult =
   | { ok: true; token: string; email: string; name: string }
   | { ok: false; reason: "unknown" | "no-tracks" | "throttled" };
 
-export async function createArtistLoginToken(rawEmail: string): Promise<ArtistLinkResult> {
+/**
+ * `ttlMinutes` is 30 for a link the artist asked for. The confirmation sent
+ * the moment they submit uses a day, because it is read later on a phone as
+ * often as straight away, and it only reaches the inbox that owns the songs.
+ */
+export async function createArtistLoginToken(
+  rawEmail: string,
+  ttlMinutes: number = TTL_MINUTES
+): Promise<ArtistLinkResult> {
   const email = rawEmail.trim().toLowerCase();
   if (!email) return { ok: false, reason: "unknown" };
 
@@ -48,7 +56,7 @@ export async function createArtistLoginToken(rawEmail: string): Promise<ArtistLi
     data: {
       email,
       tokenHash: hash(token),
-      expiresAt: new Date(Date.now() + TTL_MINUTES * 60 * 1000),
+      expiresAt: new Date(Date.now() + ttlMinutes * 60 * 1000),
     },
   });
 

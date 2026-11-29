@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { newSubmissionEmail, sendEmail, submissionReceivedEmail } from "@/lib/email";
-import { storyCardAttachment } from "@/lib/artistSharePage";
+import { newSubmissionEmail, sendEmail } from "@/lib/email";
+import { sendSubmissionConfirmation } from "@/lib/submissionConfirm";
 import { allowRequest, tooManyRequests } from "@/lib/rateLimit";
 
 /** Nobody submits six songs in one sitting; the form stops at five. */
@@ -62,17 +62,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ emailed: false, tracks: 0 });
   }
 
-  const artistMail = await sendEmail(
+  const artistMail = await sendSubmissionConfirmation(
     email,
-    submissionReceivedEmail({
-      tracks: tracks.map((t) => ({ id: t.id, title: t.title, artistName: t.artistName })),
-      requiredVotes: tracks[0].requiredFanVotes,
-      requiredRate: tracks[0].requiredApprovalRate,
-      // One graphic even for a batch. The rest are on their page, and a
-      // five-megabyte email helps nobody.
-      attachments: await storyCardAttachment(tracks[0]),
-    }),
-    { transactional: true }
+    tracks.map((t) => ({ id: t.id, title: t.title, artistName: t.artistName, artworkUrl: t.artworkUrl }))
   );
 
   if (process.env.EMAIL_REPLY_TO) {

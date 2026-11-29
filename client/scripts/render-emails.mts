@@ -16,7 +16,8 @@ show("WHEN A TRACK BREAKS THROUGH", trackBrokeThroughEmail({
 
 show("WHEN A TRACK IS SUBMITTED", submissionReceivedEmail({
   tracks: [{ id: "abc123", title: "I Get Flustered", artistName: "Trapper Walther" }],
-  requiredVotes: 75, requiredRate: 0.33,
+  pageUrl: "https://app.musicontherox.com/artist/verify?token=example",
+  attachments: [{ filename: "story.png", content: Buffer.from("") }],
 }));
 
 show("MILESTONE UPDATE", trackMilestoneEmail({

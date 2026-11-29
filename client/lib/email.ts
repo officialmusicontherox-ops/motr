@@ -393,17 +393,22 @@ export function refusedSubmissionEmail(params: {
  * right, so the ask belongs here rather than in a later nudge.
  */
 export function submissionReceivedEmail(params: {
+  /** The artist's account name, for the greeting. */
+  name?: string | null;
   tracks: { id: string; title: string; artistName: string }[];
-  requiredVotes: number;
-  requiredRate: number;
+  /** A link that signs them straight into their artist page, or null. */
+  pageUrl?: string | null;
   attachments?: Attachment[];
 }) {
-  const { tracks, requiredVotes, requiredRate, attachments } = params;
+  const { name, tracks, pageUrl, attachments } = params;
   const many = tracks.length > 1;
   const first = tracks[0];
+  const hasCard = (attachments?.length ?? 0) > 0;
+  const label = (t: string) =>
+    `<p style="margin:18px 0 6px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">${t}</p>`;
 
   // One email per batch, not one per track. Someone adding five songs in a
-  // sitting shouldn't get five near-identical emails — and a single one can
+  // sitting shouldn't get five near-identical emails, and a single one can
   // carry every share link, which five separate ones can't.
   const list = tracks
     .map(
@@ -416,6 +421,9 @@ export function submissionReceivedEmail(params: {
     )
     .join("");
 
+  // Everything an artist needs to share, in the first minute. This used to
+  // wait for a second email about their page, sent by an hourly job up to
+  // eighty minutes later, by which time the moment had passed.
   return {
     attachments,
     subject: many
@@ -423,20 +431,30 @@ export function submissionReceivedEmail(params: {
       : `"${first.title}" is live on MOTR`,
     html: shell(
       many ? "Your tracks are in the feed" : "Your track is in the feed",
-      `<p style="margin:0 0 12px">${
-        many
-          ? `All <strong style="color:#fff">${tracks.length}</strong> are now playing in the MOTR feed`
-          : `<strong style="color:#fff">${first.title}</strong> by ${first.artistName} is now playing in the MOTR feed`
-      }, where listeners hear thirty seconds with no artist name attached and decide on the music alone.</p>
-       <p style="margin:0 0 12px">To break through, a track needs <strong style="color:#fff">${Math.round(requiredRate * 100)}% approval across at least ${requiredVotes} listens</strong>. Nobody can buy past that. It is the one thing money does not open.</p>
-       <p style="margin:0 0 6px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">${many ? "YOUR LINKS" : "YOUR LINK"}</p>
-       <p style="margin:0 0 10px;font-size:14px">${many ? "Each link opens straight on that track" : "This link opens straight on your track"} rather than a random one, so everyone you send lands on it.</p>
+      `<p style="margin:0 0 12px">Hi ${leadName(name ?? first.artistName)},</p>
+       <p style="margin:0 0 12px">${
+         many
+           ? `All <strong style="color:#fff">${tracks.length}</strong> of your songs are now playing on MOTR`
+           : `<strong style="color:#fff">${first.title}</strong> is now playing on MOTR`
+       }, where listeners hear thirty seconds with no artist name attached and decide on the music alone.</p>
+       ${
+         hasCard
+           ? `${label("POST YOUR STORY GRAPHIC")}
+       <p style="margin:0 0 12px">Your story graphic is attached to this email. Save it and post it to your story now. It has a code on it that fans can scan to land straight on ${many ? "your first song" : "your song"}, so it works on a story where a link does not. Your own fans are the listeners most likely to swipe right.</p>`
+           : ""
+       }
+       ${label(many ? "YOUR LINKS" : "YOUR LINK")}
+       <p style="margin:0 0 10px;font-size:14px">${many ? "Each link opens straight on that song" : "This link opens straight on your song"} rather than a random one, so everyone you send lands on it.</p>
        ${list}
-       <p style="margin:14px 0 12px"><strong style="color:#fff">Send your own fans to ${many ? "these links" : "that link"}.</strong> It is the single thing that moves a track here, and your own audience are the listeners most likely to swipe right.</p>
-       <p style="margin:0 0 12px">Ask them to let the full thirty seconds play. A listener who hears it out counts double, so one patient fan is worth two who skip early.</p>
-       ${WEEKLY_PRIZE}
-       <p style="margin:16px 0 0;color:#8b8b8b;font-size:13px">We'll email you the moment ${many ? "one of them breaks" : "it breaks"} through. Nothing to do until then.</p>`,
-      { label: many ? "Open your first track" : "Open your track", url: `${APP_URL}/?track=${first.id}` }
+       <p style="margin:12px 0 0">Ask your fans to let the full thirty seconds play. A listener who hears it out counts double, so one patient fan is worth two who skip early.</p>
+       ${label("YOUR ARTIST PAGE")}
+       <p style="margin:0 0 12px">Your artist page shows where you stand on the charts, your battle for the week, and a story graphic for every song you've sent. ${
+         pageUrl
+           ? `The button below signs you straight in and works for the next 24 hours. After that, sign in any time at <a href="${APP_URL}/artist" style="color:#dcb55f">app.musicontherox.com/artist</a> with this email address.`
+           : `Sign in any time at <a href="${APP_URL}/artist" style="color:#dcb55f">app.musicontherox.com/artist</a> with this email address.`
+       }</p>
+       ${WEEKLY_PRIZE}`,
+      { label: "Open your artist page", url: pageUrl ?? `${APP_URL}/artist` }
     ),
   };
 }

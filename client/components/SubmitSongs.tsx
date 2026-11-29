@@ -70,6 +70,40 @@ export default function SubmitSongs({
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
+  // Phones that can hand an image straight to Instagram or TikTok through the
+  // share sheet. Only read once a submission is done, never on the first
+  // render, so the server's answer never shows.
+  const [canShareFiles] = useState(() => {
+    if (typeof navigator === "undefined" || typeof File === "undefined" || !navigator.canShare) return false;
+    try {
+      return navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] });
+    } catch {
+      return false;
+    }
+  });
+
+  /** Opens the phone's share sheet with the story graphic already attached. */
+  async function shareStory(trackId: string, title: string) {
+    setSharing(trackId);
+    try {
+      const res = await fetch(`/api/share-card/${trackId}`);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      const file = new File([blob], `${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "motr"}-story.png`, {
+        type: blob.type || "image/png",
+      });
+      await navigator.share({ files: [file] });
+    } catch (e) {
+      // Closing the share sheet is not a failure. Anything else falls back to
+      // the graphic itself, which can be saved and posted by hand.
+      if (!(e instanceof DOMException && e.name === "AbortError")) {
+        window.open(`/api/share-card/${trackId}`, "_blank", "noopener");
+      }
+    } finally {
+      setSharing(null);
+    }
+  }
   const [done, setDone] = useState<{ accepted: Accepted[]; rejected: Rejected[] } | null>(null);
 
   const filled = songs.filter((s) => s.url.trim() && s.genre && s.ai !== null);
@@ -195,8 +229,8 @@ export default function SubmitSongs({
               Now bring your people
             </p>
             <p className="text-muted mt-2 text-sm leading-relaxed">
-              Nothing breaks through without listeners backing it first, and your own fans are
-              the ones most likely to swipe right.{" "}
+              Your own fans are the listeners most likely to swipe right, and saves are what move
+              the charts.{" "}
               {many ? "Each link opens on that track" : "This link opens on your track"} rather
               than a random one, so everyone you send lands straight on it. The graphic has a code
               on it people can scan, so it works on a story where a link does not.
@@ -213,9 +247,18 @@ export default function SubmitSongs({
                   <p className="text-sm font-semibold text-ink">{t.title}</p>
                   <p className="text-gold mt-1 break-all text-xs">{shareUrl}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {/* First, and the only one that is a file: this is the
-                        moment they are most likely to post, and a graphic
-                        they have to go and find later is one nobody finds. */}
+                    {/* First: this is the moment they are most likely to post.
+                        On a phone it opens the share sheet with the graphic
+                        already in it, so Instagram or TikTok is one tap away. */}
+                    {canShareFiles && (
+                      <button
+                        onClick={() => void shareStory(t.id, t.title)}
+                        disabled={sharing === t.id}
+                        className="bg-gold text-bg rounded-full px-4 py-2 text-xs font-bold disabled:opacity-50"
+                      >
+                        {sharing === t.id ? "Opening..." : "Share to your story"}
+                      </button>
+                    )}
                     <a
                       href={`/api/share-card/${t.id}`}
                       // Opened, not downloaded: a download sends an iPhone
@@ -223,9 +266,13 @@ export default function SubmitSongs({
                       // held down and saved to Photos like any picture.
                       target="_blank"
                       rel="noreferrer"
-                      className="bg-gold text-bg rounded-full px-4 py-2 text-xs font-bold"
+                      className={
+                        canShareFiles
+                          ? "border-edge hover:border-gold rounded-full border px-4 py-2 text-xs font-semibold transition"
+                          : "bg-gold text-bg rounded-full px-4 py-2 text-xs font-bold"
+                      }
                     >
-                      Open story graphic
+                      {canShareFiles ? "Save graphic" : "Open story graphic"}
                     </a>
                     <button
                       onClick={() =>
@@ -266,14 +313,14 @@ export default function SubmitSongs({
             <a href="/artist" className="text-gold underline underline-offset-4">
               app.musicontherox.com/artist
             </a>{" "}
-            shows how many people opened your link and kept the song, and has a card you can post.
-            Sign in there any time with {artistEmail}.
+            shows where you stand on the charts, your battle for the week, and a story graphic for
+            every song.
           </p>
           )}
 
           <p className="text-muted max-w-sm text-xs leading-relaxed">
-            We&apos;ve emailed {artistEmail} with {many ? "all of these links" : "this link"}.
-            We&apos;ll be in touch the moment {many ? "one of them breaks" : "it breaks"} through.
+            We&apos;ve emailed {artistEmail} your story graphic, {many ? "these links" : "this link"}{" "}
+            and a button that signs you straight into your artist page.
           </p>
 
           <div className="mt-1 flex flex-wrap justify-center gap-3">
