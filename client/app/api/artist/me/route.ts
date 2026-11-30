@@ -76,7 +76,15 @@ export async function GET() {
             cancelledAt: null,
             OR: [{ trackAId: { in: ids } }, { trackBId: { in: ids } }],
           },
-          select: { id: true, trackAId: true, trackBId: true, settledAt: true, winnerId: true },
+          select: {
+            id: true,
+            trackAId: true,
+            trackBId: true,
+            votesA: true,
+            votesB: true,
+            settledAt: true,
+            winnerId: true,
+          },
         })
       : [],
   ]);
@@ -132,6 +140,10 @@ export async function GET() {
         url: `https://app.musicontherox.com/battles?b=${b.id}`,
         title: titleOf.get(mine) ?? "",
         closes: bWeek.label.split(" - ")[1],
+        // The running score, their song first. Live: each vote adds to it
+        // the moment it is cast. Skips count for nobody and are not shown.
+        votesMine: mine === b.trackAId ? b.votesA : b.votesB,
+        votesTheirs: mine === b.trackAId ? b.votesB : b.votesA,
         // Only once decided early by a forfeit; otherwise voting is open.
         result: b.settledAt ? (b.winnerId === mine ? "won" : b.winnerId ? "lost" : "tie") : null,
       };

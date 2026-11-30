@@ -17,7 +17,14 @@ type Track = {
   addedAt: string;
 };
 
-type Battle = { url: string; title: string; closes: string; result: "won" | "lost" | "tie" | null };
+type Battle = {
+  url: string;
+  title: string;
+  closes: string;
+  result: "won" | "lost" | "tie" | null;
+  votesMine: number;
+  votesTheirs: number;
+};
 
 type Me = {
   name: string;
@@ -430,7 +437,8 @@ function SubmitMore({ email }: { email: string }) {
 
 /**
  * The week at a glance: chart place, this week's battle, Battle Wins.
- * Their own standing only, never anybody else's numbers.
+ * Their own standing only. The one other number shown is the score of the
+ * song they are up against, which a battle needs to mean anything.
  */
 function ThisWeek({ me }: { me: Me }) {
   return (
@@ -458,6 +466,12 @@ function ThisWeek({ me }: { me: Me }) {
                     : b.result
                       ? "Decided early this week."
                       : `Voting closes ${b.closes} at midnight Central.`}
+                </span>
+                <span className="text-muted block text-xs tabular-nums">
+                  Score: <span className="text-ink font-semibold">You {b.votesMine}</span>, other
+                  song {b.votesTheirs} · {b.votesMine + b.votesTheirs}{" "}
+                  {b.votesMine + b.votesTheirs === 1 ? "vote" : "votes"}
+                  {b.result ? " in all" : " so far"}
                 </span>
               </p>
               <a
