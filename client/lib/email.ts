@@ -1629,6 +1629,30 @@ export function blackFridaySaleEmail(params: { listener: boolean; unsubscribeUrl
   };
 }
 
+/** A reminder to a listener holding Spotlights they have not spent yet. */
+export function spotlightReminderEmail(params: { credits: number; unsubscribeUrl: string }) {
+  const n = params.credits;
+  const word = n === 1 ? "Spotlight" : "Spotlights";
+  const body = `
+      <p style="margin:0 0 14px">Hey,</p>
+
+      <p style="margin:0 0 14px">Just a reminder that you have <strong style="color:#fff">${n} ${word}</strong> waiting to be used on MOTR.</p>
+
+      <p style="margin:0 0 14px">A Spotlight puts an artist on the Spotlight tab for three days, named, with their photo and links to their music. Swipe up on a song you love and that artist goes in the Spotlight. You can also open <strong style="color:#fff">Saved</strong>, tap an artist's name, and Spotlight them from there.</p>
+
+      <p style="margin:0">They keep until you use them, so pick an artist you want more people to hear.</p>
+  `;
+  return {
+    subject: `You have ${n} ${word} left on MOTR`,
+    html:
+      shell(`You have ${n} ${word} left`, body, {
+        label: "Open MOTR",
+        url: "https://app.musicontherox.com",
+      }) +
+      `<p style="max-width:520px;margin:10px auto 0;color:#6b6b6b;font-size:12px;text-align:center"><a href="${params.unsubscribeUrl}" style="color:#6b6b6b">Unsubscribe</a></p>`,
+  };
+}
+
 /** Sent when a battle closes level, to both artists. */
 export function battleTieEmail(params: { title: string; unsubscribeUrl: string }) {
   const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

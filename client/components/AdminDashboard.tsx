@@ -21,6 +21,7 @@ import AdminShareBlast from "./AdminShareBlast";
 import AdminScouts from "./AdminScouts";
 import AdminPromotion from "./AdminPromotion";
 import AdminSpotlights from "./AdminSpotlights";
+import AdminSpotlightReminder from "./AdminSpotlightReminder";
 import AdminBattles from "./AdminBattles";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
@@ -230,7 +231,12 @@ export default function AdminDashboard({
  </>
  )}
 
- {view === "spotlights" && <AdminSpotlights />}
+ {view === "spotlights" && (
+ <>
+ <AdminSpotlights />
+ <AdminSpotlightReminder />
+ </>
+ )}
 
  {view === "ai" && <AdminAiTracks />}
 
