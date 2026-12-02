@@ -278,13 +278,22 @@ const WEEKLY_PRIZE = `
     useful thing you can do is send them over.
   </p>`;
 
-function shell(heading: string, body: string, cta?: { label: string; url: string }) {
+function shell(
+  heading: string,
+  body: string,
+  cta?: { label: string; url: string },
+  opts: { logo?: boolean } = {}
+) {
   return `
 <div style="background:#09090a;padding:32px 16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
   <div style="max-width:520px;margin:0 auto;background:#131312;border:1px solid #262625;border-radius:20px;overflow:hidden">
     <div style="padding:28px 28px 0;text-align:center">
-      <div style="color:#dcb55f;font-size:12px;letter-spacing:3px;font-weight:700">M O T R</div>
-      <div style="color:#8b8b8b;font-size:11px;letter-spacing:1px;margin-top:4px">MUSICONTHEROX.COM</div>
+      ${
+        opts.logo
+          ? `<img src="https://app.musicontherox.com/motr-logo.png" width="160" alt="MOTR" style="display:block;margin:0 auto;width:160px;height:auto;border:0">`
+          : `<div style="color:#dcb55f;font-size:12px;letter-spacing:3px;font-weight:700">M O T R</div>
+      <div style="color:#8b8b8b;font-size:11px;letter-spacing:1px;margin-top:4px">MUSICONTHEROX.COM</div>`
+      }
     </div>
     <div style="padding:24px 28px 28px">
       <h1 style="color:#fff;font-size:22px;margin:0 0 12px">${heading}</h1>
@@ -1598,6 +1607,57 @@ export function thanksgivingChangesEmail(params: { listener: boolean; unsubscrib
 }
 
 /** Black Friday weekend 2026: half price on Spotlight bundles. One template, two versions. */
+/** The permanent Spotlight price drop, December 2026. One for artists, one for listeners. */
+export function spotlightPriceEmail(params: { listener: boolean; unsubscribeUrl: string }) {
+  const L = params.listener;
+  const row = (label: string, now: string, was: string) =>
+    `<tr><td style="padding:6px 0;color:#fff;font-weight:700">${label}</td><td style="padding:6px 0;text-align:right"><strong style="color:#dcb55f">${now}</strong> <span style="color:#6b6b6b;text-decoration:line-through;font-size:13px">${was}</span></td></tr>`;
+  const body = `
+      <p style="margin:0 0 14px">${L ? "Hey," : "Hi,"}</p>
+
+      <p style="margin:0 0 14px">We've lowered the price of Spotlights on MOTR, and this is permanent. ${
+        L
+          ? "We want backing the artists you discover to be simple and good value, so every Spotlight now costs less."
+          : "We built MOTR so independent artists get heard, and we want getting your music in front of more listeners to be the best value it can be. So every Spotlight now costs less."
+      }</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-top:1px solid #262625;border-bottom:1px solid #262625">
+        ${row("1 Spotlight", "$2", "$3")}
+        ${row("3 Spotlights", "$5", "$7")}
+        ${row("10 Spotlights", "$12", "$18")}
+      </table>
+
+      <p style="margin:0 0 14px">A Spotlight puts an artist on the Spotlight tab for three days, named, with their photo and links to their music, in front of everyone who opens it. ${
+        L
+          ? "When you find an artist you love, it's the best way to help them get heard."
+          : "Any artist on MOTR can be put in the Spotlight, including the one you know best."
+      } Spotlights keep until you use them.</p>
+
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>
+        <td style="padding-right:14px;vertical-align:middle"><img src="https://app.musicontherox.com/email-spotlight-icon.png" width="48" height="48" alt="Spotlight icon" style="display:block;width:48px;height:48px;border:0"></td>
+        <td style="vertical-align:middle;color:#c9c9c9;font-size:15px;line-height:1.5">Look for this icon in the app. It's the <strong style="color:#fff">Spotlight</strong> tab.</td>
+      </tr></table>
+
+      <p style="margin:0 0 8px;color:#fff;font-weight:700">Where to get them</p>
+      <p style="margin:0 0 6px"><strong style="color:#fff">The Spotlight tab:</strong> tap <strong style="color:#fff">Get Spotlights</strong> at the top.</p>
+      <p style="margin:0 0 6px"><strong style="color:#fff">While you swipe:</strong> swipe up on a song you love. If you're out of Spotlights, the offer opens right there.</p>
+      <p style="margin:0">${
+        L ? "<strong style=\"color:#fff\">Your Saved list:</strong> tap any artist's name" : "<strong style=\"color:#fff\">Saved:</strong> tap any artist's name"
+      } and choose <strong style="color:#fff">Put them in the Spotlight</strong>.</p>
+  `;
+  return {
+    subject: "Spotlights now cost less on MOTR",
+    html:
+      shell(
+        "Lower prices on Spotlights, for good",
+        body,
+        { label: "Get Spotlights", url: "https://app.musicontherox.com/spotlight" },
+        { logo: true }
+      ) +
+      `<p style="max-width:520px;margin:10px auto 0;color:#6b6b6b;font-size:12px;text-align:center"><a href="${params.unsubscribeUrl}" style="color:#6b6b6b">Unsubscribe</a></p>`,
+  };
+}
+
 export function blackFridaySaleEmail(params: { listener: boolean; unsubscribeUrl: string }) {
   const L = params.listener;
   const body = `
