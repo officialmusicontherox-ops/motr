@@ -36,10 +36,10 @@ export async function recordEmailProblem(params: {
 
   // Into the error log as well, worded without the address, so each new
   // kind of problem sends the usual alert email once and repeats only add
-  // to its count. Not for "suppressed": that is Resend declining an address
-  // it already knows is dead, which is expected, and alerting on it every
-  // time a batch went out was noise.
-  if (params.kind === "suppressed") return;
+  // to its count. Not for "suppressed" or "bounced": a dead address is
+  // expected on any list, is already in Bounced emails, and leaves nothing to
+  // fix, so it must not sit on the dashboard as an unresolved error.
+  if (params.kind === "suppressed" || params.kind === "bounced") return;
   await logError({
     source: "SERVER",
     path: "email",

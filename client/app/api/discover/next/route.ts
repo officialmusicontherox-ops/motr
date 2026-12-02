@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getFanSession } from "@/lib/fanAuth";
 import { GENRES } from "@/lib/genres";
+import { recordArrival } from "@/lib/arrival";
 
 /**
  * Next track for a fan to swipe on.
@@ -44,6 +45,8 @@ export async function GET(req: NextRequest) {
       await prisma.track
         .update({ where: { id: asked.id }, data: { shareOpens: { increment: 1 } } })
         .catch(() => {});
+      // A new listener delivered by this link is credited to its artist.
+      await recordArrival(fanId, "song", asked.id).catch(() => {});
       return NextResponse.json({ track: asked, fromShare: true });
     }
   }

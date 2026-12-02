@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import AdminSection from "./AdminSection";
+import AdminSection, { Pager, usePager } from "./AdminSection";
 
 type Artist = {
   artistId: string | null;
@@ -9,6 +9,8 @@ type Artist = {
   tracks: number;
   shareOpens: number;
   broughtIn: number;
+  viaSong: number;
+  viaBattle: number;
   savesFromThem: number;
   topTrack: string | null;
 };
@@ -29,6 +31,7 @@ export default function AdminPromotion() {
   const [rows, setRows] = useState<Artist[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pager = usePager(10);
 
   const load = useCallback(async (d: number) => {
     setBusy(true);
@@ -62,7 +65,10 @@ export default function AdminPromotion() {
         {WINDOWS.map((d) => (
           <button
             key={d}
-            onClick={() => setDays(d)}
+            onClick={() => {
+              setDays(d);
+              pager.reset();
+            }}
             className={`rounded-full px-4 py-1.5 text-sm ${
               days === d ? "bg-gold text-bg" : "border-edge text-muted hover:border-gold/50 border"
             }`}
@@ -79,17 +85,17 @@ export default function AdminPromotion() {
         <>
           <p className="text-muted mt-4 text-sm">
             {active.length} {active.length === 1 ? "artist has" : "artists have"} brought someone in
-            or had a card opened, {totalIn} listeners between them.
+            or had a link opened, {totalIn} new listeners between them.
           </p>
 
           <div className="mt-3 space-y-2">
-            {active.map((r) => {
+            {pager.slice(active).map((r, i) => {
               const q = encodeURIComponent(r.artistName);
               const rate =
                 r.broughtIn > 0 ? Math.round((r.savesFromThem / r.broughtIn) * 100) : null;
               return (
                 <div
-                  key={`${r.artistId ?? r.artistName}`}
+                  key={`${pager.page * pager.pageSize + i}-${r.artistName}`}
                   className="border-edge bg-surface rounded-xl border px-3 py-2.5 text-sm"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -99,10 +105,10 @@ export default function AdminPromotion() {
                     </span>
                   </div>
                   <div className="text-muted mt-1 text-xs">
-                    {r.shareOpens} card {r.shareOpens === 1 ? "open" : "opens"} · {r.tracks}{" "}
-                    {r.tracks === 1 ? "track" : "tracks"}
+                    {r.broughtIn > 0 && `${r.viaSong} by song link · ${r.viaBattle} by battle link · `}
+                    {r.shareOpens} song link {r.shareOpens === 1 ? "open" : "opens"} (all time)
                     {r.topTrack && ` · best: ${r.topTrack}`}
-                    {rate !== null && ` · ${rate}% of them saved it`}
+                    {rate !== null && ` · ${rate}% saved or voted for it`}
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-3 text-xs">
                     <a
@@ -127,10 +133,13 @@ export default function AdminPromotion() {
             })}
           </div>
 
+          <Pager page={pager.page} pageSize={pager.pageSize} total={active.length} onPage={pager.setPage} />
+
           <p className="text-muted mt-4 text-xs leading-relaxed">
-            An arrival is attributed to the first track a new listener gave a verdict on, because a
-            share link does not record which track it came from. Card opens are all time; arrivals
-            are the window. Nothing here contains an address, so it can go to a scout as it stands.
+            Brought in counts only brand-new listeners delivered by the artist&apos;s own link: a
+            song share link, or their side of a battle link. Each person once, never a returning
+            listener. Recorded from December 2, 2026, so earlier weeks show nothing. Link opens are
+            all time. Nothing here contains an address, so it can go to a scout as it stands.
           </p>
         </>
       )}

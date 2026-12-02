@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
+import { periodWindow } from "@/lib/weekWindow";
 
 /**
  * Traffic, including the people who never pressed anything.
@@ -19,7 +20,10 @@ export async function GET() {
   const session = await getAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const d1 = since(1);
+  // "Today" is the calendar day in Central time, midnight to midnight, the
+  // same day the Reports tab and every chart use. It was the last 24 hours,
+  // which is why this tile and Reports never agreed on what today meant.
+  const d1 = periodWindow("day", new Date()).start;
   const d7 = since(7);
   const d30 = since(30);
 

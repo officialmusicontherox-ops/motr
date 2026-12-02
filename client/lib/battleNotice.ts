@@ -158,7 +158,7 @@ export async function sendBattleNotice(
         songs: songs.map((s) => ({
           title: s.title,
           artistName: s.artistName,
-          url: `${appUrl}/battles?b=${s.battleId}`,
+          url: `${appUrl}/battles?b=${s.battleId}&s=${s.side}`,
         })),
         unsubscribeUrl: artistUnsubscribeUrl(p.artistId, appUrl),
       })

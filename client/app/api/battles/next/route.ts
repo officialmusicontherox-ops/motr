@@ -3,6 +3,8 @@ import { sendBattleResults } from "@/lib/battleResults";
 import { sendBattleNotice } from "@/lib/battleNotice";
 import { getFanSession } from "@/lib/fanAuth";
 import { nextBattle } from "@/lib/battles";
+import { recordArrival } from "@/lib/arrival";
+import { prisma } from "@/lib/prisma";
 
 /**
  * The listener's next battle.
@@ -28,6 +30,18 @@ export async function GET(req: NextRequest) {
   const asked = req.nextUrl.searchParams.get("b");
 
   const out = await nextBattle(fanId, excludeAi, asked);
+
+  // An artist's battle link says which side is theirs (s=A or s=B), so a
+  // new listener it delivers is credited to that artist. A link a listener
+  // passed on carries no side and is credited to nobody rather than guessed.
+  const side = req.nextUrl.searchParams.get("s");
+  if (out.viaShare && asked && (side === "A" || side === "B")) {
+    const b = await prisma.battle.findUnique({
+      where: { id: asked },
+      select: { id: true, trackAId: true, trackBId: true },
+    });
+    if (b) await recordArrival(fanId, "battle", side === "A" ? b.trackAId : b.trackBId, b.id).catch(() => {});
+  }
 
   // After this answer has gone back to the listener: any battle just
   // decided has its artists told the result, and any battle just paired has

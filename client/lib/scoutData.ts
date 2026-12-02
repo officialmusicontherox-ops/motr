@@ -648,22 +648,28 @@ export type ArtistPromotion = {
   artistId: string | null;
   artistName: string;
   tracks: number;
-  /** Times their share cards were opened, all time. */
+  /** Times their song share links were opened to their song, all time. */
   shareOpens: number;
-  /** New listeners whose first verdict was on one of their tracks. */
+  /** New listeners an artist's own link delivered, inside the window. */
   broughtIn: number;
-  /** Saves those listeners gave that track. */
+  /** Of those, how many came by a song link and how many by a battle link. */
+  viaSong: number;
+  viaBattle: number;
+  /** Of those, how many saved the song (song link) or voted for it (battle link). */
   savesFromThem: number;
-  /** Their best-performing card, by arrivals. */
+  /** The song that brought the most, then the most opened. */
   topTrack: string | null;
 };
 
 /**
- * Promotion by artist over a window.
+ * Which artists bring an audience.
  *
- * A share link does not say which track it came from, so an arrival is
- * attributed to the first track that listener gave a verdict on: the song
- * they landed on is the song whose link they followed.
+ * Counted only from arrivals MOTR wrote down at the moment an artist's link
+ * delivered a brand-new listener (lib/arrival.ts): a song share link, or the
+ * artist's own side of a battle link. Each listener once, never a returning
+ * one. This replaced an inference from whichever song a new listener swiped
+ * first, which credited every new listener to somebody, sent or not.
+ * Arrivals are recorded from 2 December 2026; nothing before that counts.
  */
 export async function artistPromotion(days = 30): Promise<ArtistPromotion[]> {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -675,49 +681,46 @@ export async function artistPromotion(days = 30): Promise<ArtistPromotion[]> {
       tracks: bigint;
       shareOpens: bigint;
       broughtIn: bigint;
+      viaSong: bigint;
+      viaBattle: bigint;
       savesFromThem: bigint;
       topTrack: string | null;
     }[]
   >(
     `
-    WITH firsts AS (
-      SELECT DISTINCT ON (s."fanId") s."fanId", s."trackId"
-      FROM "FanSwipe" s
-      JOIN "Fan" f ON f.id = s."fanId"
-      WHERE f."createdAt" >= $1
-      ORDER BY s."fanId", s."createdAt" ASC
-    ),
-    per_track AS (
-      SELECT t.id,
-             t.title,
-             t."artistId",
-             t."artistName" AS artist_name,
-             t."shareOpens",
-             count(fi."fanId") AS arrived,
+    WITH arr AS (
+      SELECT f."arrivedTrackId" AS tid,
+             count(*) AS n,
+             count(*) FILTER (WHERE f."arrivedVia" = 'song') AS songs,
+             count(*) FILTER (WHERE f."arrivedVia" = 'battle') AS battles,
              count(*) FILTER (
-               WHERE EXISTS (
-                 SELECT 1 FROM "FanSwipe" s2
-                 WHERE s2."fanId" = fi."fanId" AND s2."trackId" = t.id
-                   AND s2.direction = 'RIGHT'
-               )
+               WHERE (f."arrivedVia" = 'song' AND EXISTS (
+                        SELECT 1 FROM "FanSwipe" s
+                        WHERE s."fanId" = f.id AND s."trackId" = f."arrivedTrackId" AND s.direction = 'RIGHT'))
+                  OR (f."arrivedVia" = 'battle' AND EXISTS (
+                        SELECT 1 FROM "BattleVote" v JOIN "Battle" b ON b.id = v."battleId"
+                        WHERE v."fanId" = f.id AND v."battleId" = f."arrivedBattleId"
+                          AND ((v.pick = 'A' AND b."trackAId" = f."arrivedTrackId")
+                            OR (v.pick = 'B' AND b."trackBId" = f."arrivedTrackId"))))
              ) AS saved
-      FROM "Track" t
-      LEFT JOIN "Artist" a ON a.id = t."artistId"
-      LEFT JOIN firsts fi ON fi."trackId" = t.id
-      GROUP BY t.id, t.title, t."artistId", t."artistName", t."shareOpens"
+      FROM "Fan" f
+      WHERE f."arrivedAt" >= $1 AND f."arrivedTrackId" IS NOT NULL
+      GROUP BY f."arrivedTrackId"
     )
-    SELECT "artistId",
-           artist_name AS "artistName",
+    SELECT t."artistId",
+           t."artistName" AS "artistName",
            count(*) AS tracks,
-           sum("shareOpens") AS "shareOpens",
-           sum(arrived) AS "broughtIn",
-           sum(saved) AS "savesFromThem",
-           (ARRAY_AGG(title ORDER BY arrived DESC, "shareOpens" DESC))[1] AS "topTrack"
-    FROM per_track
-    GROUP BY "artistId", artist_name
-    HAVING sum("shareOpens") > 0 OR sum(arrived) > 0
-    ORDER BY sum(arrived) DESC, sum("shareOpens") DESC
-    LIMIT 50
+           sum(t."shareOpens") AS "shareOpens",
+           coalesce(sum(arr.n), 0) AS "broughtIn",
+           coalesce(sum(arr.songs), 0) AS "viaSong",
+           coalesce(sum(arr.battles), 0) AS "viaBattle",
+           coalesce(sum(arr.saved), 0) AS "savesFromThem",
+           (ARRAY_AGG(t.title ORDER BY coalesce(arr.n, 0) DESC, t."shareOpens" DESC))[1] AS "topTrack"
+    FROM "Track" t
+    LEFT JOIN arr ON arr.tid = t.id
+    GROUP BY t."artistId", t."artistName"
+    HAVING sum(t."shareOpens") > 0 OR coalesce(sum(arr.n), 0) > 0
+    ORDER BY coalesce(sum(arr.n), 0) DESC, sum(t."shareOpens") DESC
     `,
     since
   );
@@ -728,6 +731,8 @@ export async function artistPromotion(days = 30): Promise<ArtistPromotion[]> {
     tracks: Number(r.tracks),
     shareOpens: Number(r.shareOpens),
     broughtIn: Number(r.broughtIn),
+    viaSong: Number(r.viaSong),
+    viaBattle: Number(r.viaBattle),
     savesFromThem: Number(r.savesFromThem),
     topTrack: r.topTrack,
   }));

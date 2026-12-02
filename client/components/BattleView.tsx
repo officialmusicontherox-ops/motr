@@ -99,7 +99,7 @@ export default function BattleView() {
   }, []);
 
   const load = useCallback(
-    async (asked?: string | null) => {
+    async (asked?: string | null, side?: string | null) => {
       stop();
       setReveal(null);
       setCopied(false);
@@ -115,6 +115,9 @@ export default function BattleView() {
           // Storage refused. Everything is included, which is the default.
         }
         if (asked) q.set("b", asked);
+        // Which artist's link it was, so a new listener it brings is
+        // credited to them. Only ever sent with the battle it came with.
+        if (asked && (side === "A" || side === "B")) q.set("s", side);
         const res = await fetch(`/api/battles/next?${q}`);
         if (!res.ok) throw new Error(String(res.status));
         const d = await res.json();
@@ -133,9 +136,10 @@ export default function BattleView() {
   // taken out of the address bar so "Next battle" and a refresh carry on
   // through the rest instead of returning here.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("b");
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.get("b");
     if (asked) window.history.replaceState({}, "", window.location.pathname);
-    void load(asked);
+    void load(asked, params.get("s"));
   }, [load]);
 
   // One shared audio element, the same one the swipe card uses, so the

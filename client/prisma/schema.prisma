@@ -548,6 +548,15 @@ model Fan {
   /// and a card cannot stop to take money without ruining the swipe.
   spotlightCredits Int @default(0)
 
+  /// How a brand-new listener first reached MOTR, when it was an artist's
+  /// link: "song" for a song share link, "battle" for that artist's side of
+  /// a battle link. Set once, only on an account with no swipes or votes
+  /// yet, so a returning listener is never counted as brought in.
+  arrivedVia      String?
+  arrivedTrackId  String?
+  arrivedBattleId String?
+  arrivedAt       DateTime?
+
   /// When this id was exchanged for a session cookie. The exchange happens
   /// once: the owner's next visit binds them, and the same id offered after
   /// that gets nothing, so knowing an id stops being enough.
@@ -555,6 +564,8 @@ model Fan {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([arrivedTrackId, arrivedAt])
 }
 
 model FanSwipe {

@@ -22,6 +22,7 @@ import AdminScouts from "./AdminScouts";
 import AdminPromotion from "./AdminPromotion";
 import AdminSpotlights from "./AdminSpotlights";
 import AdminSpotlightReminder from "./AdminSpotlightReminder";
+import AdminSpotlightCredits from "./AdminSpotlightCredits";
 import AdminBattles from "./AdminBattles";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
@@ -228,12 +229,14 @@ export default function AdminDashboard({
  <>
  <AdminTrackChanges />
  <AdminArtistShare />
+ <AdminPromotion />
  </>
  )}
 
  {view === "spotlights" && (
  <>
  <AdminSpotlights />
+ <AdminSpotlightCredits />
  <AdminSpotlightReminder />
  </>
  )}
@@ -272,7 +275,6 @@ export default function AdminDashboard({
  <>
  <AdminChartWinners />
  <AdminReports />
- <AdminPromotion />
  <AdminScouts />
  </>
  )}

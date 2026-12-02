@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
 import { pruneLoginAttempts } from "@/lib/loginThrottle";
+import { periodWindow } from "@/lib/weekWindow";
 
 /**
  * Who has been trying to get into the admin portal.
@@ -17,7 +18,9 @@ export async function GET() {
 
   await pruneLoginAttempts();
 
-  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  // Today in Central time, midnight to midnight, like every other "today" on
+  // the dashboard. It was the last 24 hours.
+  const dayAgo = periodWindow("day", new Date()).start;
   const windowStart = new Date(Date.now() - 15 * 60 * 1000);
 
   const [recent, failed24h, success24h, byIp] = await Promise.all([

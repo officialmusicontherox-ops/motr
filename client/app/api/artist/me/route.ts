@@ -137,7 +137,7 @@ export async function GET() {
     battles: battles.map((b) => {
       const mine = ids.includes(b.trackAId) ? b.trackAId : b.trackBId;
       return {
-        url: `https://app.musicontherox.com/battles?b=${b.id}`,
+        url: `https://app.musicontherox.com/battles?b=${b.id}&s=${mine === b.trackAId ? "A" : "B"}`,
         title: titleOf.get(mine) ?? "",
         closes: bWeek.label.split(" - ")[1],
         // The running score, their song first. Live: each vote adds to it
