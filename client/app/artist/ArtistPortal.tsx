@@ -33,6 +33,10 @@ type Me = {
   /** The one chart they are on this week. */
   chart: "regular" | "ai";
   chartPlace: number | null;
+  /** Top N% of their chart this week; null until heard this week. */
+  percentile: number | null;
+  /** Share of verdicts on their songs this week that were saves. */
+  saveRate: number | null;
   battleWins: number;
   spotlight: { live: boolean; queued: boolean; total: number };
   battles: Battle[];
@@ -162,23 +166,27 @@ function Dashboard({ me }: { me: Me }) {
   return (
     <div className="mx-auto w-full max-w-md py-2 md:max-w-4xl">
       <header className="mb-6">
-        <h1 className="font-display text-2xl uppercase tracking-wide">Your tracks</h1>
-        <p className="text-muted mt-1.5 text-sm leading-relaxed">
-          Hi {me.name}. Your songs, your battle and where you stand this week.
-        </p>
+        <p className="motr-label text-muted">This week · {me.week}</p>
+        <h1 className="font-display mt-1 text-3xl uppercase tracking-wide">{me.name}</h1>
       </header>
 
-      {me.tracks.length > 0 && <ThisWeek me={me} />}
+      {me.tracks.length > 0 && (
+        <div className="mb-8 grid gap-4 md:grid-cols-2">
+          <BattleSection me={me} />
+          <DiscoverySection me={me} />
+        </div>
+      )}
 
+      <h2 className="font-display mb-3 text-xl uppercase tracking-wide">Your songs</h2>
       {me.tracks.length === 0 ? (
         <p className="border-edge bg-surface text-muted rounded-xl border p-4 text-sm leading-relaxed">
           Nothing in the feed yet. Once a track is in, it shows up here.
         </p>
       ) : (
         // Two across on a laptop, so a wide screen is not one long column.
-        <ul className="space-y-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
-          {me.tracks.map((t) => (
-            <TrackCard key={t.id} track={t} />
+        <ul className="space-y-3 md:grid md:grid-cols-2 md:items-start md:gap-3 md:space-y-0">
+          {me.tracks.map((t, i) => (
+            <TrackCard key={`${i}-${t.id}`} track={t} />
           ))}
         </ul>
       )}
@@ -215,7 +223,11 @@ function Dashboard({ me }: { me: Me }) {
 }
 
 function TrackCard({ track }: { track: Track }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"caption" | "link" | null>(null);
+  const flash = (what: "caption" | "link") => {
+    setCopied(what);
+    setTimeout(() => setCopied(null), 2000);
+  };
   // Asking for a change to the song's details. It goes to the admin and
   // nothing changes until they approve it.
   const [editing, setEditing] = useState(false);
@@ -262,7 +274,7 @@ function TrackCard({ track }: { track: Track }) {
             </span>
           )}
         </span>
-        <span className="text-muted shrink-0 text-xs">
+        <span className="border-edge text-muted shrink-0 rounded-full border px-2 py-0.5 text-[0.68rem]">
           {track.status === "DISCOVERY" ? "In rotation" : track.status.toLowerCase()}
         </span>
       </div>
@@ -348,55 +360,62 @@ function TrackCard({ track }: { track: Track }) {
       )}
 
       {track.counting && (
-        <p className="text-gold mt-1 text-xs font-semibold">
-          Counting toward {track.ai ? "AI Artists" : "Top Artists"} this week
+        <p className="mt-2">
+          <span className="bg-gold/15 text-gold rounded-full px-2.5 py-1 text-[0.68rem] font-semibold">
+            Counting toward {track.ai ? "AI Artists" : "Top Artists"} this week
+          </span>
         </p>
       )}
 
-      <div className="mt-4 flex gap-3">
+      <div className="border-edge mt-4 flex gap-3 border-t pt-4">
         {/* The card itself, so there is no guessing what gets posted. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/api/share-card/${track.id}`}
           alt={`Share card for ${track.title}`}
-          className="border-edge h-[121px] w-[68px] shrink-0 rounded-lg border object-cover"
+          className="border-edge h-[96px] w-[54px] shrink-0 rounded-md border object-cover"
         />
-
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 self-center">
           <a
             href={`/api/share-card/${track.id}`}
             // Opened, not downloaded: see the submit page.
             target="_blank"
             rel="noreferrer"
-            className="bg-gold text-bg rounded-full px-4 py-2.5 text-center text-xs font-bold"
+            className="bg-gold text-bg rounded-full px-3 py-2 text-center text-xs font-bold"
           >
-            Open story card
+            Story card
           </a>
           <a
             href={`/api/share-card/${track.id}?shape=post`}
             target="_blank"
             rel="noreferrer"
-            className="border-edge hover:border-gold rounded-full border px-4 py-2.5 text-center text-xs font-semibold transition"
+            className="border-edge hover:border-gold rounded-full border px-3 py-2 text-center text-xs font-semibold transition"
           >
-            Open post card
+            Post card
           </a>
           <button
             onClick={() =>
               navigator.clipboard?.writeText(caption).then(
-                () => setCopied(true),
-                () => setCopied(false)
+                () => flash("caption"),
+                () => {}
               )
             }
-            className="border-edge hover:border-gold rounded-full border px-4 py-2.5 text-xs font-semibold transition"
+            className="border-edge hover:border-gold rounded-full border px-3 py-2 text-xs font-semibold transition"
           >
-            {copied ? "Caption copied" : "Copy caption"}
+            {copied === "caption" ? "Copied" : "Copy caption"}
+          </button>
+          <button
+            onClick={() =>
+              navigator.clipboard?.writeText(shareUrl).then(
+                () => flash("link"),
+                () => {}
+              )
+            }
+            className="border-edge hover:border-gold rounded-full border px-3 py-2 text-xs font-semibold transition"
+          >
+            {copied === "link" ? "Copied" : "Copy link"}
           </button>
         </div>
-      </div>
-
-      <div className="border-edge mt-3 border-t pt-3">
-        <div className="motr-label text-muted">Your link</div>
-        <p className="text-gold mt-1 break-all text-xs">{shareUrl}</p>
       </div>
     </li>
   );
@@ -435,101 +454,155 @@ function SubmitMore({ email }: { email: string }) {
   );
 }
 
-/**
- * The week at a glance: chart place, this week's battle, Battle Wins.
- * Their own standing only. The one other number shown is the score of the
- * song they are up against, which a battle needs to mean anything.
- */
-function ThisWeek({ me }: { me: Me }) {
+/** A boxed section with a heading, shared by Battles and Discovery. */
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-edge bg-surface mb-5 rounded-2xl border p-4">
-      <div className="motr-label text-muted">This week · {me.week}</div>
-
-      {/* One chart only. An artist with both kinds of song is on whichever
-          chart their songs are stronger on this week. */}
-      <ChartLine name={me.chart === "ai" ? "AI Artists" : "Top Artists"} place={me.chartPlace} />
-
-      <div className="border-edge mt-3 border-t pt-3">
-        {me.battles.length === 0 ? (
-          <p className="text-muted text-sm">
-            Not in a battle this week. You will be paired as soon as another artist in your genre
-            joins.
-          </p>
-        ) : (
-          me.battles.map((b) => (
-            <div key={b.url} className="flex items-center justify-between gap-3">
-              <p className="min-w-0 text-sm">
-                <span className="block truncate font-semibold">Battle: {b.title}</span>
-                <span className="text-muted text-xs">
-                  {b.result === "won"
-                    ? "You won this one."
-                    : b.result
-                      ? "Decided early this week."
-                      : `Voting closes ${b.closes} at midnight Central.`}
-                </span>
-                <span className="text-muted block text-xs tabular-nums">
-                  Score: <span className="text-ink font-semibold">You {b.votesMine}</span>, other
-                  song {b.votesTheirs} · {b.votesMine + b.votesTheirs}{" "}
-                  {b.votesMine + b.votesTheirs === 1 ? "vote" : "votes"}
-                  {b.result ? " in all" : " so far"}
-                </span>
-              </p>
-              <a
-                href={b.url}
-                className="bg-gold text-bg shrink-0 rounded-full px-4 py-2 text-xs font-bold"
-              >
-                Open
-              </a>
-            </div>
-          ))
-        )}
-        <p className="text-muted mt-2 text-xs">
-          Battle Wins, all time: <span className="text-ink font-semibold">{me.battleWins}</span>
-        </p>
-      </div>
-
-      {/* A listener backing them. Shown so they find out, and have
-          something to share; never who bought it or how long is left. */}
-      {me.spotlight.total > 0 && (
-        <div className="border-edge mt-3 border-t pt-3">
-          {me.spotlight.live ? (
-            <p className="text-sm">
-              <span className="text-gold font-semibold">You&apos;re in the Spotlight right now.</span>{" "}
-              A listener put you there.{" "}
-              <a href="/spotlight" className="text-gold underline underline-offset-2">
-                See the Spotlight tab
-              </a>
-            </p>
-          ) : me.spotlight.queued ? (
-            <p className="text-sm">
-              <span className="text-gold font-semibold">A listener has put you in the Spotlight.</span>{" "}
-              It starts as soon as a place opens up.
-            </p>
-          ) : null}
-          {me.spotlight.live && me.spotlight.queued && (
-            <p className="text-muted mt-1 text-xs">Another one is waiting to start after this.</p>
-          )}
-          <p className="text-muted mt-1 text-xs">
-            Times listeners have put you in the Spotlight:{" "}
-            <span className="text-ink font-semibold">{me.spotlight.total}</span>
-          </p>
-        </div>
-      )}
+    <section className="border-edge bg-surface rounded-2xl border p-5">
+      <h2 className="font-display text-xl uppercase tracking-wide">{title}</h2>
+      {children}
     </section>
   );
 }
 
-/** Where they stand on one chart this week. */
-function ChartLine({ name, place }: { name: string; place: number | null }) {
+/** A big figure with a label under it. */
+function Figure({ value, label, gold }: { value: string; label: string; gold?: boolean }) {
   return (
-    <p className="mt-2 text-sm leading-relaxed">
-      {place ? (
-        <>
-          You are <span className="text-gold font-bold">#{place}</span> on {name}.
-        </>
+    <div className="border-edge bg-bg rounded-xl border p-3 text-center">
+      <p className={`font-display text-3xl tabular-nums ${gold ? "text-gold" : "text-ink"}`}>{value}</p>
+      <p className="text-muted mt-1 text-[0.7rem] leading-snug">{label}</p>
+    </div>
+  );
+}
+
+/**
+ * This week's battle, as their share of the vote, and their wins.
+ * The opponent's share is shown because a battle means nothing without it.
+ */
+function BattleSection({ me }: { me: Me }) {
+  return (
+    <Panel title="Battles">
+      {me.battles.length === 0 ? (
+        <p className="text-muted mt-3 text-sm leading-relaxed">
+          Not in a battle this week. You&apos;ll be paired as soon as another artist in your genre
+          joins.
+        </p>
       ) : (
-        <>Not in the {name} ten yet. Your two best songs this week are what count.</>
+        me.battles.map((b, i) => {
+          const total = b.votesMine + b.votesTheirs;
+          const mine = total > 0 ? Math.round((b.votesMine / total) * 100) : null;
+          return (
+            <div key={`${i}-${b.url}`} className="mt-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{b.title}</p>
+                  <p className="text-muted text-xs">
+                    {b.result === "won"
+                      ? "You won this one."
+                      : b.result
+                        ? "Decided early this week."
+                        : `Voting closes ${b.closes} at midnight Central`}
+                  </p>
+                </div>
+                <a
+                  href={b.url}
+                  className="bg-gold text-bg shrink-0 rounded-full px-4 py-2 text-xs font-bold"
+                >
+                  Open battle
+                </a>
+              </div>
+
+              {mine === null ? (
+                <p className="text-muted mt-4 text-sm">
+                  No votes yet. Send your battle link to your fans to get it going.
+                </p>
+              ) : (
+                <div className="mt-4">
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span>
+                      <span className="text-gold font-display text-3xl tabular-nums">{mine}%</span>{" "}
+                      <span className="text-muted text-xs">your song</span>
+                    </span>
+                    <span className="text-muted text-xs tabular-nums">
+                      {100 - mine}% other song
+                    </span>
+                  </div>
+                  <div className="bg-edge mt-2 h-2.5 overflow-hidden rounded-full">
+                    <div className="bg-gold h-full rounded-full" style={{ width: `${mine}%` }} />
+                  </div>
+                  <p className="text-muted mt-2 text-xs">
+                    {mine > 50 ? "You're ahead." : mine === 50 ? "Dead even." : "You're behind."}{" "}
+                    Share of the vote {b.result ? "in the end" : "so far"}.
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })
       )}
-    </p>
+
+      <div className="border-edge mt-5 flex items-center justify-between border-t pt-4 text-sm">
+        <span className="text-muted">Battle Wins, all time</span>
+        <span className="text-ink font-display text-2xl tabular-nums">{me.battleWins}</span>
+      </div>
+    </Panel>
+  );
+}
+
+/** Where they stand in Discovery this week, in percentages. */
+function DiscoverySection({ me }: { me: Me }) {
+  const chartName = me.chart === "ai" ? "AI Artists" : "Top Artists";
+  return (
+    <Panel title="Discovery">
+      {me.percentile === null ? (
+        <p className="text-muted mt-3 text-sm leading-relaxed">
+          Not ranked yet this week. Your standing shows here once listeners hear your songs.
+        </p>
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Figure value={`Top ${me.percentile}%`} label={`of ${chartName} this week`} gold />
+            <Figure
+              value={me.saveRate === null ? "—" : `${me.saveRate}%`}
+              label="of listens on your songs ended in a save"
+            />
+          </div>
+          <p className="mt-4 text-sm leading-relaxed">
+            {me.chartPlace ? (
+              <>
+                You&apos;re <span className="text-gold font-bold">#{me.chartPlace}</span> on{" "}
+                {chartName} this week.
+              </>
+            ) : (
+              <>Not in the {chartName} top ten yet. Your two best songs this week are what count.</>
+            )}
+          </p>
+        </>
+      )}
+
+      {/* A listener backing them. Never who bought it or how long is left. */}
+      {me.spotlight.total > 0 && (
+        <div className="border-edge mt-4 border-t pt-4 text-sm">
+          {me.spotlight.live ? (
+            <p>
+              <span className="text-gold font-semibold">You&apos;re in the Spotlight right now.</span>{" "}
+              A listener put you there.{" "}
+              <a href="/spotlight" className="text-gold underline underline-offset-2">
+                See it
+              </a>
+            </p>
+          ) : me.spotlight.queued ? (
+            <p>
+              <span className="text-gold font-semibold">A listener has put you in the Spotlight.</span>{" "}
+              It starts as soon as a place opens up.
+            </p>
+          ) : (
+            <p className="text-muted">
+              Listeners have put you in the Spotlight {me.spotlight.total}{" "}
+              {me.spotlight.total === 1 ? "time" : "times"}.
+            </p>
+          )}
+        </div>
+      )}
+    </Panel>
   );
 }

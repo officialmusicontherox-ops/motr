@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireArtist } from "@/lib/artistAuth";
-import { leadersBetween, SONGS_PER_ARTIST } from "@/lib/scoutData";
+import { artistTotalsSql, leadersBetween, splitsAiChart, SONGS_PER_ARTIST } from "@/lib/scoutData";
 import { weekOf } from "@/lib/weekWindow";
 import { battleWeek } from "@/lib/battles";
 
@@ -15,9 +15,10 @@ import { battleWeek } from "@/lib/battles";
  * on Top Artists and on AI Artists if they have one; this week's battle and
  * their Battle Wins.
  *
- * No save, listen or link-open counts. Not shown on the page, and not sent
- * at all, so they cannot be read from the browser either. Nobody else's
- * figures: no opponent's votes, no other artist's numbers.
+ * No save, listen or link-open counts: their standing goes out as
+ * percentages only (top N% of their chart, save rate, share of the battle
+ * vote). The one other figure is their battle opponent's score, which a
+ * battle needs to mean anything.
  */
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,16 @@ export async function GET() {
     : [];
   const pendingBy = new Map(pendingChanges.map((p) => [p.trackId, p]));
 
-  const [thisWeek, leaders, battles] = await Promise.all([
+  const [allSwipes, thisWeek, leaders, battles] = await Promise.all([
+    // Every verdict on their songs this week, saves and passes, for the
+    // save rate. A percentage only: no count leaves the server.
+    ids.length
+      ? prisma.fanSwipe.groupBy({
+          by: ["direction"],
+          where: { trackId: { in: ids }, createdAt: { gte: week.start, lt: week.end } },
+          _count: true,
+        })
+      : [],
     // This week's weighted saves per song, to show which two are counting.
     ids.length
       ? prisma.fanSwipe.groupBy({
@@ -116,6 +126,23 @@ export async function GET() {
       : "regular";
   const counting = new Set((chart === "ai" ? ai : reg).map(([id]) => id));
 
+  // Where they stand on their chart as a percentage: everyone with a
+  // verdict on that chart this week, in chart order. "Top 15%" means 15% of
+  // those artists are at or above them.
+  const everyone = await prisma.$queryRaw<{ artistId: string | null }[]>(
+    artistTotalsSql({
+      since: week.start,
+      until: week.end,
+      limit: 100000,
+      kind: splitsAiChart(week.end) ? chart : undefined,
+    })
+  );
+  const rank = everyone.findIndex((r) => r.artistId === session.artistId) + 1;
+  const percentile = rank > 0 ? Math.max(1, Math.ceil((rank / everyone.length) * 100)) : null;
+  const saves = allSwipes.find((r) => r.direction === "RIGHT")?._count ?? 0;
+  const verdicts = allSwipes.reduce((n, r) => n + r._count, 0);
+  const saveRate = verdicts > 0 ? Math.round((saves / verdicts) * 100) : null;
+
   const placeOn = (list: { artistId: string }[]) => {
     const i = list.findIndex((a) => a.artistId === session.artistId);
     return i >= 0 ? i + 1 : null;
@@ -132,6 +159,10 @@ export async function GET() {
     // if they are not in its top ten.
     chart,
     chartPlace: placeOn(chart === "ai" ? leaders.aiArtists : leaders.artists),
+    // Top N% of their chart this week, and the share of verdicts on their
+    // songs that were saves. Null until listeners have heard them this week.
+    percentile,
+    saveRate,
     battleWins: tracks.reduce((n, t) => n + t.battleWins, 0),
     spotlight: { live: spotlightLive > 0, queued: spotlightQueued > 0, total: spotlightTotal },
     battles: battles.map((b) => {

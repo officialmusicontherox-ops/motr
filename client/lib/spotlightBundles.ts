@@ -69,6 +69,21 @@ export const SALE = {
   percentOff: { three: 50, ten: 50 } as Record<string, number>,
 };
 
+/**
+ * The strip across the top of the app when no sale is on: news about
+ * Spotlights. Set to null to take it down. Changing `key` brings it back for
+ * everyone who closed the last one, so each new message gets seen once.
+ */
+export const ANNOUNCEMENT: { key: string; lead: string } | null = {
+  key: "motr_banner_newprices_dec2026",
+  lead: "New Low Spotlight Pricing",
+};
+
+/** "1 for $2 · 3 for $5 · 10 for $12", from the bundles themselves. */
+export function priceLine(): string {
+  return BUNDLES.map((b) => `${b.credits} for ${price(b.cents)}`).join(" · ");
+}
+
 export function saleOn(at: Date = new Date()): boolean {
   return at.getTime() < SALE.ends.getTime();
 }
