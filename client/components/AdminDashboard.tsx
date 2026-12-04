@@ -23,6 +23,7 @@ import AdminPromotion from "./AdminPromotion";
 import AdminSpotlights from "./AdminSpotlights";
 import AdminSpotlightReminder from "./AdminSpotlightReminder";
 import AdminSpotlightCredits from "./AdminSpotlightCredits";
+import AdminArtistEmail from "./AdminArtistEmail";
 import AdminBattles from "./AdminBattles";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
@@ -228,6 +229,7 @@ export default function AdminDashboard({
  {view === "artists" && (
  <>
  <AdminTrackChanges />
+ <AdminArtistEmail />
  <AdminArtistShare />
  <AdminPromotion />
  </>
