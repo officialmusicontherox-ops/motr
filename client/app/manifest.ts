@@ -35,7 +35,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Discover", url: "/", description: "Swipe the feed" },
       { name: "Saved", url: "/saved", description: "Music you kept" },
-      { name: "Submit a song", url: "/artists", description: "Artists: get in the feed" },
+      { name: "Submit a song", url: "/submit", description: "Artists: get in the feed" },
     ],
   };
 }

@@ -43,7 +43,7 @@ function Frame({
  * The song submission form: up to five songs at a time, each with its link,
  * genre and the AI-vocals question.
  *
- * Used as its own page at /artists, and inside the artist page, where the
+ * Used as its own page at /submit, and inside the artist page, where the
  * artist is already signed in: there `fixedEmail` fills in their registered
  * address so it is not asked, and `embedded` drops the page header and
  * frame. One form for both, so the two can never ask different questions.

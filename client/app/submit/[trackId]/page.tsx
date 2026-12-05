@@ -8,5 +8,5 @@ import { redirect } from "next/navigation";
  * who were furthest along.
  */
 export default function SubmitPage() {
-  redirect("/artists");
+  redirect("/submit");
 }

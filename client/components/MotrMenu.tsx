@@ -16,7 +16,7 @@ const LINKS = [
   // anywhere, including pages reached from the menu itself.
   { href: "/", label: "Home", note: "Back to Discover" },
   { href: "/badges", label: "Your badges", note: "What you have unlocked so far" },
-  { href: "/artists", label: "Submit your song", note: "Free. Spotify or Apple Music link" },
+  { href: "/submit", label: "Submit your song", note: "Free. Spotify or Apple Music link" },
   { href: "/artist", label: "Your artist page", note: "Your songs, stats and battle" },
   { href: "/faq", label: "How it works", note: "Thirty seconds, no names, your call" },
   { href: "/contact", label: "Contact", note: "Questions, press, support" },

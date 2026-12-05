@@ -12,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: SITE, lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: `${SITE}/artists`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE}/submit`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/contact`, lastModified: now, changeFrequency: "yearly", priority: 0.5 },
     { url: `${SITE}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },

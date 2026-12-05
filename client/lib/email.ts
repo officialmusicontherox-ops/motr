@@ -738,7 +738,7 @@ export function submissionFailedEmail(params: {
            : ""
        }
        <p style="margin:0 0 14px">Send it again whenever you like. It's free, and there's no limit on how many songs you put in.</p>
-       <p style="margin:0"><a href="${appUrl}/artists" style="color:#8a6d3a;font-weight:600">Try again</a></p>`
+       <p style="margin:0"><a href="${appUrl}/submit" style="color:#8a6d3a;font-weight:600">Try again</a></p>`
     ),
   };
 }
@@ -769,7 +769,7 @@ export function albumLinkFixEmail(params: { name?: string | null; count: number;
        <p style="margin:0 0 18px;color:#8b8b8b;font-size:14px">An album link looks like <span style="color:#c9c9c9">open.spotify.com/album/...</span><br />A track link looks like <span style="color:#dcb55f">open.spotify.com/track/...</span></p>
        <p style="margin:0 0 18px">Send it again and it goes straight in. It's free, it stays free, and you can send as many songs as you like.</p>
        <p style="margin:0;color:#8b8b8b;font-size:13px">Listeners hear thirty seconds with no artist name attached, so what comes back is a verdict on the song.</p>`,
-      { label: "Submit your song", url: `${appUrl}/artists` }
+      { label: "Submit your song", url: `${appUrl}/submit` }
     ),
   };
 }
@@ -1195,7 +1195,7 @@ export function submitMoreMusicEmail(params: {
          <p style="margin:0 0 14px"><strong style="color:#fff">If you've released anything since, send it over.</strong> It's free, it always will be, and a second track doubles the chances one of them catches. Paste a Spotify or Apple Music link and it's in the feed the same day.</p>
          ${WEEKLY_PRIZE}
          <p style="margin:16px 0 0;color:#8b8b8b;font-size:13px">Nothing to pay, no queue to jump, and no limit on how often you come back.</p>`,
-        { label: "Submit another song", url: `${appUrl}/artists` }
+        { label: "Submit another song", url: `${appUrl}/submit` }
       ) +
       `<p style="max-width:520px;margin:8px auto 0;color:#6b6b6b;font-size:11px;text-align:center">
          <a href="${unsubscribeUrl}" style="color:#8b8b8b">Unsubscribe</a>. Email is the only way we can reach an artist, so that also takes your music off the platform. We will ask you to confirm first.

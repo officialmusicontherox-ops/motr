@@ -8,5 +8,5 @@ import { redirect } from "next/navigation";
  * followed an old link is a worse answer than the page that replaced it.
  */
 export default function ApplyPage() {
-  redirect("/artists");
+  redirect("/submit");
 }

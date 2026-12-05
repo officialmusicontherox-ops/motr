@@ -33,6 +33,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The submit page was /artists, one letter from the artist page at
+  // /artist, and the two were constantly confused. It is /submit now; the
+  // old address forwards, query and all, so every link already sent works.
+  async redirects() {
+    return [{ source: "/artists", destination: "/submit", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

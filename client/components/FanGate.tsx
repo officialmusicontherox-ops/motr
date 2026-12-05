@@ -291,7 +291,7 @@ export default function FanGate({
 
         <div className="mt-3">
           <Link
-            href="/artists"
+            href="/submit"
             className="border-gold/40 text-gold hover:bg-gold hover:text-bg block rounded-xl border px-3 py-2.5 text-center text-sm font-bold transition"
           >
             Submit your song
