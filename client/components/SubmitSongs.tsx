@@ -3,7 +3,7 @@
 import PageNav from "@/components/PageNav";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Disc } from "@/components/icons";
 import { GENRES } from "@/lib/genres";
 import { isEmailAddress } from "@/lib/emailAddress";
@@ -70,7 +70,6 @@ export default function SubmitSongs({
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [sharing, setSharing] = useState<string | null>(null);
   // Phones that can hand an image straight to Instagram or TikTok through the
   // share sheet. Only read once a submission is done, never on the first
   // render, so the server's answer never shows.
@@ -84,25 +83,44 @@ export default function SubmitSongs({
   });
 
   /** Opens the phone's share sheet with the story graphic already attached. */
-  async function shareStory(trackId: string, title: string) {
-    setSharing(trackId);
-    try {
-      const res = await fetch(`/api/share-card/${trackId}`);
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
-      const file = new File([blob], `${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "motr"}-story.png`, {
-        type: blob.type || "image/png",
-      });
-      await navigator.share({ files: [file] });
-    } catch (e) {
-      // Closing the share sheet is not a failure. Anything else falls back to
-      // the graphic itself, which can be saved and posted by hand.
-      if (!(e instanceof DOMException && e.name === "AbortError")) {
-        window.open(`/api/share-card/${trackId}`, "_blank", "noopener");
-      }
-    } finally {
-      setSharing(null);
+  /**
+   * Each story graphic, fetched in the background the moment the success
+   * screen appears, so "Share to your story" can hand it to the share sheet
+   * inside the tap itself.
+   *
+   * An iPhone only opens the share sheet straight from a tap. This used to
+   * fetch the graphic first and share it after, by which time the tap had
+   * expired: the share was refused, the fallback new tab was blocked for the
+   * same reason, and the button looked dead. Artists tapped it over and over.
+   */
+  const ready = useRef(new Map<string, File>());
+  const [shareProblem, setShareProblem] = useState<string | null>(null);
+
+  function prepareCards(tracks: { id: string; title: string }[]) {
+    for (const t of tracks) {
+      fetch(`/api/share-card/${t.id}`)
+        .then((res) => (res.ok ? res.blob() : Promise.reject()))
+        .then((blob) => {
+          const name = `${t.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "motr"}-story.png`;
+          ready.current.set(t.id, new File([blob], name, { type: blob.type || "image/png" }));
+        })
+        .catch(() => {});
     }
+  }
+
+  function shareStory(trackId: string) {
+    setShareProblem(null);
+    const file = ready.current.get(trackId);
+    // Not loaded yet (a very slow connection): open the graphic instead,
+    // still inside the tap, so it can be held down and saved.
+    if (!file) {
+      window.open(`/api/share-card/${trackId}`, "_blank", "noopener");
+      return;
+    }
+    navigator.share({ files: [file] }).catch((e) => {
+      // Closing the share sheet is not a failure.
+      if (!(e instanceof DOMException && e.name === "AbortError")) setShareProblem(trackId);
+    });
   }
   const [done, setDone] = useState<{ accepted: Accepted[]; rejected: Rejected[] } | null>(null);
 
@@ -180,6 +198,7 @@ export default function SubmitSongs({
       return;
     }
     setDone({ accepted, rejected });
+    if (canShareFiles) prepareCards(accepted);
     onSubmitted?.();
   }
 
@@ -252,11 +271,10 @@ export default function SubmitSongs({
                         already in it, so Instagram or TikTok is one tap away. */}
                     {canShareFiles && (
                       <button
-                        onClick={() => void shareStory(t.id, t.title)}
-                        disabled={sharing === t.id}
-                        className="bg-gold text-bg rounded-full px-4 py-2 text-xs font-bold disabled:opacity-50"
+                        onClick={() => shareStory(t.id)}
+                        className="bg-gold text-bg rounded-full px-4 py-2 text-xs font-bold"
                       >
-                        {sharing === t.id ? "Opening..." : "Share to your story"}
+                        Share to your story
                       </button>
                     )}
                     <a
@@ -302,6 +320,13 @@ export default function SubmitSongs({
                       X
                     </a>
                   </div>
+                  {shareProblem === t.id && (
+                    <p className="text-muted mt-2 text-xs leading-relaxed">
+                      Sharing didn&apos;t open on this phone. Tap{" "}
+                      <span className="text-ink font-semibold">Save graphic</span>, hold the picture
+                      down to save it, then post it from your photos.
+                    </p>
+                  )}
                 </div>
               );
             })}

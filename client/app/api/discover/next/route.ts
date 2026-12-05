@@ -69,7 +69,16 @@ export async function GET(req: NextRequest) {
    * submitted before the question existed, and the whole seeded catalogue —
    * and hiding those would empty the feed for anyone who switched the toggle.
    */
-  const excludeAi = req.nextUrl.searchParams.get("ai") === "0";
+  /**
+   * A new listener's first five cards are never AI vocals, whatever the
+   * toggle says. First impressions decide whether someone stays, and people
+   * were leaving on AI songs and artwork in their opening swipes. From the
+   * sixth card the feed is normal. A shared link still plays its own song
+   * first (handled above), since an artist sent that person there.
+   */
+  const FIRST_CARDS_NOT_AI = 5;
+  const swipesSoFar = await prisma.fanSwipe.count({ where: { fanId } });
+  const excludeAi = req.nextUrl.searchParams.get("ai") === "0" || swipesSoFar < FIRST_CARDS_NOT_AI;
   const aiClause = excludeAi
     ? Prisma.sql`AND (t."aiGenerated" IS NULL OR t."aiGenerated" = false)`
     : Prisma.empty;
@@ -113,7 +122,6 @@ export async function GET(req: NextRequest) {
   /** Past this it is catalogue, not news, and the normal random pick has it. */
   const WINDOW_DAYS = 30;
 
-  const swipesSoFar = await prisma.fanSwipe.count({ where: { fanId } });
   const dueANewOne = swipesSoFar > 0 && swipesSoFar % EVERY === 0;
 
   if (dueANewOne && !genre) {
