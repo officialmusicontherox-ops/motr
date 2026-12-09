@@ -34,6 +34,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    // Thrown by a visitor's own browser add-on (a crypto wallet, an ad
+    // blocker, a password manager), not by MOTR: its stack points into the
+    // extension's files. Nothing here can fix someone else's extension.
+    const stack = typeof body?.stack === "string" ? body.stack : "";
+    const extension = /(chrome|moz|safari-web|ms-browser)-extension:\/\//i;
+    if (extension.test(stack) || extension.test(message) || /metamask|ethereum|web3/i.test(message)) {
+      return NextResponse.json({ ok: true });
+    }
+
     await logError({
       source: "CLIENT",
       message: message.slice(0, 1000),
