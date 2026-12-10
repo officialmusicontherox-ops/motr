@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getFanSession } from "@/lib/fanAuth";
 import { BattleGoneError, decideBattle } from "@/lib/battles";
+import { readGeo } from "@/lib/geo";
 
 /**
  * Answer a battle: A, B, or skip.
@@ -19,7 +20,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const reveal = await decideBattle(fanId, ticket, pick, viaShare === true);
+    const { countryCode, countryName } = readGeo(req);
+    const reveal = await decideBattle(fanId, ticket, pick, viaShare === true, { countryCode, countryName });
     return NextResponse.json({ reveal });
   } catch (e) {
     if (e instanceof BattleGoneError) {

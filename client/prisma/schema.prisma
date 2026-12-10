@@ -1006,6 +1006,10 @@ model BattleVote {
   /// The picked song also shows in the listener's Saved list. Set when they
   /// take it off that list; the vote itself is left alone.
   hiddenAt DateTime?
+  /// Where the vote came from, read from the request like a swipe's. Country
+  /// only: enough to count the countries voting without placing anyone.
+  countryCode String?
+  countryName String?
   createdAt DateTime @default(now())
 
   @@unique([battleId, fanId])

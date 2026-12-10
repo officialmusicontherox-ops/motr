@@ -575,7 +575,8 @@ export async function decideBattle(
   fanId: string,
   ticket: string,
   pick: "A" | "B" | "SKIP",
-  viaShare = false
+  viaShare = false,
+  country: { countryCode: string | null; countryName: string | null } = { countryCode: null, countryName: null }
 ): Promise<Reveal | null> {
   const id = openBattleTicket(ticket);
   if (!id) throw new BattleGoneError();
@@ -587,7 +588,7 @@ export async function decideBattle(
   }
 
   try {
-    await prisma.battleVote.create({ data: { battleId: id, fanId, pick, viaShare } });
+    await prisma.battleVote.create({ data: { battleId: id, fanId, pick, viaShare, countryCode: country.countryCode, countryName: country.countryName } });
   } catch (e) {
     if ((e as { code?: string })?.code === "P2002") throw new BattleGoneError("Already answered");
     throw e;

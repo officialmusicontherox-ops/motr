@@ -36,6 +36,7 @@ export async function GET() {
       views: bigint; viewers: bigint; from_share: bigint; landed: bigint;
       v1: bigint; v7: bigint; v30: bigint;
       p1: bigint; p7: bigint; p30: bigint; first_at: Date | null;
+      countries: bigint; countries7: bigint;
     }[]
   >`
     SELECT COUNT(*)::bigint AS views,
@@ -48,7 +49,9 @@ export async function GET() {
            COUNT(DISTINCT "visitorId") FILTER (WHERE "createdAt" >= ${d1})::bigint AS p1,
            COUNT(DISTINCT "visitorId") FILTER (WHERE "createdAt" >= ${d7})::bigint AS p7,
            COUNT(DISTINCT "visitorId") FILTER (WHERE "createdAt" >= ${d30})::bigint AS p30,
-           MIN("createdAt") AS first_at
+           MIN("createdAt") AS first_at,
+           COUNT(DISTINCT "country")::bigint AS countries,
+           COUNT(DISTINCT "country") FILTER (WHERE "createdAt" >= ${d7})::bigint AS countries7
     FROM "Visit"
   `;
   const n = (v: bigint | null) => Number(v ?? 0);
@@ -79,7 +82,7 @@ export async function GET() {
         where: { NOT: { country: null } },
         _count: { country: true },
         orderBy: { _count: { country: "desc" } },
-        take: 8,
+        // Every country, not the top eight: the list is paged on the page.
       }),
 
     ]);
@@ -87,7 +90,10 @@ export async function GET() {
   const landed = n(tot?.landed ?? null);
 
   return NextResponse.json({
-    totals: { views: n(tot?.views ?? null), viewers: n(tot?.viewers ?? null), fromShare: n(tot?.from_share ?? null) },
+    totals: {
+      views: n(tot?.views ?? null), viewers: n(tot?.viewers ?? null), fromShare: n(tot?.from_share ?? null),
+      countries: n(tot?.countries ?? null), countries7: n(tot?.countries7 ?? null),
+    },
     windows: {
       day: { views: n(tot?.v1 ?? null), viewers: n(tot?.p1 ?? null) },
       week: { views: n(tot?.v7 ?? null), viewers: n(tot?.p7 ?? null) },

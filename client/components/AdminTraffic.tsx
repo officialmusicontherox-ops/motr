@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import AdminSection from "./AdminSection";
+import AdminSection, { Pager, usePager } from "./AdminSection";
 
 type Row = { views: number; viewers: number };
 type Data = {
-  totals: { views: number; viewers: number; fromShare: number };
+  totals: { views: number; viewers: number; fromShare: number; countries: number; countries7: number };
   windows: { day: Row; week: Row; month: Row };
   funnel: { landed: number; started: number; rate: number | null };
   paths: { path: string; views: number }[];
@@ -23,9 +23,9 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-function Bars({ rows, empty }: { rows: { label: string; views: number }[]; empty: string }) {
+function Bars({ rows, empty, max }: { rows: { label: string; views: number }[]; empty: string; max?: number }) {
   if (rows.length === 0) return <p className="text-muted mt-2 text-xs">{empty}</p>;
-  const top = Math.max(...rows.map((r) => r.views), 1);
+  const top = max ?? Math.max(...rows.map((r) => r.views), 1);
   return (
     <ul className="mt-2 space-y-1.5">
       {rows.map((r) => (
@@ -46,6 +46,7 @@ function Bars({ rows, empty }: { rows: { label: string; views: number }[]; empty
 export default function AdminTraffic() {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const countryPager = usePager(10);
 
   useEffect(() => {
     let live = true;
@@ -75,7 +76,12 @@ export default function AdminTraffic() {
             <Tile label="people, last 30 days" value={d.windows.month.viewers.toLocaleString()} sub={`${d.windows.month.views.toLocaleString()} views`} />
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Tile
+              label="countries, all time"
+              value={d.totals.countries.toLocaleString()}
+              sub={`${d.totals.countries7.toLocaleString()} in the last 7 days`}
+            />
             <Tile
               label="landed, then started listening"
               value={d.funnel.rate === null ? "--" : `${d.funnel.rate}%`}
@@ -101,8 +107,13 @@ export default function AdminTraffic() {
               />
             </div>
             <div>
-              <p className="text-muted text-xs font-semibold tracking-wide uppercase">Countries</p>
-              <Bars rows={d.countries.map((c) => ({ label: c.country ?? "unknown", views: c.views }))} empty="Nothing yet." />
+              <p className="text-muted text-xs font-semibold tracking-wide uppercase">Countries ({d.countries.length})</p>
+              <Bars
+                rows={countryPager.slice(d.countries).map((c) => ({ label: c.country ?? "unknown", views: c.views }))}
+                max={d.countries[0]?.views}
+                empty="Nothing yet."
+              />
+              <Pager page={countryPager.page} pageSize={countryPager.pageSize} total={d.countries.length} onPage={countryPager.setPage} />
             </div>
           </div>
         </>
