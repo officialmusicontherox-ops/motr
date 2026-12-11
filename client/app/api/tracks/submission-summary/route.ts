@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { newSubmissionEmail, sendEmail } from "@/lib/email";
 import { sendSubmissionConfirmation } from "@/lib/submissionConfirm";
 import { allowRequest, tooManyRequests } from "@/lib/rateLimit";
+import { getAdminSession } from "@/lib/adminAuth";
 
 /** Nobody submits six songs in one sitting; the form stops at five. */
 const MAX_BATCH = 5;
@@ -24,14 +25,19 @@ const RECENT_MINUTES = 30;
  * useless for mailing anyone who didn't just submit.
  */
 export async function POST(req: NextRequest) {
-  const gate = await allowRequest("summary", req);
-  if (!gate.allowed) return tooManyRequests(gate.retryAfterSeconds, "Too many requests.");
+  // The admin batch tool sends one of these per artist, so it skips the
+  // limit and may confirm more than five songs at once.
+  const isAdmin = Boolean(await getAdminSession());
+  if (!isAdmin) {
+    const gate = await allowRequest("summary", req);
+    if (!gate.allowed) return tooManyRequests(gate.retryAfterSeconds, "Too many requests.");
+  }
 
   const { artistEmail, trackIds } = await req.json().catch(() => ({}));
 
   const email = typeof artistEmail === "string" ? artistEmail.trim().toLowerCase() : "";
   const ids = Array.isArray(trackIds)
-    ? trackIds.filter((id: unknown) => typeof id === "string").slice(0, MAX_BATCH)
+    ? trackIds.filter((id: unknown) => typeof id === "string").slice(0, isAdmin ? 50 : MAX_BATCH)
     : [];
 
   if (!email || ids.length === 0) {

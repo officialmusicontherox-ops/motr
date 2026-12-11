@@ -24,6 +24,7 @@ import AdminSpotlights from "./AdminSpotlights";
 import AdminSpotlightReminder from "./AdminSpotlightReminder";
 import AdminSpotlightCredits from "./AdminSpotlightCredits";
 import AdminArtistEmail from "./AdminArtistEmail";
+import AdminBulkSubmit from "./AdminBulkSubmit";
 import AdminBattles from "./AdminBattles";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
@@ -220,6 +221,7 @@ export default function AdminDashboard({
  <div key={`${view}-${refreshKey}`}>
  {view === "music" && (
  <>
+ <AdminBulkSubmit />
  <AdminTracks onChanged={loadStats} />
  <AdminRefused onChanged={loadStats} />
  <AdminFeedHealth />

@@ -29,6 +29,7 @@ import {
 } from "@/lib/spotifyUrl";
 import { allowRequest, tooManyRequests } from "@/lib/rateLimit";
 import { optInArtist } from "@/lib/optOut";
+import { getAdminSession } from "@/lib/adminAuth";
 
 // Two ways to ingest a track into the vetting queue:
 //  - { source: "SPOTIFY", spotifyTrackId, submittedById? } -> we look up
@@ -38,15 +39,24 @@ import { optInArtist } from "@/lib/optOut";
 //    JS on the client, which we don't have server credentials for yet).
 export async function POST(req: NextRequest) {
   // Public, and every call does two catalogue lookups and sends two emails.
-  const gate = await allowRequest("ingest", req);
-  if (!gate.allowed) {
-    return tooManyRequests(
-      gate.retryAfterSeconds,
-      "That's a lot of submissions at once. Give it an hour and try the rest."
-    );
+  // The limit is there to stop scripts, so the admin adding songs in bulk
+  // is not held to it.
+  const isAdmin = Boolean(await getAdminSession());
+  if (!isAdmin) {
+    const gate = await allowRequest("ingest", req);
+    if (!gate.allowed) {
+      return tooManyRequests(
+        gate.retryAfterSeconds,
+        "That's a lot of submissions at once. Give it an hour and try the rest."
+      );
+    }
   }
 
   const body = await req.json();
+  // The admin batch tool. It never re-subscribes anyone: the public form
+  // treats an artist submitting as consent to come back, but an admin adding
+  // a song on someone's behalf is not that artist asking.
+  const adminBulk = isAdmin && body.adminBulk === true;
   // deferEmail: the caller is submitting a batch and will ask for one
   // summary email once it's finished. Five songs in a sitting shouldn't mean
   // five near-identical emails to the artist and five more to the operator.
@@ -78,6 +88,21 @@ export async function POST(req: NextRequest) {
             "That email address isn't complete. It needs an ending like .com or .co.uk after the domain.",
         },
         { status: 400 }
+      );
+    }
+  }
+
+  if (adminBulk && artistEmail) {
+    const email = { equals: String(artistEmail), mode: "insensitive" as const };
+    const [artist, fan, suppressed] = await Promise.all([
+      prisma.artist.findFirst({ where: { email, emailOptOut: true }, select: { id: true } }),
+      prisma.fan.findFirst({ where: { email, emailOptOut: true }, select: { id: true } }),
+      prisma.suppressedEmail.findFirst({ where: { email }, select: { id: true } }),
+    ]);
+    if (artist || fan || suppressed) {
+      return NextResponse.json(
+        { error: "This person unsubscribed, so it was skipped.", unsubscribed: true },
+        { status: 409 }
       );
     }
   }
