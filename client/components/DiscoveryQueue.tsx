@@ -5,6 +5,7 @@ import MotrShell from "./MotrShell";
 import SwipeCard, { type Direction } from "./SwipeCard";
 import SpotlightOffer from "./SpotlightOffer";
 import SponsoredCard from "./SponsoredCard";
+import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
 import SaveEmailPrompt, { savePromptDismissed } from "./SaveEmailPrompt";
 import GenrePicker from "./GenrePicker";
 import { Disc, Note, Seal } from "./icons";
@@ -75,6 +76,8 @@ function takeSharedTrack(): string | null {
  * giving artists the most attention isn't the one shown the most adverts.
  */
 const SWIPES_PER_AD = 10;
+/** The Spotlight card comes at this swipe, or the next multiple if an ad is there. */
+const SPOT_CARD_AT = 5;
 
 const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
 const ADSENSE_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT;
@@ -118,6 +121,9 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
   const [exhausted, setExhausted] = useState<{ othersAvailable: number } | null>(null);
   const [showAd, setShowAd] = useState(false);
   const swipesSinceAd = useRef(0);
+  // The Spotlight card: once per visit, at swipe 5, or 10 if the ad has 5.
+  const [showSpot, setShowSpot] = useState(false);
+  const swipesThisVisit = useRef(0);
 
   useEffect(() => {
     try {
@@ -356,6 +362,12 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       swipesSinceAd.current = 0;
       setShowAd(true);
     }
+    swipesThisVisit.current += 1;
+    const n = swipesThisVisit.current;
+    if (!adDue && n >= SPOT_CARD_AT && n % SPOT_CARD_AT === 0 && !spotlightCardSeen("discover")) {
+      markSpotlightCardSeen("discover");
+      setShowSpot(true);
+    }
     setPending(false);
   }
 
@@ -490,7 +502,7 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       {/* Not while an ad is up. The next track loads behind the ad, and this
           placeholder took half the height, so the ad card measured half the
           room it had and asked for the smaller ad. */}
-      {!loadFailed && !showAd && track === undefined && (
+      {!loadFailed && !showAd && !showSpot && track === undefined && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <Equalizer className="text-gold/30 h-10 w-10 " />
           {/* Uses time that was already being spent. Fetching the next track
@@ -552,7 +564,9 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
         />
       )}
 
-      {!showAd && track && (
+      {showSpot && !showAd && <SpotlightCard onDismiss={() => setShowSpot(false)} />}
+
+      {!showAd && !showSpot && track && (
         <SwipeCard
           key={track.id}
           track={track}

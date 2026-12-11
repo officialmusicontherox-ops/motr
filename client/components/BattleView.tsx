@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import MotrShell from "./MotrShell";
 import SponsoredCard from "./SponsoredCard";
+import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
 import AiBadge from "./AiBadge";
 import { AppleMusicMark, SpotifyMark } from "./ServiceMarks";
 import { Pause, Play, Share } from "./icons";
@@ -59,6 +60,8 @@ const ADSENSE_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT;
 
 /** An ad after every this many battles answered. */
 const BATTLES_PER_AD = 5;
+/** The Spotlight card, once per visit, after this many battles. */
+const SPOT_CARD_AFTER = 3;
 
 /**
  * Battles: two blind songs from one genre, and you pick one.
@@ -91,6 +94,9 @@ export default function BattleView() {
   /** Battles answered, vote or skip, since the last ad. */
   const sinceAd = useRef(0);
   const [showAd, setShowAd] = useState(false);
+  /** Battles answered this visit, for the Spotlight card after the third. */
+  const answered = useRef(0);
+  const [showSpot, setShowSpot] = useState(false);
 
   const stop = useCallback(() => {
     clipPlayer()?.pause();
@@ -220,9 +226,17 @@ export default function BattleView() {
    * underneath, so it is ready the moment the ad is passed.
    */
   function next() {
+    answered.current += 1;
+    let adNow = false;
     if (ADSENSE_CLIENT && ADSENSE_SLOT && sinceAd.current >= BATTLES_PER_AD) {
       sinceAd.current = 0;
       setShowAd(true);
+      adNow = true;
+    }
+    // Once per visit, after the third battle; never on top of an ad.
+    if (!adNow && answered.current >= SPOT_CARD_AFTER && !spotlightCardSeen("battles")) {
+      markSpotlightCardSeen("battles");
+      setShowSpot(true);
     }
     void load();
   }
@@ -254,9 +268,13 @@ export default function BattleView() {
           />
         )}
 
+        {showSpot && !showAd && (
+          <SpotlightCard swipe={false} nextLabel="Next battle" onDismiss={() => setShowSpot(false)} />
+        )}
+
         {/* Hidden rather than unmounted while an ad is up, so the battle
             loading underneath keeps its state. */}
-        <div className={showAd ? "hidden" : "contents"}>
+        <div className={showAd || showSpot ? "hidden" : "contents"}>
         {/* The brush lettering itself, made to match the MOTR logo, with its
             black ground turned into transparency so it sits on either theme. */}
         <Image
