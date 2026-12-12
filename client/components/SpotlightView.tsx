@@ -1,5 +1,6 @@
 "use client";
 
+import { shortGenre } from "@/lib/genres";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import MotrShell from "./MotrShell";
@@ -181,7 +182,7 @@ function TileCard({ t, onOpen }: { t: Tile; onOpen: () => void }) {
 
         <div className="mt-0.5 flex items-center gap-1">
           <p className="text-muted min-w-0 flex-1 truncate text-[0.68rem] md:text-xs">
-            {t.genre?.split(" /")[0] ?? "Music"}
+            {shortGenre(t.genre) || "Music"}
             {t.monthlyListeners !== null && ` · ${listeners(t.monthlyListeners)} listeners`}
           </p>
 

@@ -5,11 +5,6 @@ import { resetArtistNudges } from "@/lib/artistNudges";
 import { sendSubmissionConfirmation } from "@/lib/submissionConfirm";
 import { prisma } from "@/lib/prisma";
 import {
-  newSubmissionEmail,
-  refusedSubmissionEmail,
-  sendEmail,
-} from "@/lib/email";
-import {
   TrackLookupError,
   resolveAppleTrack,
   resolveSpotifyTrack,
@@ -216,18 +211,8 @@ export async function POST(req: NextRequest) {
       };
     } catch (e) {
       if (e instanceof TrackLookupError) {
+        // Recorded, and reported in the daily submissions email.
         await recordRefusal(e.message);
-        if (process.env.EMAIL_REPLY_TO && artistEmail) {
-          await sendEmail(
-            process.env.EMAIL_REPLY_TO,
-            refusedSubmissionEmail({
-              spotifyUrl: pasted,
-              artistEmail: String(artistEmail),
-              reason: e.message,
-            }),
-            { transactional: true }
-          );
-        }
         return NextResponse.json({ error: e.message }, { status: 422 });
       }
       return NextResponse.json(
@@ -270,18 +255,6 @@ export async function POST(req: NextRequest) {
             .catch(() => {});
         }
 
-        if (process.env.EMAIL_REPLY_TO && artistEmail) {
-          await sendEmail(
-            process.env.EMAIL_REPLY_TO,
-            refusedSubmissionEmail({
-              spotifyUrl: String(body.spotifyUrl ?? ""),
-              artistEmail: String(artistEmail),
-              reason: e.message,
-            }),
-            // To our own inbox, about a refusal.
-            { transactional: true }
-          );
-        }
         return NextResponse.json({ error: e.message }, { status: 422 });
       }
       return NextResponse.json(
@@ -461,15 +434,8 @@ export async function POST(req: NextRequest) {
     await sendSubmissionConfirmation(String(artistEmail), [track]);
   }
 
-  if (artistEmail && !deferEmail && process.env.EMAIL_REPLY_TO) {
-    await sendEmail(
-      process.env.EMAIL_REPLY_TO,
-      newSubmissionEmail({
-        tracks: [{ title: track.title, artistName: track.artistName, genre: track.genre }],
-        submitterEmail: String(artistEmail),
-      })
-    );
-  }
+  // No email to the operator per song: the day's submissions go out
+  // together in the daily submissions email (lib/dailySubmissions.ts).
 
   return NextResponse.json({ track, alreadyExisted: false }, { status: 201 });
 }

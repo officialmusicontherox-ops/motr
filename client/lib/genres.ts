@@ -2,19 +2,22 @@
 // match exactly — routing does a straight containment check, not fuzzy text.
 export const GENRES = [
   "Hip-Hop / Rap",
-  "R&B / Soul",
+  // Jazz folded in on 11 Dec 2026.
+  "R&B / Soul / Jazz",
   "Pop",
   "Indie / Alternative",
+  // Metal / Punk folded in on 11 Dec 2026.
   "Rock",
   "Electronic / Dance",
-  "House / Techno",
+  // House / Techno folded in on 11 Dec 2026.
   "Country / Americana",
-  "Jazz",
   "Latin",
-  "Afrobeats",
-  "Metal / Punk",
+  // Afrobeats folded into Hip-Hop / Rap on 11 Dec 2026, songs and battles
+  // included. Don't bring it back as its own genre.
   "Folk / Acoustic",
-  "Ambient / Experimental",
+  // Renamed from Ambient / Experimental on 11 Dec 2026: it is where
+  // instrumental tracks are filed.
+  "Ambient / Instrumental",
   // Added 2026-08-13. Christian and gospel are a large, well-organised scene
   // with their own playlists, stations and press, and filing them under Pop
   // sent them to curators who don't cover the music.
@@ -29,6 +32,21 @@ export const GENRES = [
 ] as const;
 
 export type Genre = (typeof GENRES)[number];
+
+/**
+ * A genre short enough for a chip or pill on a phone. Mostly the first part
+ * of the name, but the merged genres keep the part their artists look for:
+ * a jazz artist should see Jazz, and instrumentals are filed under
+ * Ambient / Instrumental.
+ */
+const SHORT: Record<string, string> = {
+  "R&B / Soul / Jazz": "R&B / Jazz",
+  "Ambient / Instrumental": "Instrumental",
+};
+export function shortGenre(genre: string | null | undefined): string {
+  if (!genre) return "";
+  return SHORT[genre] ?? genre.split(" /")[0];
+}
 
 /** What kind of outlet a curator runs — drives how you verify them. */
 export const OUTLET_TYPES = [

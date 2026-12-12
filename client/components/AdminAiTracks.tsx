@@ -124,7 +124,7 @@ export default function AdminAiTracks() {
                   <p className="truncate text-sm font-semibold">{r.artistName}</p>
                   <p className="text-muted truncate text-xs">{r.title}</p>
                   <p className="text-muted truncate text-xs">
-                    {(r.genre ?? "No genre").split(" /")[0]}
+                    {r.genre ?? "No genre"}
                     {r.account ? ` · ${r.account}` : ""} · added {new Date(r.addedAt).toLocaleDateString()}
                   </p>
                 </div>

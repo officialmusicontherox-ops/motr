@@ -1,5 +1,6 @@
 "use client";
 
+import { shortGenre } from "@/lib/genres";
 import { useEffect, useState } from "react";
 import { Cross, Note } from "./icons";
 import SpotlightOffer from "./SpotlightOffer";
@@ -128,7 +129,7 @@ export default function ArtistSheet({
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold">{card?.name ?? fallbackName}</p>
             <p className="text-muted mt-0.5 truncate text-sm">
-              {card?.genre?.split(" /")[0] ?? "Music"}
+              {shortGenre(card?.genre) || "Music"}
               {card?.monthlyListeners != null &&
                 ` · ${listeners(card.monthlyListeners)} monthly listeners`}
             </p>

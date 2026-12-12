@@ -5,6 +5,7 @@ import MotrShell from "./MotrShell";
 import SwipeCard, { type Direction } from "./SwipeCard";
 import SpotlightOffer from "./SpotlightOffer";
 import SponsoredCard from "./SponsoredCard";
+import { GENRES, shortGenre } from "@/lib/genres";
 import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
 import SaveEmailPrompt, { savePromptDismissed } from "./SaveEmailPrompt";
 import GenrePicker from "./GenrePicker";
@@ -111,8 +112,8 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
   const [askEmail, setAskEmail] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const sharedRef = useRef<string | null | undefined>(undefined);
-  // Chosen mood, remembered between visits — someone who filtered to Jazz
-  // last night probably still wants Jazz, but can switch in one tap.
+  // Chosen mood, remembered between visits — someone who filtered to Rock
+  // last night probably still wants Rock, but can switch in one tap.
   const [genre, setGenre] = useState<string | null>(null);
   // On unless the listener has turned it off. Defaulting to exclusion would
   // bury the artists who answered the question honestly.
@@ -131,7 +132,9 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       const at = Number(safeLocal.getItem(GENRE_AT_KEY) ?? 0);
       // No timestamp means it was stored before this expiry existed, so it
       // is older than the rule and goes.
-      if (saved && at && Date.now() - at < GENRE_TTL_MS) {
+      // A genre that has since been merged or renamed is dropped, so the
+      // filter never shows one that no longer exists.
+      if (saved && at && Date.now() - at < GENRE_TTL_MS && (GENRES as readonly string[]).includes(saved)) {
         setGenre(saved);
       } else if (saved) {
         safeLocal.removeItem(GENRE_KEY);
@@ -527,11 +530,11 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Disc className="text-gold/40 h-12 w-12" />
           <p className="font-display text-2xl uppercase tracking-wide">
-            {exhausted ? `That's all the ${genre?.split(" / ")[0]}` : "You're all caught up"}
+            {exhausted ? `That's all the ${shortGenre(genre)}` : "You're all caught up"}
           </p>
           <p className="text-muted max-w-xs text-sm">
             {exhausted && exhausted.othersAvailable > 0
-              ? `You've heard every ${genre?.split(" / ")[0]} track we have. There are ${exhausted.othersAvailable} more waiting in other genres.`
+              ? `You've heard every ${shortGenre(genre)} track we have. There are ${exhausted.othersAvailable} more waiting in other genres.`
               : "You've heard everything in the queue. New tracks land here constantly, so check back soon."}
           </p>
           {exhausted && exhausted.othersAvailable > 0 && (

@@ -93,13 +93,13 @@ export async function GET() {
     .filter(([k]) => !inBattle.has(k))
     .map(([, t]) => ({
       name: t.appleArtistName ?? t.artistName,
-      genre: (t.genre ?? "").split(" /")[0],
+      genre: t.genre ?? "",
       ai: !!t.aiGenerated,
       account: t.artist?.email ?? null,
       reason:
         (groupSize.get(groupOf(t)) ?? 0) <= 1
-          ? `The only ${t.aiGenerated ? "AI-vocal " : ""}artist in ${(t.genre ?? "").split(" /")[0]} right now`
-          : `${(t.genre ?? "").split(" /")[0]}${t.aiGenerated ? " (AI vocals)" : ""} had an odd number of artists this week`,
+          ? `The only ${t.aiGenerated ? "AI-vocal " : ""}artist in ${t.genre ?? ""} right now`
+          : `${t.genre ?? ""}${t.aiGenerated ? " (AI vocals)" : ""} had an odd number of artists this week`,
     }))
     .sort((a, b) => a.genre.localeCompare(b.genre) || a.name.localeCompare(b.name));
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GENRES } from "@/lib/genres";
+import { GENRES, shortGenre } from "@/lib/genres";
 
 /**
  * Horizontal genre strip above the card. What someone wants to hear changes
@@ -132,7 +132,7 @@ export default function GenrePicker({
         {available.map((g) => (
           <Chip key={g} active={value === g} onClick={() => onChange(value === g ? null : g)}>
             {/* The " / " variants are too long for a chip on a phone. */}
-            {g.split(" / ")[0]}
+            {shortGenre(g)}
           </Chip>
         ))}
       </div>

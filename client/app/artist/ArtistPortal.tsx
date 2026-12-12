@@ -280,7 +280,7 @@ function TrackCard({ track }: { track: Track }) {
       </div>
 
       <p className="text-muted mt-1 text-xs">
-        {(track.genre ?? "No genre").split(" /")[0]} ·{" "}
+        {track.genre ?? "No genre"} ·{" "}
         {track.aiGenerated === null ? "AI vocals not answered" : track.aiGenerated ? "AI vocals" : "No AI vocals"}
         {!editing && (
           <>
@@ -298,7 +298,7 @@ function TrackCard({ track }: { track: Track }) {
       {pending && !editing && (
         <p className="border-gold/40 bg-gold/5 mt-2 rounded-lg border px-3 py-2 text-xs">
           Sent for review:
-          {pending.genre ? ` genre to ${pending.genre.split(" /")[0]}` : ""}
+          {pending.genre ? ` genre to ${pending.genre}` : ""}
           {pending.genre && pending.aiGenerated !== null ? "," : ""}
           {pending.aiGenerated !== null ? ` AI vocals to ${pending.aiGenerated ? "yes" : "no"}` : ""}. It
           updates once approved.

@@ -1,5 +1,6 @@
 "use client";
 
+import { shortGenre } from "@/lib/genres";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -330,7 +331,7 @@ export default function BattleView() {
             {/* The same pill the Discover card carries. */}
             <p className="mt-2 flex shrink-0 justify-center">
               <span className="border-gold/40 text-gold rounded-full border px-3 py-0.5 text-[0.68rem] font-semibold uppercase tracking-widest">
-                {(battle?.genre ?? reveal?.genre ?? "").split(" /")[0]}
+                {shortGenre(battle?.genre ?? reveal?.genre)}
               </span>
             </p>
 

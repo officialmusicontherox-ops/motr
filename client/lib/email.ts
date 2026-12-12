@@ -312,14 +312,6 @@ function shell(
 }
 
 
-/**
- * Tells the operator a track just went into the feed.
- *
- * Submissions publish immediately, so without this the first anyone knows of
- * a questionable one is when a fan sees it. Names the submitter, because the
- * common problem isn't bad audio — it's someone submitting music that isn't
- * theirs.
- */
 /** To the admin: an artist asked to change a song's details. */
 export function trackChangeRequestEmail(params: {
   artistName: string;
@@ -338,56 +330,61 @@ export function trackChangeRequestEmail(params: {
   };
 }
 
-export function newSubmissionEmail(params: {
-  tracks: { title: string; artistName: string; genre: string | null }[];
-  submitterEmail: string;
+/**
+ * The day's submissions, in one email to the operator.
+ *
+ * Replaced one email per submission and one per refusal (11 Dec 2026): the
+ * operator wanted a single daily recap, not a message every time.
+ */
+export function dailySubmissionsEmail(params: {
+  dayLabel: string;
+  added: { title: string; artistName: string; genre: string | null; aiGenerated: boolean | null; submitterEmail: string | null }[];
+  refused: { url: string; artistEmail: string; reason: string }[];
 }) {
-  const { tracks, submitterEmail } = params;
-  const many = tracks.length > 1;
-  const first = tracks[0];
+  const { dayLabel, added, refused } = params;
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  const list = tracks
+  // Grouped by who submitted, so one artist's batch reads as one entry.
+  const bySubmitter = new Map<string, typeof added>();
+  for (const t of added) {
+    const k = t.submitterEmail ?? "No email";
+    bySubmitter.set(k, [...(bySubmitter.get(k) ?? []), t]);
+  }
+
+  const addedHtml = [...bySubmitter.entries()]
     .map(
-      (t) =>
-        `<li style="margin:0 0 6px"><strong style="color:#fff">${t.title}</strong> by ${t.artistName} <span style="color:#8b8b8b">(${t.genre ?? "no genre"})</span></li>`
+      ([who, list]) => `
+      <p style="margin:16px 0 4px;color:#dcb55f;font-size:13px;font-weight:700">${esc(who)}</p>
+      <ul style="margin:0;padding-left:18px;color:#c9c9c9">${list
+        .map(
+          (t) =>
+            `<li style="margin:0 0 4px"><strong style="color:#fff">${esc(t.title)}</strong> by ${esc(t.artistName)} <span style="color:#8b8b8b">(${esc(t.genre ?? "no genre")}${t.aiGenerated ? ", AI vocals" : ""})</span></li>`
+        )
+        .join("")}</ul>`
     )
     .join("");
 
-  return {
-    subject: many
-      ? `New submission: ${tracks.length} tracks from ${submitterEmail}`
-      : `New submission: ${first.title} by ${first.artistName}`,
-    html: shell(
-      many ? `${tracks.length} tracks just went live` : "A track just went live",
-      `<ul style="margin:0 0 12px;padding-left:18px;color:#c9c9c9">${list}</ul>
-       <p style="margin:0 0 12px;color:#a3a3a3">Submitted by: ${submitterEmail}</p>
-       <p style="margin:0;color:#8b8b8b;font-size:13px">If any of it isn't their music, or a genre looks wrong, you can pull it from the Tracks section of the dashboard.</p>`,
-      { label: "Open the dashboard", url: `${APP_URL}/admin` }
-    ),
-  };
-}
+  const refusedHtml = refused.length
+    ? `<p style="margin:24px 0 4px;color:#fff;font-weight:700">Couldn't be added (${refused.length})</p>
+       <p style="margin:0 0 8px;color:#8b8b8b;font-size:13px">If a link is right, add it from the dashboard: Tracks, then Replace audio.</p>
+       <ul style="margin:0;padding-left:18px;color:#c9c9c9">${refused
+         .map(
+           (r) =>
+             `<li style="margin:0 0 8px">${esc(r.artistEmail)}<br/><a href="${esc(r.url)}" style="color:#dcb55f;word-break:break-all">${esc(r.url)}</a><br/><span style="color:#8b8b8b">${esc(r.reason)}</span></li>`
+         )
+         .join("")}</ul>`
+    : "";
 
-/**
- * A submission the lookup refused.
- *
- * Refusals are the cases most worth seeing: the artist did everything right
- * and we still turned them away, so someone has to add the track by hand.
- * Without this the only signal is whether they bother to write in.
- */
-export function refusedSubmissionEmail(params: {
-  spotifyUrl: string;
-  artistEmail: string;
-  reason: string;
-}) {
-  const { spotifyUrl, artistEmail, reason } = params;
+  const songs = added.length === 1 ? "1 new song" : `${added.length} new songs`;
+  const artists = bySubmitter.size === 1 ? "1 artist" : `${bySubmitter.size} artists`;
+
   return {
-    subject: "Submission needs adding by hand",
+    subject: `Daily submissions, ${dayLabel}: ${songs}`,
     html: shell(
-      "We couldn't verify a submission",
-      `<p style="margin:0 0 12px">Someone submitted a track and we refused it rather than risk attaching the wrong audio.</p>
-       <p style="margin:0 0 12px;color:#a3a3a3">From: ${artistEmail}<br/>Link: <a href="${spotifyUrl}" style="color:#dcb55f">${spotifyUrl}</a></p>
-       <p style="margin:0 0 12px;color:#a3a3a3">Reason: ${reason}</p>
-       <p style="margin:0;color:#8b8b8b;font-size:13px">If the link is right, add it from the dashboard: Tracks, then Replace audio, and paste this link.</p>`,
+      `${songs} from ${artists}`,
+      `<p style="margin:0;color:#a3a3a3">Everything submitted on ${esc(dayLabel)}, Central time.</p>
+       ${added.length ? addedHtml : `<p style="margin:16px 0 0">No new songs went live.</p>`}
+       ${refusedHtml}`,
       { label: "Open the dashboard", url: `${APP_URL}/admin` }
     ),
   };

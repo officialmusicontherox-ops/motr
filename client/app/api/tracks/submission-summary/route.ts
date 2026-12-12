@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { newSubmissionEmail, sendEmail } from "@/lib/email";
 import { sendSubmissionConfirmation } from "@/lib/submissionConfirm";
 import { allowRequest, tooManyRequests } from "@/lib/rateLimit";
 import { getAdminSession } from "@/lib/adminAuth";
@@ -73,20 +72,7 @@ export async function POST(req: NextRequest) {
     tracks.map((t) => ({ id: t.id, title: t.title, artistName: t.artistName, artworkUrl: t.artworkUrl }))
   );
 
-  if (process.env.EMAIL_REPLY_TO) {
-    await sendEmail(
-      process.env.EMAIL_REPLY_TO,
-      newSubmissionEmail({
-        tracks: tracks.map((t) => ({
-          title: t.title,
-          artistName: t.artistName,
-          genre: t.genre,
-        })),
-        submitterEmail: email,
-      }),
-      { transactional: true }
-    );
-  }
+  // The operator hears about these in the daily submissions email.
 
   return NextResponse.json({ emailed: artistMail.ok, tracks: tracks.length });
 }

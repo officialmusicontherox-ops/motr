@@ -92,7 +92,7 @@ export default function AdminBattles() {
                   const pa = total ? Math.round((b.votesA / total) * 100) : 0;
                   return (
                     <tr key={b.id} className="border-edge border-t">
-                      <td className="text-muted py-2 pr-3">{b.genre.split(" /")[0]}</td>
+                      <td className="text-muted py-2 pr-3">{b.genre}</td>
                       <td className={`py-2 pr-3 ${b.votesA > b.votesB ? "text-gold font-semibold" : ""}`}>{b.a}</td>
                       <td className={`py-2 pr-3 ${b.votesB > b.votesA ? "text-gold font-semibold" : ""}`}>{b.b}</td>
                       <td className="text-muted py-2 pr-3 tabular-nums whitespace-nowrap">
