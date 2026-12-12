@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { safeLocal } from "@/lib/storage";
 import AdminSection from "./AdminSection";
 import { GENRES } from "@/lib/genres";
 import { isEmailAddress } from "@/lib/emailAddress";
@@ -10,6 +11,30 @@ type Outcome = { kind: "added" | "skipped" | "failed"; text: string };
 
 const blank = (): Row => ({ email: "", url: "", genre: "", ai: "" });
 const START_ROWS = 5;
+
+/**
+ * Saved as you type. The dashboard reloads every section when the window
+ * comes back after a while away, and that wiped a half-filled form.
+ */
+const SAVE_KEY = "motr_admin_bulk_submit";
+
+/** True while "Add all" is working through rows, so the dashboard holds its reload. */
+let running = false;
+export function bulkSubmitRunning() {
+  return running;
+}
+
+function restore(): { rows: Row[]; outcomes: (Outcome | null)[] } | null {
+  try {
+    const saved = JSON.parse(safeLocal.getItem(SAVE_KEY) ?? "null");
+    if (saved && Array.isArray(saved.rows) && saved.rows.length > 0) {
+      return { rows: saved.rows, outcomes: Array.isArray(saved.outcomes) ? saved.outcomes : [] };
+    }
+  } catch {
+    // Unreadable: start with a blank form.
+  }
+  return null;
+}
 
 /**
  * The submit page, for adding many artists at once.
@@ -23,8 +48,12 @@ const START_ROWS = 5;
  * be listed under a single address.
  */
 export default function AdminBulkSubmit() {
-  const [rows, setRows] = useState<Row[]>(() => Array.from({ length: START_ROWS }, blank));
-  const [outcomes, setOutcomes] = useState<(Outcome | null)[]>([]);
+  const [rows, setRows] = useState<Row[]>(() => restore()?.rows ?? Array.from({ length: START_ROWS }, blank));
+  const [outcomes, setOutcomes] = useState<(Outcome | null)[]>(() => restore()?.outcomes ?? []);
+
+  useEffect(() => {
+    safeLocal.setItem(SAVE_KEY, JSON.stringify({ rows, outcomes }));
+  }, [rows, outcomes]);
   const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -59,6 +88,7 @@ export default function AdminBulkSubmit() {
       );
     }
 
+    running = true;
     const out: (Outcome | null)[] = rows.map(() => null);
     setOutcomes(out);
     const addedByEmail = new Map<string, string[]>();
@@ -84,11 +114,11 @@ export default function AdminBulkSubmit() {
           }),
         });
         const data = await res.json().catch(() => ({}));
-        if (data.unsubscribed) result = { kind: "skipped", text: "Unsubscribed, skipped" };
-        else if (data.alreadyExisted) result = { kind: "skipped", text: "Already on MOTR, skipped" };
+        if (data.unsubscribed) result = { kind: "skipped", text: "This person unsubscribed, so the song was not added." };
+        else if (data.alreadyExisted) result = { kind: "skipped", text: "This song is already on MOTR." };
         else if (!res.ok) result = { kind: "failed", text: data.error ?? "Couldn't add that one." };
         else {
-          result = { kind: "added", text: `Added: ${data.track.title} by ${data.track.artistName}` };
+          result = { kind: "added", text: `${data.track.title} by ${data.track.artistName}` };
           addedByEmail.set(r.email, [...(addedByEmail.get(r.email) ?? []), data.track.id]);
         }
       } catch {
@@ -107,6 +137,7 @@ export default function AdminBulkSubmit() {
       }).catch(() => {});
     }
 
+    running = false;
     setProgress(null);
   }
 
@@ -137,7 +168,16 @@ export default function AdminBulkSubmit() {
         {rows.map((r, i) => {
           const o = outcomes[i];
           return (
-            <div key={i} className="border-edge rounded-xl border p-2">
+            <div
+              key={i}
+              className={`rounded-xl border-2 p-2 transition-colors ${
+                !o
+                  ? "border-edge"
+                  : o.kind === "added"
+                    ? "border-emerald-500 bg-emerald-500/10"
+                    : "border-red-500 bg-red-500/10"
+              }`}
+            >
               <div className="grid gap-2 sm:grid-cols-[1.2fr_1.6fr_1fr_0.7fr]">
                 <input
                   value={r.email}
@@ -177,13 +217,19 @@ export default function AdminBulkSubmit() {
                   <option value="yes">Yes</option>
                 </select>
               </div>
+              {/* The verdict for the row: completed, or failed and why. A
+                  skip is a failure here too, with its reason, because the
+                  song did not go in. */}
               {o && (
-                <p
-                  className={`mt-1.5 text-xs ${
-                    o.kind === "added" ? "text-emerald-400" : o.kind === "skipped" ? "text-muted" : "text-red-400"
-                  }`}
-                >
-                  {o.text}
+                <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs">
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[0.7rem] font-black uppercase tracking-widest text-white ${
+                      o.kind === "added" ? "bg-emerald-600" : "bg-red-600"
+                    }`}
+                  >
+                    {o.kind === "added" ? "Completed" : "Failed"}
+                  </span>
+                  <span className={o.kind === "added" ? "text-emerald-500" : "text-red-500"}>{o.text}</span>
                 </p>
               )}
             </div>
@@ -222,7 +268,7 @@ export default function AdminBulkSubmit() {
       {problem && <p className="mt-2 text-xs text-red-400">{problem}</p>}
       {!busy && outcomes.some(Boolean) && (
         <p className="text-muted mt-2 text-xs">
-          {counts.added} added, {counts.skipped} skipped, {counts.failed} need another look.
+          {counts.added} completed, {counts.skipped + counts.failed} failed.
         </p>
       )}
     </AdminSection>
