@@ -192,11 +192,14 @@ export default function MotrShell({
               menuOpen ? "bg-surface-2 text-gold" : "text-muted hover:text-ink"
             }`}
           >
-            <Menu className="h-4 w-4" />
-            Menu
             {/* Badges moved into the menu, so its unread count moves with
-                it. Without this a new badge would unlock silently. */}
-            {badgeCount > 0 && <SavedBadge count={badgeCount} />}
+                it. Without this a new badge would unlock silently. Pinned to
+                the icon like Saved's, or it floats to the bar's corner. */}
+            <span className="relative flex items-center">
+              <Menu className="h-4 w-4" />
+              {badgeCount > 0 && <SavedBadge count={badgeCount} />}
+            </span>
+            Menu
           </button>
         </nav>
 
@@ -311,9 +314,11 @@ export default function MotrShell({
                 menuOpen ? "text-gold" : "text-muted hover:text-ink"
               }`}
             >
-              <Menu className="h-[18px] w-[18px]" />
+              <span className="relative flex items-center">
+                <Menu className="h-[18px] w-[18px]" />
+                {badgeCount > 0 && <SavedBadge count={badgeCount} />}
+              </span>
               Menu
-              {badgeCount > 0 && <SavedBadge count={badgeCount} />}
               <span
                 className={`bg-gold h-0.5 w-6 rounded-full transition-opacity ${
                   menuOpen ? "opacity-100" : "opacity-0"

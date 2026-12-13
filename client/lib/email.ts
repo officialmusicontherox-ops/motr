@@ -19,6 +19,14 @@ const FROM = process.env.EMAIL_FROM ?? "MOTR <onboarding@resend.dev>";
 const REPLY_TO = process.env.EMAIL_REPLY_TO;
 
 /**
+ * The sender for everything MOTR sends on its own: battle links and results,
+ * chart emails, confirmations, nudges. No reply address, because replies to
+ * those were filling the inbox (13 Dec 2026). The display name stays MOTR.
+ * Only a send that asks for `replyable` comes from FROM with a reply-to.
+ */
+const NO_REPLY_FROM = "MOTR <noreply@musicontherox.com>";
+
+/**
  * Every address this module sends from, or asks people to reply to, has to be
  * a mailbox that actually exists.
  *
@@ -123,7 +131,9 @@ async function send(
    * itself. The alternative is a job on this machine, and this machine is a
    * laptop that gets closed.
    */
-  scheduledAt?: string
+  scheduledAt?: string,
+  /** From the real inbox, with a reply-to. Off unless asked for. */
+  replyable = false
 ): Promise<SendResult> {
   if (!resend) {
     console.log(`[email skipped — no RESEND_API_KEY] to=${to} subject="${subject}"`);
@@ -155,14 +165,14 @@ async function send(
     // recaps were lost that way. A short wait and a retry gets them through.
     for (let attempt = 0; ; attempt++) {
     const { data, error } = await resend.emails.send({
-      from: FROM,
+      from: replyable ? FROM : NO_REPLY_FROM,
       to,
       subject,
       html,
       // Both parts, always. HTML on its own is the single strongest signal
       // that a message is a campaign rather than a reply someone is owed.
       text: toPlainText(html),
-      ...(REPLY_TO ? { replyTo: REPLY_TO } : {}),
+      ...(replyable && REPLY_TO ? { replyTo: REPLY_TO } : {}),
       // Attached as well as shown. Most clients block remote images until the
       // reader allows them, so an artist opening this on a phone would
       // otherwise be told about a card they cannot see — and a file they can
@@ -516,7 +526,8 @@ export function comeBackEmail(params: {
         `<div style="margin:0 0 8px;padding:10px 12px;background:#0d0d0c;border:1px solid #262625;border-radius:10px">
            <div style="color:#fff;font-weight:600;font-size:14px">${t.title}</div>
            <div style="color:#8b8b8b;font-size:12px;margin-top:2px">${t.artistName}${
-             t.votes > 0 ? ` · ${t.votes} vote${t.votes === 1 ? "" : "s"} so far` : ""
+             // No head counts in an email: a low number reads badly.
+             ""
            }</div>
          </div>`
     )
@@ -581,9 +592,6 @@ export function trackMilestoneEmail(params: {
         (t) =>
           `<div style="margin:0 0 8px;padding:12px 14px;background:#0d0d0c;border:1px solid #262625;border-radius:10px">
              <div style="color:#fff;font-weight:600;font-size:15px">${t.title}</div>
-             <div style="color:#dcb55f;font-size:13px;margin-top:3px;font-weight:600">
-               ${t.rightSwipes} save${t.rightSwipes === 1 ? "" : "s"}
-             </div>
            </div>`
       )
       .join("") +
@@ -594,7 +602,7 @@ export function trackMilestoneEmail(params: {
   return {
     subject: first
       ? `Someone saved "${lead.title}" on MOTR`
-      : `"${lead.title}" has ${lead.rightSwipes} saves on MOTR`,
+      : `More listeners saved "${lead.title}" on MOTR`,
     html:
       shell(
         first ? "Your music is landing" : "Your music keeps climbing",
@@ -879,15 +887,10 @@ export function weeklyRecapEmail(params: {
   attachments?: Attachment[];
   appUrl?: string;
 }) {
-  const { name, week, position, saves, fullListens, trackTitle, attachments, appUrl = APP_URL } = params;
+  // Where they finished and nothing else. No head counts and no
+  // percentages: a small number reads as a small audience (13 Dec 2026).
+  const { name, week, position, trackTitle, attachments, appUrl = APP_URL } = params;
   const chartName = params.chart === "ai" ? "the AI Artists chart" : "the Top Artists chart";
-  const kept = `${saves} ${saves === 1 ? "person" : "people"} kept your music`;
-  // Say the weighting out loud. Without it an artist with more saves placed
-  // below one with fewer reads the chart as broken, and they would be right
-  // to, because the number they can see would not explain the position.
-  const heardOut = fullListens
-    ? `${fullListens} of them heard the full thirty seconds before deciding, and those count double.`
-    : `A listener who hears the full thirty seconds before deciding counts double, which is the quickest way to move.`;
 
   if (position) {
     return {
@@ -898,7 +901,7 @@ export function weeklyRecapEmail(params: {
         `<p style="margin:0 0 12px">Hi ${leadName(name)},</p>
          <p style="margin:0 0 18px">You finished <strong style="color:#dcb55f">number ${position}</strong> on ${chartName} for ${week}${
            trackTitle ? `, led by <strong style="color:#fff">${trackTitle}</strong>` : ""
-         }. ${kept} this week. ${heardOut}</p>
+         }.</p>
          <p style="margin:0 0 18px">There's a graphic attached saying so. Put it on your story and send your people over, and next week's position partly depends on who turns up.</p>
          <p style="margin:0;color:#8b8b8b;font-size:13px">Every place on that chart was earned by listeners keeping the song. There is no way to buy a place on it.</p>`,
         { label: "See the full chart", url: `${appUrl}/charts` }
@@ -907,14 +910,14 @@ export function weeklyRecapEmail(params: {
   }
 
   return {
-    subject: `${saves} ${saves === 1 ? "person" : "people"} kept your music this week`,
+    subject: "Your week on MOTR",
     attachments,
     html: shell(
       "Your week on MOTR",
       `<p style="margin:0 0 12px">Hi ${leadName(name)},</p>
-       <p style="margin:0 0 18px">${kept} during ${week}${
+       <p style="margin:0 0 18px">Listeners kept your music during ${week}${
          trackTitle ? `, mostly <strong style="color:#fff">${trackTitle}</strong>` : ""
-       }. Each one is somebody who had never heard of you, heard thirty seconds, and chose to keep it. ${heardOut}</p>
+       }. Each one had never heard of you, heard thirty seconds, and chose to keep it.</p>
        <p style="margin:0 0 18px">Nothing else feeds the chart, so the quickest way up it is more people hearing you. Your page has a graphic for every track, ready to post.</p>`,
       { label: "Open your page", url: `${appUrl}/artist` }
     ),
@@ -1178,7 +1181,7 @@ export function submitMoreMusicEmail(params: {
   return {
     subject:
       saves > 0
-        ? `Your music has ${saves} save${saves === 1 ? "" : "s"} on MOTR`
+        ? "Listeners are saving your music on MOTR"
         : "Got anything new for MOTR?",
     html:
       shell(
@@ -1186,7 +1189,7 @@ export function submitMoreMusicEmail(params: {
         `<p style="margin:0 0 12px">Hi ${leadName(name)},</p>
          <p style="margin:0 0 14px">${
            saves > 0
-             ? `Your ${tracks === 1 ? "track" : `${tracks} tracks`} on MOTR ${plural} still in rotation, and ${saves === 1 ? "one listener has" : `${saves} listeners have`} saved ${tracks === 1 ? "it" : "them"} after hearing thirty seconds with no name attached.`
+             ? `Your ${tracks === 1 ? "track" : `${tracks} tracks`} on MOTR ${plural} still in rotation, and listeners have saved ${tracks === 1 ? "it" : "them"} after hearing thirty seconds with no name attached.`
              : `Your ${tracks === 1 ? "track is" : `${tracks} tracks are`} in rotation on MOTR, playing to listeners who hear thirty seconds with no idea who made ${tracks === 1 ? "it" : "them"}.`
          }</p>
          <p style="margin:0 0 14px"><strong style="color:#fff">If you've released anything since, send it over.</strong> It's free, it always will be, and a second track doubles the chances one of them catches. Paste a Spotify or Apple Music link and it's in the feed the same day.</p>
@@ -1830,7 +1833,12 @@ export function spotlightsAndBattlesEmail(params: { unsubscribeUrl: string }) {
 export async function sendEmail(
   to: string,
   template: { subject: string; html: string; attachments?: Attachment[] },
-  opts: { transactional?: boolean; scheduledAt?: string } = {}
+  opts: {
+    transactional?: boolean;
+    scheduledAt?: string;
+    /** Let people reply (to EMAIL_REPLY_TO). Everything else is no-reply. */
+    replyable?: boolean;
+  } = {}
 ) {
   if (!opts.transactional && (await isSuppressed(to))) {
     console.log(`[email suppressed] ${to} has opted out. subject="${template.subject}"`);
@@ -1842,5 +1850,5 @@ export async function sendEmail(
     console.log(`[email skipped] ${to} is known to be undeliverable. subject="${template.subject}"`);
     return { ok: false as const, error: "undeliverable", suppressed: true as const };
   }
-  return send(to, template.subject, template.html, template.attachments, opts.scheduledAt);
+  return send(to, template.subject, template.html, template.attachments, opts.scheduledAt, opts.replyable === true);
 }

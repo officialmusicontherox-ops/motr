@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/adminAuth";
 import { prisma } from "@/lib/prisma";
 
@@ -56,4 +56,27 @@ export async function GET() {
       };
     }),
   });
+}
+
+/**
+ * Clear entries from the report: one address, or all of them. Only the
+ * report rows go. The listener or artist account is never touched, and
+ * clearing an address lets MOTR email it again.
+ */
+export async function DELETE(req: NextRequest) {
+  if (!(await getAdminSession())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const body = (await req.json().catch(() => ({}))) as { email?: unknown; all?: unknown };
+  if (body.all === true) {
+    const r = await prisma.emailProblem.deleteMany({});
+    return NextResponse.json({ cleared: r.count });
+  }
+  if (typeof body.email !== "string" || !body.email.trim()) {
+    return NextResponse.json({ error: "No address given." }, { status: 400 });
+  }
+  const r = await prisma.emailProblem.deleteMany({
+    where: { email: { equals: body.email.trim(), mode: "insensitive" } },
+  });
+  return NextResponse.json({ cleared: r.count });
 }
