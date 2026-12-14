@@ -83,8 +83,11 @@ export async function GET() {
   for (const t of chosen.values()) groupSize.set(groupOf(t), (groupSize.get(groupOf(t)) ?? 0) + 1);
 
   const inBattle = new Set<string>();
+  // The boosted side of a boost battle is an extra battle, not that artist's
+  // week's battle, so it does not take them out of the waiting list.
+  const weekIds = battles.flatMap((b) => [b.trackAId, b.trackBId].filter((id) => id !== b.boostTrackId));
   const battleTracks = await prisma.track.findMany({
-    where: { id: { in: ids } },
+    where: { id: { in: weekIds } },
     select: { artistName: true, appleArtistId: true },
   });
   for (const t of battleTracks) inBattle.add(keyOf(t));
@@ -110,7 +113,7 @@ export async function GET() {
     thisWeek: battles
       .map((b) => ({
         id: b.id,
-        genre: b.genre,
+        genre: `${b.genreB ? `${b.genre} vs ${b.genreB}` : b.genre}${b.boostTrackId ? " · Boost" : ""}`,
         a: name(b.trackAId),
         b: name(b.trackBId),
         votesA: b.votesA,

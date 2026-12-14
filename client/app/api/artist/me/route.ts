@@ -4,6 +4,8 @@ import { requireArtist } from "@/lib/artistAuth";
 import { artistTotalsSql, leadersBetween, splitsAiChart, SONGS_PER_ARTIST } from "@/lib/scoutData";
 import { weekOf } from "@/lib/weekWindow";
 import { battleWeek } from "@/lib/battles";
+import { boostLandsThisWeek } from "@/lib/battleBoost";
+import { stripe } from "@/lib/stripe";
 
 /**
  * Everything an artist's own page shows.
@@ -94,6 +96,7 @@ export async function GET() {
             votesB: true,
             settledAt: true,
             winnerId: true,
+            boostTrackId: true,
           },
         })
       : [],
@@ -149,6 +152,13 @@ export async function GET() {
   };
   const titleOf = new Map(tracks.map((t) => [t.id, t.title]));
 
+  // Boosts they bought (or were given) that have not found an opponent yet.
+  const pendingBoosts = await prisma.battleBoost.findMany({
+    where: { artistId: session.artistId, matchedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, trackId: true },
+  });
+
   return NextResponse.json({
     name: session.name,
     email: session.email,
@@ -175,10 +185,18 @@ export async function GET() {
         // the moment it is cast. Skips count for nobody and are not shown.
         votesMine: mine === b.trackAId ? b.votesA : b.votesB,
         votesTheirs: mine === b.trackAId ? b.votesB : b.votesA,
+        // Their extra battle from a Battle Boost, rather than their week's one.
+        boost: b.boostTrackId === mine,
         // Only once decided early by a forfeit; otherwise voting is open.
         result: b.settledAt ? (b.winnerId === mine ? "won" : b.winnerId ? "lost" : "tie") : null,
       };
     }),
+    boost: {
+      // Off until Stripe is configured on this deploy.
+      open: !!stripe,
+      thisWeek: boostLandsThisWeek(),
+      pending: pendingBoosts.map((p) => ({ id: p.id, title: titleOf.get(p.trackId) ?? "" })),
+    },
     tracks: tracks.map((t) => ({
       id: t.id,
       title: t.title,

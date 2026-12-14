@@ -1421,7 +1421,7 @@ export function battleOpenEmail(params: {
           : `${songs.length} of your songs are in Battles on MOTR this week.`
       }</p>
 
-      <p style="margin:0 0 14px">A Battle plays two songs from the same genre to listeners with no names on them, and they choose the one they would play again. Everyone votes on the same pair, and the song with the bigger share of the vote when voting closes on <strong style="color:#fff">Saturday at midnight Central</strong> takes the win.</p>
+      <p style="margin:0 0 14px">A Battle plays two songs to listeners with no names on them, and they choose the one they would play again. Everyone votes on the same pair, and the song with the bigger share of the vote when voting closes on <strong style="color:#fff">Saturday at midnight Central</strong> takes the win.</p>
 
       <p style="margin:0 0 8px"><strong style="color:#fff">${one ? "Your battle" : "Your battles"}</strong></p>
       ${list}

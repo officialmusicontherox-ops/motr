@@ -992,6 +992,13 @@ model Battle {
   remindedAAt DateTime?
   remindedBAt DateTime?
 
+  /// Set on a Battle Boost battle: the song that was boosted. The other
+  /// side is an artist who was still waiting that week, and this is their
+  /// battle for the week. The boosted side's own weekly battle is separate.
+  boostTrackId String?
+  /// The other song's genre, where a boost paired two different genres.
+  genreB       String?
+
   createdAt DateTime @default(now())
 
   @@index([weekStart])
@@ -1024,6 +1031,30 @@ model BattleVote {
 /// Every bundle of Spotlights bought. The unique session id is what makes
 /// the webhook safe to receive twice, which Stripe will do whenever a reply
 /// is slow.
+/// An extra battle for one song, bought by its artist or given by the
+/// admin. Waits until it is matched with an artist still waiting for a
+/// battle, any genre, AI only against AI. Matched Sunday to Wednesday
+/// Central only; anything not matched by then rolls on to next week.
+model BattleBoost {
+  id        String    @id @default(cuid())
+  trackId   String
+  /// The account that owns the song.
+  artistId  String
+  /// "paid" or "admin".
+  source    String
+  /// The Stripe checkout session, for a paid one. Unique, so a webhook
+  /// Stripe sends twice makes one boost.
+  sessionId String?   @unique
+  cents     Int       @default(0)
+  /// The battle it became, once matched.
+  battleId  String?   @unique
+  matchedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([matchedAt])
+  @@index([artistId])
+}
+
 model SpotlightPurchase {
   id        String   @id @default(cuid())
   fanId     String

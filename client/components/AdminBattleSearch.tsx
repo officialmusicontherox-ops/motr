@@ -88,8 +88,8 @@ export default function AdminBattleSearch() {
 
       {results && results.length > 0 && (
         <ul className="mt-4 space-y-3">
-          {results.map((r) => (
-            <ResultCard key={r.key} r={r} weekLabel={weekLabel} onChanged={() => void search()} />
+          {results.map((r, i) => (
+            <ResultCard key={`${i}-${r.battle?.id ?? r.key}`} r={r} weekLabel={weekLabel} onChanged={() => void search()} />
           ))}
         </ul>
       )}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { addBoost } from "@/lib/battleBoost";
 
 /**
  * Stripe telling us the money landed.
@@ -40,6 +41,27 @@ export async function POST(req: NextRequest) {
   // Only a paid session. An unpaid one can complete when the method is
   // asynchronous, and those are not Spotlights yet.
   if (session.payment_status !== "paid") return NextResponse.json({ received: true });
+
+  // A Battle Boost: one extra battle for the song the artist chose before
+  // paying. The session id is unique on BattleBoost, so a retried webhook
+  // makes one boost.
+  if (session.metadata?.kind === "boost") {
+    const artistId = session.metadata.artistId;
+    const trackId = session.metadata.trackId;
+    if (!artistId || !trackId) return NextResponse.json({ received: true });
+    try {
+      await addBoost({
+        trackId,
+        artistId,
+        source: "paid",
+        sessionId: session.id,
+        cents: session.amount_total ?? 0,
+      });
+    } catch (e) {
+      if ((e as { code?: string })?.code !== "P2002") throw e;
+    }
+    return NextResponse.json({ received: true });
+  }
 
   const fanId = session.metadata?.fanId ?? session.client_reference_id ?? null;
   const credits = Number(session.metadata?.credits ?? 0);

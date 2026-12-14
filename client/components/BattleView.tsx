@@ -3,7 +3,7 @@
 import { shortGenre } from "@/lib/genres";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import MotrShell from "./MotrShell";
 import SponsoredCard from "./SponsoredCard";
 import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
@@ -20,6 +20,8 @@ type OpenSide = { previewUrl: string; title: string; artworkUrl: string | null; 
 type Open = {
   ticket: string;
   genre: string;
+  /** The other song's genre, on a boost battle between two genres. */
+  genreB?: string | null;
   a: OpenSide;
   b: OpenSide;
 };
@@ -45,6 +47,7 @@ type Reveal = {
   week: string;
   closes: string;
   genre: string;
+  genreB?: string | null;
 };
 
 type Letter = "A" | "B";
@@ -64,6 +67,38 @@ const ADSENSE_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT;
 const BATTLES_PER_AD = 5;
 /** The Spotlight card, once per visit, after this many battles. */
 const SPOT_CARD_AFTER = 3;
+
+/** How long the finished battle takes to slide off before the next comes in. */
+const LEAVE_MS = 220;
+/** How long a tapped Vote holds the press before the reveal, so it registers. */
+const PRESS_MS = 380;
+
+const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+/** A delay for the staged reveal, read by .battle-rise and .battle-pop. */
+const at = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+
+function reducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** A share of the vote counting up from zero, after a short delay. */
+function CountUp({ to, delay }: { to: number; delay: number }) {
+  const [n, setN] = useState(() => (reducedMotion() ? to : 0));
+  useEffect(() => {
+    if (reducedMotion()) return;
+    let raf = 0;
+    const start = performance.now() + delay;
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 900));
+      setN(Math.round(to * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, delay]);
+  return <>{n}</>;
+}
 
 /**
  * Battles: two blind songs from one genre, and you pick one.
@@ -92,6 +127,12 @@ export default function BattleView() {
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reporting, setReporting] = useState(false);
+  /** The side just voted for, held for a moment before the reveal. */
+  const [chosen, setChosen] = useState<Letter | null>(null);
+  /** The finished battle sliding off, while the next one loads. */
+  const [leaving, setLeaving] = useState(false);
+  /** Bumped for every battle served, so each one slides in fresh. */
+  const [round, setRound] = useState(0);
   /** Whether this battle was reached by somebody's shared link. */
   const viaShare = useRef(false);
   /** Battles answered, vote or skip, since the last ad. */
@@ -108,14 +149,26 @@ export default function BattleView() {
   }, []);
 
   const load = useCallback(
-    async (asked?: string | null, side?: string | null) => {
+    async (asked?: string | null, side?: string | null, holdMs = 0) => {
       stop();
-      setReveal(null);
       setReporting(false);
       setCopied(false);
-      setHeard({ A: false, B: false });
-      setFailed(false);
-      setBattle(undefined);
+      // Sliding off: the finished battle stays on screen while the next one
+      // is fetched, and is swapped out once both are done.
+      if (!holdMs) {
+        setReveal(null);
+        setBattle(undefined);
+        setFailed(false);
+      }
+      const started = Date.now();
+      const swap = async () => {
+        const left = holdMs - (Date.now() - started);
+        if (left > 0) await wait(left);
+        setHeard({ A: false, B: false });
+        setChosen(null);
+        setLeaving(false);
+        setRound((r) => r + 1);
+      };
       try {
         const q = new URLSearchParams();
         // The same switch the swipe feed honours.
@@ -131,11 +184,15 @@ export default function BattleView() {
         const res = await fetch(`/api/battles/next?${q}`);
         if (!res.ok) throw new Error(String(res.status));
         const d = await res.json();
+        await swap();
         viaShare.current = !!d.viaShare;
+        setFailed(false);
         setReveal(d.reveal ?? null);
         setBattle(d.battle ?? null);
       } catch {
+        await swap();
         setFailed(true);
+        setReveal(null);
         setBattle(null);
       }
     },
@@ -191,9 +248,13 @@ export default function BattleView() {
   }
 
   async function answer(pick: Letter | "SKIP") {
-    if (!battle || busy) return;
+    if (!battle || busy || leaving) return;
     setBusy(true);
     stop();
+    // The press shows at once and holds for a moment, so the vote is seen to
+    // land before the reveal replaces it.
+    if (pick !== "SKIP") setChosen(pick);
+    const held = wait(pick === "SKIP" ? 0 : PRESS_MS);
     try {
       const res = await fetch("/api/battles/vote", {
         method: "POST",
@@ -209,13 +270,16 @@ export default function BattleView() {
       }
       if (!res.ok) throw new Error(String(res.status));
       const d = await res.json();
+      await held;
       // The song they picked goes into Saved, so the tab's count moves the
       // way it does for a right swipe.
       bumpSavedCount();
       sinceAd.current += 1;
+      setChosen(null);
       setBattle(null);
       setReveal(d.reveal);
     } catch {
+      setChosen(null);
       setFailed(true);
     } finally {
       setBusy(false);
@@ -230,19 +294,29 @@ export default function BattleView() {
    * underneath, so it is ready the moment the ad is passed.
    */
   function next() {
+    if (leaving) return;
     answered.current += 1;
     let adNow = false;
+    let spotNow = false;
     if (ADSENSE_CLIENT && ADSENSE_SLOT && sinceAd.current >= BATTLES_PER_AD) {
       sinceAd.current = 0;
-      setShowAd(true);
       adNow = true;
     }
     // Once per visit, after the third battle; never on top of an ad.
     if (!adNow && answered.current >= SPOT_CARD_AFTER && !spotlightCardSeen("battles")) {
       markSpotlightCardSeen("battles");
-      setShowSpot(true);
+      spotNow = true;
     }
-    void load();
+    // The finished battle slides off first, then the card or the next
+    // battle slides in.
+    setLeaving(true);
+    if (adNow || spotNow) {
+      window.setTimeout(() => {
+        if (adNow) setShowAd(true);
+        if (spotNow) setShowSpot(true);
+      }, LEAVE_MS);
+    }
+    void load(undefined, undefined, LEAVE_MS);
   }
 
   async function copyLink() {
@@ -263,17 +337,21 @@ export default function BattleView() {
     <MotrShell fill logo={false}>
       <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col">
         {showAd && ADSENSE_CLIENT && ADSENSE_SLOT && (
-          <SponsoredCard
-            client={ADSENSE_CLIENT}
-            slot={ADSENSE_SLOT}
-            nextLabel="Next battle"
-            swipe={false}
-            onDismiss={() => setShowAd(false)}
-          />
+          <div className="battle-in flex min-h-0 flex-1 flex-col">
+            <SponsoredCard
+              client={ADSENSE_CLIENT}
+              slot={ADSENSE_SLOT}
+              nextLabel="Next battle"
+              swipe={false}
+              onDismiss={() => setShowAd(false)}
+            />
+          </div>
         )}
 
         {showSpot && !showAd && (
-          <SpotlightCard swipe={false} nextLabel="Next battle" onDismiss={() => setShowSpot(false)} />
+          <div className="battle-in flex min-h-0 flex-1 flex-col">
+            <SpotlightCard swipe={false} nextLabel="Next battle" onDismiss={() => setShowSpot(false)} />
+          </div>
         )}
 
         {/* Hidden rather than unmounted while an ad is up, so the battle
@@ -341,11 +419,21 @@ export default function BattleView() {
         )}
 
         {(battle || reveal) && (
-          <>
+          // Keyed per battle, and again when a card is passed, so each one
+          // slides in; slides off to the left on Next battle or Skip.
+          <div
+            key={`${round}-${showAd || showSpot}`}
+            className={`flex min-h-0 flex-1 flex-col ${leaving ? "battle-out" : "battle-in"}`}
+          >
             {/* The same pill the Discover card carries. */}
             <p className="mt-2 flex shrink-0 justify-center">
               <span className="border-gold/40 text-gold rounded-full border px-3 py-0.5 text-[0.68rem] font-semibold uppercase tracking-widest">
-                {shortGenre(battle?.genre ?? reveal?.genre)}
+                {(() => {
+                  const g = battle?.genre ?? reveal?.genre;
+                  const gB = battle ? battle.genreB : reveal?.genreB;
+                  // A boost battle can pair two genres: "Rock vs Country".
+                  return gB ? `${shortGenre(g)} vs ${shortGenre(gB)}` : shortGenre(g);
+                })()}
               </span>
             </p>
 
@@ -371,6 +459,7 @@ export default function BattleView() {
                         : null
                   }
                   decided={!!reveal}
+                  chosen={chosen === null ? null : chosen === side ? "me" : "other"}
                   playing={playing === side}
                   heard={heard[side]}
                   progress={playing === side ? progress : 0}
@@ -398,7 +487,7 @@ export default function BattleView() {
 
             <div className="mt-3 flex shrink-0 flex-col items-center gap-1 pb-1">
               {reveal ? (
-                <div className="flex w-full max-w-md flex-col items-center">
+                <div className="battle-rise flex w-full max-w-md flex-col items-center" style={at(750)}>
                 <div className="flex w-full gap-2">
                   <button
                     // Copies the link and nothing else. Saving or sharing the
@@ -415,6 +504,7 @@ export default function BattleView() {
                   </button>
                   <button
                     onClick={next}
+                    disabled={leaving}
                     className="bg-gold text-bg flex-[1.4] rounded-full py-3 text-sm font-bold"
                   >
                     Next battle
@@ -422,7 +512,8 @@ export default function BattleView() {
                 </div>
                 {/* Set well apart from Next battle, and named for where it
                     goes, so nobody taps it thinking it is the next battle. */}
-                {reveal.genre && (
+                {/* On a two-genre boost battle, the genre of the song they picked. */}
+                {(reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre) && (
                   <>
                     <div className="mt-5 flex w-full items-center gap-3" aria-hidden>
                       <span className="bg-edge h-px flex-1" />
@@ -430,10 +521,12 @@ export default function BattleView() {
                       <span className="bg-edge h-px flex-1" />
                     </div>
                     <Link
-                      href={`/?genre=${encodeURIComponent(reveal.genre)}`}
+                      href={`/?genre=${encodeURIComponent(
+                        reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre
+                      )}`}
                       className="border-edge text-ink hover:border-gold hover:text-gold mt-4 flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold transition"
                     >
-                      Hear more {shortGenre(reveal.genre)} in Discover
+                      Hear more {shortGenre(reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre)} in Discover
                       <span aria-hidden>&rarr;</span>
                     </Link>
                   </>
@@ -454,7 +547,7 @@ export default function BattleView() {
                       passed over unheard. */}
                   <button
                     onClick={() => void answer("SKIP")}
-                    disabled={busy || !ready}
+                    disabled={busy || !ready || leaving}
                     className="text-muted hover:text-ink text-xs underline underline-offset-4 transition disabled:no-underline disabled:opacity-70"
                   >
                     Skip this one
@@ -473,7 +566,7 @@ export default function BattleView() {
                 Report this battle
               </button>
             </div>
-          </>
+          </div>
         )}
         {reporting && (battle || reveal) && (
           <ReportSheet
@@ -497,6 +590,7 @@ function Panel({
   lit,
   badge,
   decided,
+  chosen,
   playing,
   heard,
   progress,
@@ -511,6 +605,8 @@ function Panel({
   lit: boolean;
   badge: string | null;
   decided: boolean;
+  /** Set for the moment after a vote: "me" was picked, "other" was not. */
+  chosen: "me" | "other" | null;
   playing: boolean;
   /** Played at least once, which is what the vote waits for. */
   heard: boolean;
@@ -532,8 +628,14 @@ function Panel({
           // A stage, so it is dark in both themes and the tube reads as lit.
           background: "#0c0c10",
           borderColor: lit ? tube.edge : "#2a2a30",
-          boxShadow: lit ? `0 0 18px rgba(${tube.glow}, ${playing ? 0.8 : 0.42})` : "none",
-          opacity: lit ? 1 : 0.6,
+          boxShadow:
+            chosen === "me"
+              ? `0 0 34px rgba(${tube.glow}, 0.95)`
+              : lit && chosen !== "other"
+                ? `0 0 18px rgba(${tube.glow}, ${playing ? 0.8 : 0.42})`
+                : "none",
+          opacity: chosen === "other" ? 0.4 : lit ? 1 : 0.6,
+          transform: chosen === "me" ? "scale(1.035)" : chosen === "other" ? "scale(0.96)" : "none",
         }}
       >
         <div
@@ -572,22 +674,24 @@ function Panel({
                 <div className="flex min-h-0 flex-1 flex-col justify-between gap-1.5 px-3 py-2.5 text-white battle-text">
                   <div className="min-w-0">
                     {badge && (
-                      <span className="bg-gold text-bg mb-1.5 inline-block rounded-full px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-widest">
+                      <span style={at(450)} className="battle-pop bg-gold text-bg mb-1.5 inline-block rounded-full px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-widest">
                         {badge}
                       </span>
                     )}
                     <p className="truncate text-sm font-semibold leading-snug">{revealed.title}</p>
-                    <p className="truncate text-xs leading-snug text-neutral-400">{revealed.artistName}</p>
+                    <p style={at(300)} className="battle-rise truncate text-xs leading-snug text-neutral-400">
+                      {revealed.artistName}
+                    </p>
                   </div>
 
                   {/* A share of the vote and never a count of it. Only a
                       battle nobody has voted in has no score. */}
                   {pct !== null ? (
                     <p
-                      className="font-display text-3xl leading-none md:text-3xl"
-                      style={{ color: tube.edge, textShadow: `0 0 12px rgba(${tube.glow}, 0.7)` }}
+                      className="battle-rise font-display text-3xl leading-none md:text-3xl"
+                      style={{ ...at(300), color: tube.edge, textShadow: `0 0 12px rgba(${tube.glow}, 0.7)` }}
                     >
-                      {pct}%
+                      <CountUp to={pct} delay={350} />%
                     </p>
                   ) : (
                     <p className="text-[0.68rem] uppercase tracking-widest text-neutral-500">
@@ -595,15 +699,15 @@ function Panel({
                     </p>
                   )}
 
-                  <p className="text-[0.62rem] font-semibold uppercase tracking-widest text-neutral-400">
+                  <p style={at(550)} className="battle-rise text-[0.62rem] font-semibold uppercase tracking-widest text-neutral-400">
                     Battle Wins · {revealed.wins}
                   </p>
                 </div>
               </>
             ) : (
               <>
-                {/* The cover is the play button, with the control drawn on
-                    it. Tap it as often as you like. */}
+                {/* The cover still plays the song when tapped, but the visible
+                    button sits below it, in the panel by the listening bar. */}
                 <button
                   type="button"
                   onClick={onPlay}
@@ -619,14 +723,6 @@ function Panel({
                     <img src={open.artworkUrl} alt="" className="battle-blur h-full w-full object-cover" />
                   )}
                   <AiBadge on={open?.ai} />
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/35">
-                    <span
-                      className="flex h-14 w-14 items-center justify-center rounded-full border-2 bg-black/60 text-white md:h-16 md:w-16"
-                      style={{ borderColor: tube.edge, boxShadow: `0 0 14px rgba(${tube.glow}, 0.6)` }}
-                    >
-                      {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-                    </span>
-                  </span>
                 </button>
                 <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 px-3 py-2.5 text-white battle-text">
                   <div className="min-w-0">
@@ -634,6 +730,22 @@ function Panel({
                     {/* Said out loud, as on Discover, because a missing name
                         otherwise reads as something broken. */}
                     <p className="mt-1 text-[0.68rem] text-neutral-500">Artist shown after you vote</p>
+                  </div>
+
+                  {/* The play button, in the room between the title and the
+                      listening bar, near the thumb. */}
+                  <div className="flex min-h-0 flex-1 items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={onPlay}
+                      aria-label={
+                        playing ? `Pause ${open?.title ?? "song"}` : `Play ${open?.title ?? "song"}`
+                      }
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 bg-black/60 text-white transition active:scale-95 md:h-14 md:w-14"
+                      style={{ borderColor: tube.edge, boxShadow: `0 0 14px rgba(${tube.glow}, 0.6)` }}
+                    >
+                      {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                    </button>
                   </div>
 
                   {/* Where this song stands, in the space the reveal fills
@@ -655,7 +767,7 @@ function Panel({
                       className="mt-1.5 text-[0.62rem] font-semibold uppercase tracking-widest"
                       style={{ color: playing || heard ? tube.edge : "#737373" }}
                     >
-                      {playing ? "Playing" : heard ? "Played ✓" : "Tap the cover to play"}
+                      {playing ? "Playing" : heard ? "Played ✓" : "Tap play to listen"}
                     </p>
                   </div>
                 </div>
@@ -669,7 +781,7 @@ function Panel({
       {decided ? (
         // Both services under every song, so each listener opens the one
         // they use. Logos only on a phone, where the panel is narrow.
-        <div className="mt-2.5 flex gap-2">
+        <div style={at(650)} className="battle-rise mt-2.5 flex gap-2">
           {revealed && (
             <a
               href={revealed.spotifyUrl}

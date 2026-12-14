@@ -254,8 +254,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: (
       <p>
         MOTR is operated in the United States and your information is stored and processed there.
-        MOTR is free to use and open worldwide; the only thing we charge for is a Spotlight, and
-        nobody has to buy one. If you&apos;re in the
+        MOTR is free to use and open worldwide; the only things we charge for are a Spotlight and a
+        Battle Boost, and nobody has to buy either. If you&apos;re in the
         UK or EU, you may have additional rights over your data under UK GDPR or GDPR. Email us
         and we&apos;ll honour them.
       </p>

@@ -9,32 +9,33 @@ export const metadata = {
 };
 
 const EMAIL = "officialmusicontherox@gmail.com";
-const UPDATED = "November 14, 2026";
+const UPDATED = "December 14, 2026";
 
 /**
  * Written against what the product actually does.
  *
- * MOTR is free to use. Artists are never charged and listening costs
- * nothing. The curator programme, the submission fee and the payouts that
+ * MOTR is free to use. No artist is ever required to pay and listening
+ * costs nothing. The curator programme, the submission fee and the payouts that
  * went with them were retired, and the sections covering them were removed
  * rather than left standing as terms for something that no longer exists.
  *
- * The single exception is a Spotlight, which a listener may buy to promote
- * an artist. It is promotion and nothing else: it cannot touch the chart,
- * which is why these terms can still promise the vote is unbuyable.
+ * Two things are sold. A Spotlight, which promotes an artist on its own
+ * tab, and a Battle Boost, which buys an artist's song an extra blind
+ * battle with no promised result. Neither can touch the chart, which is why
+ * these terms can still promise the vote is unbuyable.
  */
 const SECTIONS: { title: string; body: React.ReactNode }[] = [
   {
     title: "The short version",
     body: (
       <ul>
-        <li>MOTR is free to use. No artist is ever charged anything.</li>
+        <li>MOTR is free to use. No artist is ever required to pay anything.</li>
         <li>Artists submit music for free, and it stays in the feed for free.</li>
         <li>
-          The one thing anyone can buy is a{" "}
-          <strong className="text-ink">Spotlight</strong>, which a listener may buy to put an
-          artist on the Spotlight tab. It is advertising, it is{" "}
-          <strong className="text-ink">non-refundable</strong>, and it cannot affect the charts.
+          Two things can be bought. A <strong className="text-ink">Spotlight</strong> puts an
+          artist on the Spotlight tab, and a <strong className="text-ink">Battle Boost</strong>{" "}
+          lets an artist give one of their songs an extra battle. Both are{" "}
+          <strong className="text-ink">non-refundable</strong>, and neither can affect the charts.
         </li>
         <li>
           Every track is heard with{" "}
@@ -42,8 +43,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
           verdict on the song.
         </li>
         <li>
-          Nobody can buy their way onto the charts. A Spotlight buys a place on its own tab and
-          nothing else.
+          Nobody can buy their way onto the charts. A Spotlight buys a place on its own tab, and a
+          Battle Boost buys an extra blind battle with no promised result.
         </li>
       </ul>
     ),
@@ -83,7 +84,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
             <span className="text-ink">Tell us honestly whether the vocals are AI-generated.</span>{" "}
             A song declared as having AI vocals shows a small AI mark on its artwork wherever it
             appears on MOTR, listeners can choose to hide those songs, and in Battles they are
-            paired only with each other. We may correct the label if we find it is wrong.
+            paired only with each other. We may correct the label if we find it is wrong. A song
+            found to be labelled wrongly, either way, forfeits any battle it is in.
           </li>
           <li>
             <span className="text-ink">Your email has to work.</span> It is the only way we
@@ -221,15 +223,21 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         <p>
           A <strong className="text-ink">Battle</strong> puts two songs from the same genre in
           front of listeners with no names attached. A listener chooses one, and only then are
-          both artists shown. Battles are free to take part in, for listeners and for artists.
+          both artists shown. Battles are free to take part in, for listeners and for artists. An
+          artist may also buy extra battles with a Battle Boost, described below.
         </p>
         <ul>
           <li>
             <strong className="text-ink">Any song in the feed can be drawn into a battle.</strong>{" "}
             By submitting music you agree it may be. Songs are paired at random within a genre,
-            each artist is in no more than one battle a week, and an artist is never matched
-            against their own song. Songs declared as having AI vocals are paired with each
-            other.
+            each artist is given one battle a week, and an artist is never matched against their
+            own song. Songs declared as having AI vocals are paired with each other.
+          </li>
+          <li>
+            <strong className="text-ink">A wrong AI label forfeits the battle.</strong> If a song
+            marked as human turns out to have AI-generated vocals, or a song marked as AI turns
+            out not to, its open battle is forfeited and the other song takes the win. This
+            applies to every battle, including a Battle Boost.
           </li>
           <li>
             <strong className="text-ink">A battle runs for the chart week.</strong> Battles open
@@ -271,11 +279,56 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     ),
   },
   {
+    title: "Battle Boosts",
+    body: (
+      <>
+        <p>
+          A <strong className="text-ink">Battle Boost</strong> is an extra battle for one song,
+          bought by its artist for $5 from their artist page. The artist chooses which of their
+          songs it is for before paying.
+        </p>
+        <ul>
+          <li>
+            <strong className="text-ink">Who it is matched with.</strong> An artist who is still
+            waiting for a battle that week, in any genre. Songs declared as having AI vocals are
+            only matched with each other, and an artist is never matched against their own song.
+            For the other artist, it is their battle for the week.
+          </li>
+          <li>
+            <strong className="text-ink">When it is matched.</strong> Boosts are matched Sunday to
+            Wednesday, Central time. A boost bought Thursday to Saturday is matched the following
+            week. If nobody is waiting by Wednesday, the boost rolls on to the next week and is
+            matched from the artists waiting then. It waits until it is matched.
+          </li>
+          <li>
+            <strong className="text-ink">It is an ordinary battle.</strong> The same blind vote,
+            the same Saturday close and the same rules as every other battle. A win is a Battle
+            Win like any other. A Battle Boost promises no outcome.
+          </li>
+          <li>
+            <strong className="text-ink">There is no limit</strong> on how many Battle Boosts an
+            artist buys.
+          </li>
+          <li>
+            <strong className="text-ink">Purchases are non-refundable.</strong> That includes a
+            boost that waits more than one week to be matched, and a boost battle that is
+            forfeited because the song was removed from MOTR or its AI label was wrong. This does
+            not affect rights you have under the law where you live.
+          </li>
+          <li>
+            <strong className="text-ink">We may give Battle Boosts</strong> to artists at our
+            discretion.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
     title: "Spotlights",
     body: (
       <>
         <p>
-          A <strong className="text-ink">Spotlight</strong> is the only thing MOTR sells. A
+          A <strong className="text-ink">Spotlight</strong> is one of two things MOTR sells. A
           listener buys one and spends it on an artist they like, and that artist appears on the
           Spotlight tab, named, with their photo and links to Spotify and Apple Music.
         </p>

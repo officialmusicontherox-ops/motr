@@ -141,10 +141,15 @@ function shuffle<T>(xs: T[]): T[] {
  * catalogue is worked through in turn. Where a group has an odd number,
  * the artist who has battled most sits the week out.
  */
-export async function pairThisWeek(now = new Date()): Promise<number> {
-  const week = battleWeek(now);
-
-  const unpaired = () => Prisma.sql`
+/**
+ * Songs whose artist has no battle this week: the pool pairing draws from,
+ * and the "still waiting" pool a Battle Boost is matched against.
+ *
+ * Being the boosted side of a boost battle does not count as having your
+ * week's battle. Being the other side does: that is the waiting artist's
+ * battle for the week.
+ */
+const unpairedSql = (weekStart: Date) => Prisma.sql`
     SELECT t."id", t."genre", ${KEY("t")} AS key,
            COALESCE(t."aiGenerated", false) AS ai,
            t."battles",
@@ -156,20 +161,29 @@ export async function pairThisWeek(now = new Date()): Promise<number> {
       AND NOT EXISTS (
         SELECT 1 FROM "Battle" b
         JOIN "Track" bt ON bt."id" IN (b."trackAId", b."trackBId")
-        WHERE b."weekStart" = ${week.start}
+        WHERE b."weekStart" = ${weekStart}
           AND b."cancelledAt" IS NULL
+          AND bt."id" IS DISTINCT FROM b."boostTrackId"
           AND ${KEY("bt")} = ${KEY("t")}
       )`;
 
+/** One song per artist: the one of theirs that has battled least. */
+function onePerArtist(rows: Candidate[]): Candidate[] {
+  const byArtist = new Map<string, Candidate>();
+  for (const r of shuffle([...rows])) {
+    const cur = byArtist.get(r.key);
+    if (!cur || r.battles < cur.battles) byArtist.set(r.key, r);
+  }
+  return [...byArtist.values()];
+}
+
+export async function pairThisWeek(now = new Date()): Promise<number> {
+  const week = battleWeek(now);
+  const unpaired = () => unpairedSql(week.start);
+
   const plan = (rows: Candidate[]) => {
-    // One song per artist: the one of theirs that has battled least.
-    const byArtist = new Map<string, Candidate>();
-    for (const r of shuffle([...rows])) {
-      const cur = byArtist.get(r.key);
-      if (!cur || r.battles < cur.battles) byArtist.set(r.key, r);
-    }
     const groups = new Map<string, Candidate[]>();
-    for (const c of byArtist.values()) {
+    for (const c of onePerArtist(rows)) {
       const g = `${c.genre}|${c.ai ? "ai" : "human"}`;
       groups.set(g, [...(groups.get(g) ?? []), c]);
     }
@@ -211,6 +225,78 @@ export async function pairThisWeek(now = new Date()): Promise<number> {
       })),
     });
     return pairs.length;
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Battle Boost                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Days of the week a boost can be matched: Sunday to Wednesday Central.
+ * Bought Thursday to Saturday, or not matched by Wednesday, it waits for
+ * the next week, so every boost battle has days of voting ahead of it.
+ */
+export const BOOST_MATCH_DAYS = 4;
+
+export function boostsMatchNow(now = new Date()) {
+  return now.getTime() - battleWeek(now).start.getTime() < BOOST_MATCH_DAYS * 86_400_000;
+}
+
+/**
+ * Turn waiting boosts into battles, oldest first.
+ *
+ * Each boosted song is paired with an artist still waiting for a battle
+ * this week, in any genre, AI only against AI, never the same artist. That
+ * battle is the waiting artist's battle for the week. Runs after ordinary
+ * pairing, so the pool is only the artists ordinary pairing left over.
+ * Under the same lock as pairing, so the two never take the same artist.
+ */
+export async function matchBoosts(now = new Date()): Promise<number> {
+  if (!boostsMatchNow(now)) return 0;
+  const waiting = await prisma.battleBoost.count({ where: { matchedAt: null } });
+  if (waiting === 0) return 0;
+  const week = battleWeek(now);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"motr-battles:" + week.start.toISOString()}))`;
+    const boosts = await tx.battleBoost.findMany({
+      where: { matchedAt: null },
+      orderBy: { createdAt: "asc" },
+    });
+    let pool = onePerArtist(await tx.$queryRaw<Candidate[]>(unpairedSql(week.start)));
+    let made = 0;
+    for (const boost of boosts) {
+      const [t] = await tx.$queryRaw<Array<{ id: string; genre: string | null; key: string; ai: boolean; status: string }>>(Prisma.sql`
+        SELECT t."id", t."genre", ${KEY("t")} AS key, COALESCE(t."aiGenerated", false) AS ai, t."status"::text AS status
+        FROM "Track" t WHERE t."id" = ${boost.trackId}
+      `);
+      // A pulled song keeps its boost unmatched; it is not refunded.
+      if (!t || t.status !== "DISCOVERY" || !t.genre) continue;
+      const options = pool.filter((c) => c.ai === t.ai && c.key !== t.key);
+      if (options.length === 0) continue;
+      const opp = options[Math.floor(Math.random() * options.length)];
+      pool = pool.filter((c) => c.key !== opp.key);
+      // Which goes on the left is a coin toss, as in ordinary pairing.
+      const boostLeft = Math.random() < 0.5;
+      const [a, b] = boostLeft ? [t, opp] : [opp, t];
+      const battle = await tx.battle.create({
+        data: {
+          weekStart: week.start,
+          genre: a.genre!,
+          genreB: a.genre !== b.genre ? b.genre : null,
+          trackAId: a.id,
+          trackBId: b.id,
+          boostTrackId: t.id,
+        },
+      });
+      await tx.battleBoost.update({
+        where: { id: boost.id },
+        data: { battleId: battle.id, matchedAt: new Date() },
+      });
+      made++;
+    }
+    return made;
   });
 }
 
@@ -278,6 +364,7 @@ export async function battleHousekeeping() {
   await settleFinishedWeeks();
   await cancelBrokenBattles();
   await pairThisWeek();
+  await matchBoosts();
 }
 
 /**
@@ -354,6 +441,8 @@ type OpenSide = { previewUrl: string; title: string; artworkUrl: string | null; 
 export type OpenBattle = {
   ticket: string;
   genre: string;
+  /** The other song's genre, on a boost battle between two genres. */
+  genreB: string | null;
   a: OpenSide;
   b: OpenSide;
 };
@@ -388,6 +477,8 @@ export type Reveal = {
   /** The day voting ends, as "Saturday, November 21". */
   closes: string;
   genre: string;
+  /** The other song's genre, on a boost battle between two genres. */
+  genreB: string | null;
 };
 
 export class BattleGoneError extends Error {
@@ -400,6 +491,7 @@ export class BattleGoneError extends Error {
 type BattleRow = {
   id: string;
   genre: string;
+  genreB?: string | null;
   weekStart: Date;
   cancelledAt?: Date | null;
   trackAId: string;
@@ -475,6 +567,7 @@ export async function revealBattle(battle: BattleRow, pick: "A" | "B" | null): P
     week: weekOf(battle.weekStart).label,
     closes: `Saturday, ${weekOf(battle.weekStart).label.split(" - ")[1]}`,
     genre: battle.genre,
+    genreB: battle.genreB ?? null,
   };
 }
 
@@ -512,7 +605,7 @@ export async function nextBattle(
       artworkUrl: t.artworkUrl,
       ai: t.aiGenerated === true,
     });
-    return { ticket: sealBattleId(b.id), genre: b.genre, a: side(ta), b: side(tb) };
+    return { ticket: sealBattleId(b.id), genre: b.genre, genreB: b.genreB ?? null, a: side(ta), b: side(tb) };
   };
 
   if (asked) {

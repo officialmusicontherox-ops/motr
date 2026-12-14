@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
-import { battleHousekeeping, battleWeek, pairThisWeek, recordResults } from "./battles";
+import { battleHousekeeping, battleWeek, matchBoosts, pairThisWeek, recordResults } from "./battles";
 
 /**
  * Admin battle lookup: find an artist by name and see their battle this
@@ -70,15 +70,19 @@ export async function searchBattles(q: string): Promise<{ weekLabel: string; res
     `);
     const ids = tracks.map((t) => t.id);
 
-    const b = await prisma.battle.findFirst({
+    // Every battle they are in this week: their own, plus any boost battles.
+    const found = await prisma.battle.findMany({
       where: {
         weekStart: week.start,
         cancelledAt: null,
         OR: [{ trackAId: { in: ids } }, { trackBId: { in: ids } }],
       },
+      orderBy: { createdAt: "asc" },
     });
+    // Only the boosted side of a boost battle leaves them still waiting.
+    const hasOwn = found.some((b) => !(b.boostTrackId && ids.includes(b.boostTrackId)));
 
-    if (b) {
+    for (const b of found) {
       const pair = await prisma.track.findMany({
         where: { id: { in: [b.trackAId, b.trackBId] } },
         select: { id: true, title: true, artistName: true, appleArtistName: true, aiGenerated: true },
@@ -104,7 +108,7 @@ export async function searchBattles(q: string): Promise<{ weekLabel: string; res
         name: a.name,
         battle: {
           id: b.id,
-          genre: b.genre,
+          genre: `${b.genreB ? `${b.genre} vs ${b.genreB}` : b.genre}${b.boostTrackId ? " · Boost battle" : ""}`,
           status: !b.settledAt ? "open" : b.forfeitAt ? "forfeit" : "settled",
           winner: b.winnerId === b.trackAId ? "A" : b.winnerId === b.trackBId ? "B" : null,
           a: side("A"),
@@ -113,8 +117,8 @@ export async function searchBattles(q: string): Promise<{ weekLabel: string; res
         waiting: null,
         noSongs: false,
       });
-      continue;
     }
+    if (hasOwn) continue;
 
     // Not in a battle: the song pairing would enter for them is the one in
     // rotation with the fewest battles, so its genre is the group they wait in.
@@ -145,7 +149,11 @@ export async function cancelBattle(id: string): Promise<{ ok: boolean; error?: s
     data: { cancelledAt: new Date(), settledAt: new Date() },
   });
   if (r.count === 0) return { ok: false, error: "That battle is already decided or called off." };
+  // A boost battle called off by hand puts its boost back in the queue, so
+  // the artist still gets the battle they paid for.
+  await prisma.battleBoost.updateMany({ where: { battleId: id }, data: { battleId: null, matchedAt: null } });
   const repaired = await pairThisWeek();
+  await matchBoosts();
   return { ok: true, repaired };
 }
 

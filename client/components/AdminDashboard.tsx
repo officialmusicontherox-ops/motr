@@ -28,6 +28,7 @@ import AdminBattles from "./AdminBattles";
 import AdminCalendar from "./AdminCalendar";
 import AdminListenerReports from "./AdminListenerReports";
 import AdminBattleSearch from "./AdminBattleSearch";
+import AdminBattleBoosts from "./AdminBattleBoosts";
 import AdminBattleReports from "./AdminBattleReports";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
@@ -261,6 +262,7 @@ export default function AdminDashboard({
  {view === "battles" && (
  <>
  <AdminBattleSearch />
+ <AdminBattleBoosts />
  <AdminBattleNotice />
  <AdminBattleReports />
  <AdminBattles />

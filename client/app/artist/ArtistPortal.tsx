@@ -24,6 +24,8 @@ type Battle = {
   result: "won" | "lost" | "tie" | null;
   votesMine: number;
   votesTheirs: number;
+  /** An extra battle from a Battle Boost. */
+  boost: boolean;
 };
 
 type Me = {
@@ -40,6 +42,7 @@ type Me = {
   battleWins: number;
   spotlight: { live: boolean; queued: boolean; total: number };
   battles: Battle[];
+  boost: { open: boolean; thisWeek: boolean; pending: { id: string; title: string }[] };
   tracks: Track[];
 };
 
@@ -494,6 +497,11 @@ function BattleSection({ me }: { me: Me }) {
             <div key={`${i}-${b.url}`} className="mt-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
+                  {b.boost && (
+                    <p className="text-gold text-[0.62rem] font-bold uppercase tracking-widest">
+                      Boost battle
+                    </p>
+                  )}
                   <p className="truncate font-semibold">{b.title}</p>
                   <p className="text-muted text-xs">
                     {b.result === "won"
@@ -544,7 +552,100 @@ function BattleSection({ me }: { me: Me }) {
         <span className="text-muted">Battle Wins, all time</span>
         <span className="text-ink font-display text-2xl tabular-nums">{me.battleWins}</span>
       </div>
+
+      <BoostCard me={me} />
     </Panel>
+  );
+}
+
+/**
+ * Battle Boost: an extra battle for a song they pick, for $5. The song is
+ * chosen here, before checkout, so every payment is tied to a song.
+ */
+function BoostCard({ me }: { me: Me }) {
+  const songs = me.tracks.filter((t) => t.status === "DISCOVERY" && t.genre);
+  const [trackId, setTrackId] = useState(songs[0]?.id ?? "");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [justBought] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("boost")
+  );
+
+  if (!me.boost.open || songs.length === 0) return null;
+
+  async function buy() {
+    if (!trackId || busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const res = await fetch("/api/artist/boost", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ trackId }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.url) throw new Error(d.error ?? "Couldn't start checkout");
+      window.location.href = d.url;
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Couldn't start checkout");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="border-gold/40 bg-gold/5 mt-5 rounded-xl border p-4">
+      <p className="font-display text-gold text-lg uppercase tracking-wide">Battle Boost</p>
+      <p className="text-muted mt-1 text-sm leading-relaxed">
+        Want another battle this week? Put a song into an extra battle for $5. It&apos;s matched
+        with an artist who is still waiting for a battle, in any genre. It&apos;s still a blind
+        vote, so a win isn&apos;t guaranteed.
+      </p>
+      <p className="text-muted mt-2 text-xs">
+        {me.boost.thisWeek
+          ? "Bought now, it's matched this week."
+          : "Bought Thursday to Saturday, it's matched next week."}
+      </p>
+
+      {justBought && (
+        <p className="text-gold mt-3 text-sm font-semibold">
+          Boost bought. Your boost battle shows up here once it&apos;s matched.
+        </p>
+      )}
+
+      {me.boost.pending.map((p, i) => (
+        <p key={`${i}-${p.id}`} className="text-ink mt-2 text-sm">
+          Boost waiting: <span className="font-semibold">{p.title}</span>. Finding an opponent.
+        </p>
+      ))}
+
+      <div className="mt-3 flex gap-2">
+        {songs.length > 1 && (
+          <select
+            value={trackId}
+            onChange={(e) => setTrackId(e.target.value)}
+            aria-label="Song to boost"
+            className="border-edge bg-bg text-ink min-w-0 flex-1 rounded-full border px-3 py-2 text-sm"
+          >
+            {songs.map((t, i) => (
+              <option key={`${i}-${t.id}`} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          onClick={() => void buy()}
+          disabled={busy || !trackId}
+          className="bg-gold text-bg shrink-0 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60"
+        >
+          {busy ? "Opening checkout..." : songs.length === 1 ? `Boost ${songs[0].title} for $5` : "Boost for $5"}
+        </button>
+      </div>
+      {problem && <p className="text-nope mt-2 text-xs">{problem}</p>}
+      <a href="/faq#battle-boost" className="text-muted hover:text-ink mt-3 inline-block text-xs underline underline-offset-4">
+        How Battle Boost works
+      </a>
+    </div>
   );
 }
 
