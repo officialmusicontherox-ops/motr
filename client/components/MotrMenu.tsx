@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowOut, Note } from "./icons";
+import { ArrowOut, Disc, Doc, Info, Mail, Plus, Seal, Shield, User } from "./icons";
 import InstallApp from "./InstallApp";
 import { canVibrate, feedbackEnabled, setFeedbackEnabled, swipeFeedback } from "@/lib/feedback";
 import { safeLocal } from "@/lib/storage";
@@ -14,14 +14,15 @@ const LINKS = [
   // menu button, so an unlocked badge is still noticed.
   // First, so the menu is always a way back to the main screen from
   // anywhere, including pages reached from the menu itself.
-  { href: "/", label: "Home", note: "Back to Discover" },
-  { href: "/badges", label: "Your badges", note: "What you have unlocked so far" },
-  { href: "/submit", label: "Submit your song", note: "Free. Spotify or Apple Music link" },
-  { href: "/artist", label: "Your artist page", note: "Your songs, stats and battle" },
-  { href: "/faq", label: "How it works", note: "Thirty seconds, no names, your call" },
-  { href: "/contact", label: "Contact", note: "Questions, press, support" },
-  { href: "/privacy", label: "Privacy", note: "What we collect and why" },
-  { href: "/terms", label: "Terms", note: "What you agree to by using MOTR" },
+  // Each with its own icon, so the list can be scanned rather than read.
+  { href: "/", label: "Home", note: "Back to Discover", Icon: Disc },
+  { href: "/badges", label: "Your badges", note: "What you have unlocked so far", Icon: Seal },
+  { href: "/submit", label: "Submit your song", note: "Free. Spotify or Apple Music link", Icon: Plus },
+  { href: "/artist", label: "Your artist page", note: "Your songs, stats and battle", Icon: User },
+  { href: "/faq", label: "How it works", note: "Thirty seconds, no names, your call", Icon: Info },
+  { href: "/contact", label: "Contact", note: "Questions, press, support", Icon: Mail },
+  { href: "/privacy", label: "Privacy", note: "What we collect and why", Icon: Shield },
+  { href: "/terms", label: "Terms", note: "What you agree to by using MOTR", Icon: Doc },
 ];
 
 export default function MotrMenu({
@@ -134,7 +135,12 @@ export default function MotrMenu({
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="border-edge flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
+        {/* Padded below the phone's status bar, which otherwise sat on top
+            of the logo and the close button. */}
+        <div
+          className="border-edge flex shrink-0 items-center justify-between gap-3 border-b px-4 pb-3"
+          style={{ paddingTop: "max(0.75rem, calc(env(safe-area-inset-top) + 0.5rem))" }}
+        >
           <Image
             src="/motr-logo.png"
             alt="MOTR"
@@ -145,9 +151,9 @@ export default function MotrMenu({
           <button
             onClick={onClose}
             aria-label="Close menu"
-            className="text-muted hover:text-ink transition"
+            className="border-edge text-ink hover:border-gold hover:text-gold flex h-9 w-9 items-center justify-center rounded-full border transition"
           >
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
@@ -163,10 +169,10 @@ export default function MotrMenu({
                   className="hover:bg-surface-2 group block rounded-xl px-3 py-2 transition"
                 >
                   <span className="group-hover:text-gold flex items-center gap-2 text-sm font-semibold transition">
-                    <Note className="text-gold/50 group-hover:text-gold h-3.5 w-3.5 transition" />
+                    <l.Icon className="text-gold/60 group-hover:text-gold h-4 w-4 shrink-0 transition" />
                     {l.label}
                   </span>
-                  <span className="text-muted block pl-[1.4rem] text-[0.68rem] leading-snug">{l.note}</span>
+                  <span className="text-muted block pl-6 text-[0.68rem] leading-snug">{l.note}</span>
                 </Link>
               </li>
             ))}
@@ -181,20 +187,21 @@ export default function MotrMenu({
             className="border-edge hover:border-gold mt-2 flex w-full items-center justify-between rounded-xl border px-3 py-2 transition"
           >
             <span className="flex flex-col items-start">
-              <span className="text-sm font-semibold">{light ? "Light mode" : "Dark mode"}</span>
-              <span className="text-muted text-[0.68rem] leading-snug">
-                Tap to switch to {light ? "dark" : "light"}
-              </span>
+              {/* One fixed label with the switch on when dark is on, the way
+                  every other switch reads. It used to rename itself and show
+                  "off" while dark mode was on. */}
+              <span className="text-sm font-semibold">Dark mode</span>
+              <span className="text-muted text-[0.68rem] leading-snug">{light ? "Off" : "On"}</span>
             </span>
             <span
               aria-hidden
               className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                light ? "bg-gold" : "bg-surface-2"
+                !light ? "bg-gold" : "bg-surface-2"
               }`}
             >
               <span
                 className={`bg-bg absolute top-1 h-4 w-4 rounded-full shadow transition-all ${
-                  light ? "left-6" : "left-1"
+                  !light ? "left-6" : "left-1"
                 }`}
               />
             </span>
@@ -212,8 +219,7 @@ export default function MotrMenu({
                 {buzzes ? "Swipe sound and vibration" : "Swipe sound"}
               </span>
               <span className="text-muted text-[0.68rem] leading-snug">
-                {cues ? "Playing on every swipe" : "Off"}
-                {!buzzes && " · this device has no vibration"}
+                {cues ? "On" : "Off"}
               </span>
             </span>
             <span
@@ -255,7 +261,10 @@ export default function MotrMenu({
 
         {/* Nothing sits in the very bottom corner — that's where the
             dev-tools indicator overlaps and swallows clicks. */}
-        <div className="border-edge shrink-0 border-t px-3 py-2.5 pb-4">
+        <div
+          className="border-edge shrink-0 border-t px-3 pt-2.5"
+          style={{ paddingBottom: "max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem))" }}
+        >
           {/* Which account, above the button that ends it. Without this the
               menu looked identical signed in and signed out. */}
           {who && (

@@ -329,7 +329,20 @@ export default function SwipeCard({
             card, and pushes the Nope/Like buttons off the bottom of the
             screen where nothing can scroll them back. A hard ceiling in svh
             means the controls always have room, whatever the phone. */}
-        <div className="bg-bg relative flex max-h-[34svh] min-h-0 flex-1 justify-center sm:max-h-[40svh] md:max-h-none md:w-1/2 md:flex-none">
+        <div className="bg-bg relative flex max-h-[34svh] min-h-0 flex-1 justify-center overflow-hidden sm:max-h-[40svh] md:max-h-none md:w-1/2 md:flex-none">
+          {/* The same cover, blurred and enlarged, behind the real one, so a
+              square picture in a wider box sits on its own colours instead of
+              two black bars. The wide layout fills the box already. */}
+          {track.artworkUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={track.artworkUrl}
+              alt=""
+              aria-hidden
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl md:hidden"
+            />
+          )}
           {track.artworkUrl ? (
             // Wrapped so the AI mark sits on the corner of the artwork itself,
             // not out in the margin beside a narrower picture.

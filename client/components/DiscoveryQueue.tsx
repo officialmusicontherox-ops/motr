@@ -399,14 +399,10 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
           answer, which is the same limitation Spotify's own AI credits
           have. */}
 
-      <div className="mb-3 flex w-full max-w-sm shrink-0 items-center justify-between md:max-w-2xl">
-        <span className="motr-label">
-          {/* A generated name ("listener" and a code) reads as an ID, not a
-              name, so anyone who has not chosen one is shown as Guest. */}
-          <span className="text-ink">
-            {/^listener[a-z0-9]+$/i.test(fan.username) ? "Guest" : fan.username}
-          </span>
-        </span>
+      {/* The listener's name used to sit on the left of this row. Most are
+          generated handles that read like a glitch, so the row now carries
+          only the AI switch. */}
+      <div className="mb-3 flex w-full max-w-sm shrink-0 items-center justify-end md:max-w-2xl">
         <div className="flex items-center gap-3">
           <button
             type="button"

@@ -19,13 +19,6 @@ type Tile = {
   paid: boolean;
 };
 
-/** "12K", "6.0K", "430". Rounded, because the source is rounded. */
-function listeners(n: number) {
-  if (n >= 10000) return `${Math.round(n / 1000)}K`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
-  return String(n);
-}
-
 /**
  * The Spotlight tab.
  *
@@ -182,8 +175,9 @@ function TileCard({ t, onOpen }: { t: Tile; onOpen: () => void }) {
 
         <div className="mt-0.5 flex items-center gap-1">
           <p className="text-muted min-w-0 flex-1 truncate text-[0.68rem] md:text-xs">
+            {/* Genre only. The listener count was cut off on a phone, and a
+                number beside one artist and not the next invites comparing. */}
             {shortGenre(t.genre) || "Music"}
-            {t.monthlyListeners !== null && ` · ${listeners(t.monthlyListeners)} listeners`}
           </p>
 
           {/* Two marks rather than two buttons. Buttons cost a row of artwork

@@ -277,3 +277,69 @@ export function Bolt({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+function Stroke({ className, children }: IconProps & { children: React.ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** A person: the artist page. */
+export function User({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </Stroke>
+  );
+}
+
+/** An envelope: contact. */
+export function Mail({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+    </Stroke>
+  );
+}
+
+/** A circled i: how it works. */
+export function Info({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </Stroke>
+  );
+}
+
+/** A shield: privacy. */
+export function Shield({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z" />
+    </Stroke>
+  );
+}
+
+/** A page: terms. */
+export function Doc({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+      <path d="M14 3v5h5M9 13h6M9 17h6" />
+    </Stroke>
+  );
+}

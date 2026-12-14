@@ -335,3 +335,38 @@ html {
     padding-inline: 1rem;
   }
 }
+
+/*
+ * Battle covers are softened until the vote. Some covers have the artist's
+ * name printed on them, which gave the blind vote away. Light enough that
+ * the colours and mood still come through, heavy enough that printed text
+ * can't be read. Scaled up a touch so the blurred edge never shows.
+ * On the reveal the cover sharpens with a small settle, the payoff for
+ * voting. A skip never sharpens: the reveal is what a vote earns.
+ */
+.battle-blur {
+  filter: blur(9px);
+  transform: scale(1.12);
+}
+@keyframes battle-unblur {
+  0% {
+    filter: blur(9px) brightness(1);
+    transform: scale(1.12);
+  }
+  55% {
+    filter: blur(0) brightness(1.25);
+    transform: scale(1.04);
+  }
+  100% {
+    filter: blur(0) brightness(1);
+    transform: scale(1);
+  }
+}
+.battle-unblur {
+  animation: battle-unblur 750ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-unblur {
+    animation: none;
+  }
+}

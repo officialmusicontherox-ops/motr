@@ -60,7 +60,7 @@ async function toTile(a: ArtistRow, paid: boolean): Promise<Tile> {
   // present, so a tile never renders as an empty box.
   const track = await prisma.track.findFirst({
     where: { artistId: a.id, status: { not: "REJECTED" } },
-    select: { artworkUrl: true, genre: true },
+    select: { artworkUrl: true, genre: true, source: true, externalId: true, appleTrackId: true },
     orderBy: { createdAt: "desc" },
   });
 
@@ -73,8 +73,15 @@ async function toTile(a: ArtistRow, paid: boolean): Promise<Tile> {
       a.monthlyListeners !== null && a.monthlyListeners >= LISTENER_THRESHOLD
         ? a.monthlyListeners
         : null,
-    spotifyUrl: a.spotifyArtistId ? `https://open.spotify.com/artist/${a.spotifyArtistId}` : null,
-    appleUrl: a.appleArtistUrl,
+    // The artist's own page where we have it, otherwise their newest song
+    // there, so no tile is left without a way to go and listen.
+    spotifyUrl: a.spotifyArtistId
+      ? `https://open.spotify.com/artist/${a.spotifyArtistId}`
+      : track?.source === "SPOTIFY" && track.externalId
+        ? `https://open.spotify.com/track/${track.externalId}`
+        : null,
+    appleUrl:
+      a.appleArtistUrl ?? (track?.appleTrackId ? `https://music.apple.com/us/song/${track.appleTrackId}` : null),
     paid,
   };
 }

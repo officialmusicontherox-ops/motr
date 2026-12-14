@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Disc } from "@/components/icons";
 
 export const metadata = {
-  title: "How it works — MOTR",
+  title: "How it works | MOTR",
   description: "How MOTR works: blind 30-second clips, and the music you keep."
 };
 
@@ -75,7 +75,7 @@ const FAQS = [
   },
   {
     q: "What is a Spotlight?",
-    a: `A way to back an artist you love. Swipe up on a track, or tap an artist's name in Saved, and they go on the Spotlight tab for ${SPOTLIGHT_SPAN} — named, with their photo and links to hear more. There are ${SLOTS} places, and if they are all full yours waits and starts the moment one frees, so you never lose time you paid for. One artist can hold ${CAP_PLACES} at a time, so every place on the tab is a different artist. Another Spotlight for the same artist waits and starts when theirs ends. Swiping up also saves the track, the same as swiping right.`,
+    a: `A way to back an artist you love. Swipe up on a track, or tap an artist's name in Saved, and they go on the Spotlight tab for ${SPOTLIGHT_SPAN}, named, with their photo and links to hear more. There are ${SLOTS} places, and if they are all full yours waits and starts the moment one frees, so you never lose time you paid for. One artist can hold ${CAP_PLACES} at a time, so every place on the tab is a different artist. Another Spotlight for the same artist waits and starts when theirs ends. Swiping up also saves the track, the same as swiping right.`,
   },
   {
     q: "What does a Spotlight cost, and can I get a refund?",

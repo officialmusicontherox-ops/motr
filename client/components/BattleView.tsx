@@ -369,6 +369,7 @@ export default function BattleView() {
                   }
                   decided={!!reveal}
                   playing={playing === side}
+                  heard={heard[side]}
                   progress={playing === side ? progress : 0}
                   canChoose={ready && !busy}
                   onPlay={() => toggle(side)}
@@ -451,7 +452,7 @@ export default function BattleView() {
                   <button
                     onClick={() => void answer("SKIP")}
                     disabled={busy || !ready}
-                    className="text-muted hover:text-ink text-xs underline underline-offset-4 transition disabled:no-underline disabled:opacity-40"
+                    className="text-muted hover:text-ink text-xs underline underline-offset-4 transition disabled:no-underline disabled:opacity-70"
                   >
                     Skip this one
                   </button>
@@ -476,6 +477,7 @@ function Panel({
   badge,
   decided,
   playing,
+  heard,
   progress,
   canChoose,
   onPlay,
@@ -489,6 +491,8 @@ function Panel({
   badge: string | null;
   decided: boolean;
   playing: boolean;
+  /** Played at least once, which is what the vote waits for. */
+  heard: boolean;
   progress: number;
   canChoose: boolean;
   onPlay: () => void;
@@ -531,10 +535,11 @@ function Panel({
                 {/* The whole cover, square, the way the artist made it, and
                     nothing laid over it. In a tall panel it sits on top with
                     the result under it; in a wide one, beside it. */}
-                <div className="relative aspect-square w-full shrink-0 bg-black battle-cover">
+                <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-black battle-cover">
                   {revealed.artworkUrl && (
+                    // Sharpens out of the pre-vote blur: see .battle-unblur.
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={revealed.artworkUrl} alt="" className="h-full w-full object-cover" />
+                    <img src={revealed.artworkUrl} alt="" className="battle-unblur h-full w-full object-cover" />
                   )}
                   <AiBadge on={revealed.ai} />
                 </div>
@@ -584,11 +589,13 @@ function Panel({
                   aria-label={
                     playing ? `Pause ${open?.title ?? "song"}` : `Play ${open?.title ?? "song"}`
                   }
-                  className="relative aspect-square w-full shrink-0 bg-black battle-cover"
+                  className="relative aspect-square w-full shrink-0 overflow-hidden bg-black battle-cover"
                 >
                   {open?.artworkUrl && (
+                    // Blurred until the vote, so a name printed on the cover
+                    // can't give the song away. See .battle-blur.
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={open.artworkUrl} alt="" className="h-full w-full object-cover" />
+                    <img src={open.artworkUrl} alt="" className="battle-blur h-full w-full object-cover" />
                   )}
                   <AiBadge on={open?.ai} />
                   <span className="absolute inset-0 flex items-center justify-center bg-black/35">
@@ -599,18 +606,37 @@ function Panel({
                       {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
                     </span>
                   </span>
-                  <span className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
-                    <span
-                      className="block h-full"
-                      style={{ width: `${Math.round(progress * 100)}%`, background: tube.edge }}
-                    />
-                  </span>
                 </button>
-                <div className="flex min-h-0 flex-1 flex-col justify-center px-3 py-2 text-white battle-text">
-                  <p className="line-clamp-2 text-sm font-semibold leading-snug">{open?.title}</p>
-                  {/* Said out loud, as on Discover, because a missing name
-                      otherwise reads as something broken. */}
-                  <p className="mt-1 text-[0.68rem] text-neutral-500">Artist shown after you vote</p>
+                <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 px-3 py-2.5 text-white battle-text">
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug">{open?.title}</p>
+                    {/* Said out loud, as on Discover, because a missing name
+                        otherwise reads as something broken. */}
+                    <p className="mt-1 text-[0.68rem] text-neutral-500">Artist shown after you vote</p>
+                  </div>
+
+                  {/* Where this song stands, in the space the reveal fills
+                      later. It is also what "Play both to vote" means: the
+                      vote opens once both say Played. */}
+                  <div className="min-w-0">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-200"
+                        style={{
+                          width: playing ? `${Math.round(progress * 100)}%` : heard ? "100%" : "0%",
+                          background: tube.edge,
+                          boxShadow: playing || heard ? `0 0 8px rgba(${tube.glow}, 0.7)` : "none",
+                          opacity: heard && !playing ? 0.55 : 1,
+                        }}
+                      />
+                    </div>
+                    <p
+                      className="mt-1.5 text-[0.62rem] font-semibold uppercase tracking-widest"
+                      style={{ color: playing || heard ? tube.edge : "#737373" }}
+                    >
+                      {playing ? "Playing" : heard ? "Played ✓" : "Tap the cover to play"}
+                    </p>
+                  </div>
                 </div>
               </>
             )}

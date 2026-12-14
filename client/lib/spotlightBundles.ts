@@ -30,7 +30,7 @@ export const SPOTLIGHT_DAYS = 3;
 export const PER_ARTIST = 1;
 
 /** The cap in words, so the copy reads right whatever the number is. */
-export const CAP_PLACES = PER_ARTIST === 1 ? "1 place" : `${PER_ARTIST} places`;
+export const CAP_PLACES = PER_ARTIST === 1 ? "one place" : `${PER_ARTIST} places`;
 
 /** The duration in words, so no screen can disagree with the constant. */
 export const SPOTLIGHT_SPAN = `${SPOTLIGHT_DAYS} days`;

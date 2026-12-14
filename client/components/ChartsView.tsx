@@ -50,6 +50,8 @@ export default function ChartsView() {
   const [week, setWeek] = useState<string>("");
   const [board, setBoard] = useState<Board>("artists");
   const [failed, setFailed] = useState(false);
+  /** The weeks to pick from, kept from the last weekly answer. */
+  const [weeks, setWeeks] = useState<NonNullable<Charts["weeks"]>>([]);
 
   const load = useCallback(async () => {
     try {
@@ -58,7 +60,9 @@ export default function ChartsView() {
         { cache: "no-store" }
       );
       if (!res.ok) throw new Error();
-      setData(await res.json());
+      const d: Charts = await res.json();
+      setData(d);
+      if (d.weeks?.length) setWeeks(d.weeks);
       setFailed(false);
     } catch {
       // Only an error if there's nothing on screen yet. A failed refresh
@@ -118,54 +122,39 @@ export default function ChartsView() {
           </p>
         </header>
 
-        {/* Which week. Only on the weekly view, since "last 30 days" has no
-            weeks to pick between. Shown even while there is one, so it is
-            visibly there and fills up as the weeks pass. */}
-        {range === "week" && (data?.weeks?.length ?? 0) > 0 && (
-          <div className="mb-3 flex justify-center">
-            <label className="sr-only" htmlFor="chart-week">
-              Which week
-            </label>
-            <select
-              id="chart-week"
-              value={week || data?.week || ""}
-              onChange={(e) => {
-                setWeek(e.target.value);
-                setData(null);
-              }}
-              className="border-edge bg-surface text-ink focus:border-gold rounded-full border px-4 py-1.5 text-sm font-semibold outline-none transition"
-            >
-              {(data?.weeks ?? []).map((w, i) => (
-                <option key={w.key} value={w.key}>
-                  {i === 0 ? `This week (${w.label})` : w.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className="mb-3 flex justify-center gap-2">
-          {(
-            [
-              ["week", "This week"],
-              ["month", "This month"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => {
-                setRange(key);
-                if (key === "month") setWeek("");
-              }}
-              className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
-                range === key
-                  ? "border-gold bg-gold/10 text-gold"
-                  : "border-edge text-muted hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* One picker for the period: the week in progress, any past week,
+            or the last 30 days. It used to be a week dropdown with separate
+            This week / This month buttons under it, two controls for one
+            choice. The weeks are remembered from the last weekly answer, so
+            the list is still there while the 30-day view is showing. */}
+        <div className="mb-3 flex justify-center">
+          <label className="sr-only" htmlFor="chart-period">
+            Which period
+          </label>
+          <select
+            id="chart-period"
+            value={range === "month" ? "month" : week || data?.week || weeks[0]?.key || ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "month") {
+                setRange("month");
+                setWeek("");
+              } else {
+                setRange("week");
+                setWeek(v === weeks[0]?.key ? "" : v);
+              }
+              setData(null);
+            }}
+            className="border-edge bg-surface text-ink focus:border-gold rounded-full border px-4 py-1.5 text-sm font-semibold outline-none transition"
+          >
+            {weeks.length === 0 && <option value="">This week</option>}
+            {weeks.map((w, i) => (
+              <option key={w.key} value={w.key}>
+                {i === 0 ? `This week (${w.label})` : w.label}
+              </option>
+            ))}
+            <option value="month">Last 30 days</option>
+          </select>
         </div>
 
         {/* One board at a time. Two top tens stacked is a scroll, and this
@@ -194,8 +183,13 @@ export default function ChartsView() {
 
         {data && (
           <p className="motr-label text-muted mb-5 text-center">
-            {data.label}
-            {data.range === "week" && " · closes Saturday at midnight"}
+            {/* The dates are already in the picker, so this line only says
+                what they don't: whether the week is still open. */}
+            {data.range === "month"
+              ? "Updated live"
+              : !week || week === weeks[0]?.key
+                ? "Closes Saturday at midnight"
+                : "Final standings"}
           </p>
         )}
 
