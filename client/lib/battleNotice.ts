@@ -161,7 +161,8 @@ export async function sendBattleNotice(
           url: `${appUrl}/battles?b=${s.battleId}&s=${s.side}`,
         })),
         unsubscribeUrl: artistUnsubscribeUrl(p.artistId, appUrl),
-      })
+      }),
+      { artist: true }
     );
     if (result.ok) sent += 1;
     else failed += 1;

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import MotrShell from "./MotrShell";
 import SponsoredCard from "./SponsoredCard";
 import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
+import BoostCard, { nextBattlesCard } from "./BoostCard";
 import AiBadge from "./AiBadge";
 import { AppleMusicMark, SpotifyMark } from "./ServiceMarks";
 import { Flag, Pause, Play, Share } from "./icons";
@@ -141,6 +142,8 @@ export default function BattleView() {
   /** Battles answered this visit, for the Spotlight card after the third. */
   const answered = useRef(0);
   const [showSpot, setShowSpot] = useState(false);
+  /** Which of MOTR's own cards this visit shows: they take turns by visit. */
+  const [houseCard, setHouseCard] = useState<"spotlight" | "boost">("spotlight");
 
   const stop = useCallback(() => {
     clipPlayer()?.pause();
@@ -302,9 +305,11 @@ export default function BattleView() {
       sinceAd.current = 0;
       adNow = true;
     }
-    // Once per visit, after the third battle; never on top of an ad.
+    // Once per visit, after the third battle; never on top of an ad. The
+    // Spotlight card and the Battle Boost card take turns by visit.
     if (!adNow && answered.current >= SPOT_CARD_AFTER && !spotlightCardSeen("battles")) {
       markSpotlightCardSeen("battles");
+      setHouseCard(nextBattlesCard());
       spotNow = true;
     }
     // The finished battle slides off first, then the card or the next
@@ -350,7 +355,11 @@ export default function BattleView() {
 
         {showSpot && !showAd && (
           <div className="battle-in flex min-h-0 flex-1 flex-col">
-            <SpotlightCard swipe={false} nextLabel="Next battle" onDismiss={() => setShowSpot(false)} />
+            {houseCard === "boost" ? (
+              <BoostCard nextLabel="Next battle" onDismiss={() => setShowSpot(false)} />
+            ) : (
+              <SpotlightCard swipe={false} nextLabel="Next battle" onDismiss={() => setShowSpot(false)} />
+            )}
           </div>
         )}
 

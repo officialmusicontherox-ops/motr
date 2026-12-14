@@ -119,7 +119,8 @@ export async function sendSharePageEmails(
     const attachments = await cardsFor(r);
     const result = await sendEmail(
       r.email,
-      artistSharePageEmail({ name: r.name, tracks: r.tracks, attachments })
+      artistSharePageEmail({ name: r.name, tracks: r.tracks, attachments }),
+      { artist: true }
     );
 
     if (!result.ok) {

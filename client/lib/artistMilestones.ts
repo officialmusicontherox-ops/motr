@@ -141,7 +141,8 @@ export async function sendMilestoneEmails(appUrl: string): Promise<MilestoneSend
         tracks: recipient.tracks,
         appUrl,
         unsubscribeUrl: artistUnsubscribeUrl(recipient.artistId, appUrl),
-      })
+      }),
+      { artist: true }
     );
 
     if (!result.ok) {

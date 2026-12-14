@@ -40,7 +40,7 @@ export async function sendSubmissionConfirmation(
       attachments: await storyCardAttachment(tracks[0]),
     }),
     // A receipt for something they submitted moments ago.
-    { transactional: true }
+    { transactional: true, artist: true }
   );
 
   if (result.ok && artist && !artist.sharePageEmailAt) {

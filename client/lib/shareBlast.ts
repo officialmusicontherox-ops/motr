@@ -202,7 +202,8 @@ export async function sendShareBlast(): Promise<ShareBlastProgress> {
     const attachments = await cardsFor(artist, ATTACH_CARDS);
     const result = await sendEmail(
       artist.email,
-      artistSharePageEmail({ name: artist.name, tracks: artist.tracks, attachments })
+      artistSharePageEmail({ name: artist.name, tracks: artist.tracks, attachments }),
+      { artist: true }
     );
 
     if (result.ok) {

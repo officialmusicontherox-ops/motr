@@ -75,7 +75,8 @@ export async function sendRefusalFollowUps(appUrl: string) {
         items: group.refusals.map((r) => ({ url: r.spotifyUrl, reason: r.reason })),
         albums: group.albums,
         appUrl,
-      })
+      }),
+      { artist: true }
     );
 
     if (!result.ok) {

@@ -90,7 +90,7 @@ export async function sendBattleResults(): Promise<{ sent: number; skipped: numb
         : b.winnerId === trackId
           ? battleWonEmail({ title: track.title, unsubscribeUrl })
           : battleLostEmail({ title: track.title, unsubscribeUrl });
-      const result = await sendEmail(a.email, template);
+      const result = await sendEmail(a.email, template, { artist: true });
       if (result.ok) sent += 1;
       else skipped += 1;
       await new Promise((r) => setTimeout(r, PACE_MS));

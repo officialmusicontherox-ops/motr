@@ -86,7 +86,8 @@ export async function sendBattleReminders(appUrl: string, budgetMs = 7000) {
       battleReminderEmail({
         songs: won.map((s) => ({ title: s.title, artistName: s.artistName, url: `${appUrl}/battles?b=${s.battleId}&s=${s.side}` })),
         unsubscribeUrl: artistUnsubscribeUrl(a.artistId, appUrl),
-      })
+      }),
+      { artist: true }
     );
     if (result.ok) sent += 1;
     else failed += 1;

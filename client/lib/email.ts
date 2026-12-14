@@ -3,6 +3,7 @@ import { CARD_VERSION } from "./shareCard";
 import { APP_URL as CANONICAL_APP_URL } from "./appUrl";
 import { isSuppressed } from "./suppression";
 import { isUndeliverable, recordEmailProblem } from "./emailProblems";
+import { BUNDLES, SPOTLIGHT_SPAN, price } from "./spotlightBundles";
 
 /**
  * Transactional email. Two moments in the product depend on it: telling an
@@ -229,6 +230,7 @@ function branded(title: string, body: string, cta?: { label: string; url: string
           ? `<p style="margin:22px 0 0"><a href="${cta.url}" style="color:#8a6d3a;font-weight:700">${cta.label}</a></p>`
           : ""
       }
+      <!--artist-extras:light-->
     </div>
     <p style="margin:16px 0 0;text-align:center;color:#67655f;font-size:12px">
       Music On The Rox ·
@@ -263,6 +265,7 @@ function letter(body: string, cta?: { label: string; url: string }) {
 <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px;margin:0 auto;padding:8px 4px">
   ${body}
   ${cta ? `<p style="margin:18px 0 0"><a href="${cta.url}" style="color:#8a6d3a;font-weight:600">${cta.label}</a></p>` : ""}
+  <!--artist-extras:letter-->
   <p style="margin:26px 0 0;color:#777;font-size:13px">
     Music On The Rox<br />
     <a href="https://app.musicontherox.com" style="color:#777">app.musicontherox.com</a>
@@ -313,6 +316,7 @@ function shell(
           ? `<div style="margin-top:24px"><a href="${cta.url}" style="display:inline-block;background:#dcb55f;color:#09090a;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:999px;font-size:14px">${cta.label}</a></div>`
           : ""
       }
+      <!--artist-extras:dark-->
     </div>
   </div>
   <p style="max-width:520px;margin:16px auto 0;color:#6b6b6b;font-size:12px;text-align:center">
@@ -1923,6 +1927,30 @@ export function spotlightsAndBattlesEmail(params: { unsubscribeUrl: string }) {
   };
 }
 
+/**
+ * Battle Boost and Spotlight, at the foot of every email an artist gets.
+ *
+ * Added at send time rather than written into each template, so a new
+ * artist email (a milestone, a one-off announcement) carries it without
+ * anyone remembering to. Each layout leaves a marker where it goes; see
+ * sendEmail for how an email is known to be going to an artist.
+ */
+function artistExtras(style: "dark" | "light" | "letter") {
+  const c =
+    style === "dark"
+      ? { box: "border:1px solid #262625;background:#0d0d0c", text: "#c9c9c9", strong: "#fff", link: "#dcb55f" }
+      : style === "light"
+        ? { box: "border:1px solid #e0ddd5;background:#faf9f7", text: "#3a3935", strong: "#16161a", link: "#8a6d3a" }
+        : { box: "border-top:1px solid #dddddd", text: "#444444", strong: "#222222", link: "#8a6d3a" };
+  const pad = style === "letter" ? "padding:14px 0 0" : "padding:14px 16px;border-radius:12px";
+  const from = price(BUNDLES[0].cents);
+  return `
+<div style="margin-top:24px;${pad};${c.box};color:${c.text};font-size:13px;line-height:1.55">
+  <p style="margin:0 0 8px"><strong style="color:${c.strong}">Battle Boost.</strong> Put one of your songs into an extra battle for $5. It's still a blind vote. <a href="${APP_URL}/artist" style="color:${c.link};font-weight:600">Boost a song</a></p>
+  <p style="margin:0"><strong style="color:${c.strong}">Spotlight.</strong> Put your music on the Spotlight tab for ${SPOTLIGHT_SPAN}, named, with your links. From ${from}. <a href="${APP_URL}/spotlight" style="color:${c.link};font-weight:600">See Spotlight</a></p>
+</div>`;
+}
+
 export async function sendEmail(
   to: string,
   template: { subject: string; html: string; attachments?: Attachment[] },
@@ -1931,6 +1959,13 @@ export async function sendEmail(
     scheduledAt?: string;
     /** Let people reply (to EMAIL_REPLY_TO). Everything else is no-reply. */
     replyable?: boolean;
+    /**
+     * Going to an artist: adds the Battle Boost and Spotlight section. Also
+     * assumed for any email carrying an artist unsubscribe link, so the
+     * mixed lists (charts, winners) add it for their artists only. Pass
+     * false to leave it off, as for sign-in links.
+     */
+    artist?: boolean;
   } = {}
 ) {
   if (!opts.transactional && (await isSuppressed(to))) {
@@ -1943,5 +1978,9 @@ export async function sendEmail(
     console.log(`[email skipped] ${to} is known to be undeliverable. subject="${template.subject}"`);
     return { ok: false as const, error: "undeliverable", suppressed: true as const };
   }
-  return send(to, template.subject, template.html, template.attachments, opts.scheduledAt, opts.replyable === true);
+  const toArtist = opts.artist ?? template.html.includes("/unsubscribe?artist=");
+  const html = template.html.replace(/<!--artist-extras:(dark|light|letter)-->/g, (_, style) =>
+    toArtist ? artistExtras(style) : ""
+  );
+  return send(to, template.subject, html, template.attachments, opts.scheduledAt, opts.replyable === true);
 }

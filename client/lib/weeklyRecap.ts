@@ -193,7 +193,8 @@ export async function sendWeeklyRecaps(appUrl: string, opts: { force?: boolean }
         trackTitle: r.track?.title ?? null,
         attachments,
         appUrl,
-      })
+      }),
+      { artist: true }
     );
 
     if (!result.ok) {

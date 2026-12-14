@@ -113,7 +113,8 @@ export async function sendArtistNudges(appUrl: string): Promise<ArtistNudgeResul
         saves: artist.saves,
         appUrl,
         unsubscribeUrl: artistUnsubscribeUrl(artist.artistId, appUrl),
-      })
+      }),
+      { artist: true }
     );
 
     if (!result.ok) {
