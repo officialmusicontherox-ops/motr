@@ -86,7 +86,6 @@ const ADSENSE_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT;
 export default function DiscoveryQueue({ fan }: { fan: Fan }) {
   const [track, setTrack] = useState<Track | null | undefined>(undefined);
   const [pending, setPending] = useState(false);
-  const [breakout, setBreakout] = useState<string | null>(null);
   /** The track just kept, named while the next one loads. */
   /** A badge just earned, shown on its own timer rather than inside the gap. */
   const [unlocked, setUnlocked] = useState<string | null>(null);
@@ -225,12 +224,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
     return () => clearTimeout(t);
   }, [unlocked]);
 
-  useEffect(() => {
-    if (!breakout) return;
-    const t = setTimeout(() => setBreakout(null), 4000);
-    return () => clearTimeout(t);
-  }, [breakout]);
-
   /**
    * Coming back from checkout.
    *
@@ -293,7 +286,7 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
      * Either way the track was not recorded, so the card stays and they can
      * swipe it again.
      */
-    let data: { track?: { fanRightSwipes?: number; createdAt?: string }; feeNowRequested?: boolean } | null = null;
+    let data: { track?: { fanRightSwipes?: number; createdAt?: string } } | null = null;
     try {
       const res = await fetch("/api/discover/swipe", {
         method: "POST",
@@ -363,7 +356,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
         return next;
       });
     }
-    if (data?.feeNowRequested) setBreakout(track.title);
 
     swipesSinceAd.current += 1;
     const adDue =
@@ -474,18 +466,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
             <p className="text-sm">
               <span className="motr-label text-gold block">Badge unlocked</span>
               <span className="font-semibold">{unlocked}</span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {breakout && (
-        <div className="fixed inset-x-0 top-0 z-30 flex justify-center px-5 pt-4">
-          <div className="border-gold/40 bg-surface flex items-center gap-3 rounded-2xl border px-5 py-3 shadow-2xl">
-            <Disc className="text-gold h-6 w-6 shrink-0" />
-            <p className="text-sm">
-              <span className="text-gold font-semibold">{breakout}</span> broke through.
-              Enough of you backed it.
             </p>
           </div>
         </div>

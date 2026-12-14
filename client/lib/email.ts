@@ -1492,6 +1492,36 @@ export function battleReminderEmail(params: {
 }
 
 /**
+ * Sent by hand when a Battle Win is added to an artist's record after the
+ * fact: their opponent that week turned out to have AI vocals that were
+ * marked as human, and AI songs battle separately. Names nobody else, and
+ * says nothing about the other artist's result.
+ */
+export function battleWinAddedEmail(params: { name: string; title: string; week: string }) {
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const body = `
+      <p style="margin:0 0 14px">Hi ${esc(params.name)},</p>
+
+      <p style="margin:0 0 14px">We've added a Battle Win to your MOTR record for <strong style="color:#fff">${esc(params.title)}</strong>, from your battle the week of ${esc(params.week)}.</p>
+
+      <p style="margin:0 0 14px">The artist you were paired with that week had marked their song as having human vocals. We have since learned the vocals were AI. Songs with AI vocals compete in their own battles, separate from human artists, so that matchup should not have happened, and we've credited the win to you.</p>
+
+      <p style="margin:0 0 14px">You don't need to do anything. The win is already on your record and shows in your Battle Wins on your artist page.</p>
+
+      <p style="margin:0 0 14px">We appreciate your understanding, and we're keeping a closer eye on how songs are marked so every battle is a fair one.</p>
+
+      <p style="margin:0">Thanks for sharing your music on MOTR.</p>
+  `;
+  return {
+    subject: "A Battle Win has been added to your MOTR record",
+    html: shell("A Battle Win for you", body, {
+      label: "Open your artist page",
+      url: "https://app.musicontherox.com/artist",
+    }),
+  };
+}
+
+/**
  * Sent the moment a battle is decided, to the artist whose song won.
  *
  * Says only that they won. A battle can be won on the votes at the end of

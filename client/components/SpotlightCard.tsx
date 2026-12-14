@@ -149,16 +149,20 @@ export default function SpotlightCard({
 
           {/* Stacked on a phone; side by side on desktop, the way the song
               card puts its artwork beside its details. */}
-          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-4 text-center md:flex-row md:gap-8 md:px-8">
+          {/* Sized to fit a phone's card without scrolling. If a very short
+              screen still runs out of room, it scrolls from the top rather
+              than cutting the heading off. */}
+          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto px-5 py-3 text-center md:flex-row md:gap-8 md:px-8 md:py-4">
             <div className="flex flex-col items-center md:w-1/2">
-              <div className="border-gold/50 bg-gold/10 text-gold flex h-12 w-12 shrink-0 items-center justify-center rounded-full border md:h-16 md:w-16">
-                <Note className="h-6 w-6 md:h-8 md:w-8" />
+              {/* Dropped on short phones, where the room goes to the prices. */}
+              <div className="border-gold/50 bg-gold/10 text-gold mb-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border md:mb-4 md:h-16 md:w-16 [@media(max-height:740px)]:hidden">
+                <Note className="h-5 w-5 md:h-8 md:w-8" />
               </div>
 
-              <p className="font-display text-ink mt-3 text-xl uppercase leading-tight tracking-wide md:mt-4 md:text-3xl">
+              <p className="font-display text-ink text-xl uppercase leading-tight tracking-wide md:text-3xl">
                 Put an artist in the Spotlight
               </p>
-              <p className="text-muted mt-2 max-w-xs text-sm leading-relaxed">
+              <p className="text-muted mt-1.5 max-w-xs text-sm leading-snug">
                 Swipe up on a song you love and that artist goes on the
                 Spotlight tab for {SPOTLIGHT_SPAN}, named, where everyone sees
                 them.
@@ -171,7 +175,7 @@ export default function SpotlightCard({
                   Spotlights aren&apos;t on sale just yet. Check back shortly.
                 </p>
               ) : (
-                <div className="mt-4 grid w-full max-w-xs grid-cols-3 gap-2 md:mt-0">
+                <div className="mt-3 grid w-full max-w-xs grid-cols-3 gap-2 md:mt-0">
                   {BUNDLES.map((b) => {
                     const best = "note" in b && b.note === "Most popular";
                     return (
@@ -180,7 +184,7 @@ export default function SpotlightCard({
                         type="button"
                         onClick={() => buy(b.id)}
                         disabled={busy !== null}
-                        className={`flex flex-col items-center rounded-2xl border px-2 py-3 transition disabled:opacity-40 ${
+                        className={`flex flex-col items-center rounded-2xl border px-2 py-2.5 transition disabled:opacity-40 ${
                           best
                             ? "border-gold bg-gold/10"
                             : "border-edge bg-surface-2 hover:border-gold"
@@ -205,18 +209,13 @@ export default function SpotlightCard({
                 </div>
               )}
 
-              <p className="text-ink mt-4 text-xs font-semibold">
+              <p className="text-ink mt-3 text-xs font-semibold">
                 Artists: Spotlight your own song.
               </p>
 
-              <a
-                href="/spotlight"
-                className="text-gold mt-3 text-sm font-semibold underline-offset-4 hover:underline"
-              >
-                See who&apos;s in the Spotlight
-              </a>
-
-              <p className="text-muted/80 mt-4 max-w-xs text-[0.65rem] leading-relaxed">
+              {/* No separate "see who's in the Spotlight" link: the gold
+                  Spotlight button under the card goes to the same place. */}
+              <p className="text-muted/80 mt-2 max-w-xs text-[0.65rem] leading-snug">
                 A Spotlight is promotion, never a vote. It never counts toward
                 the charts.
               </p>

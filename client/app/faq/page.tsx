@@ -18,7 +18,7 @@ const STEPS = [
   {
     n: "02",
     title: "The crowd decides",
-    body: "Tracks that collect enough saves break through. A listener who hears the full 30 seconds before deciding counts double, whichever way they swipe. Nobody can buy their way past this step; it's the one gate money doesn't open.",
+    body: "Every save counts toward the weekly charts. A listener who hears the full 30 seconds before deciding counts double, whichever way they swipe. Nobody can pay to move a song up. Only listeners keeping it does.",
   },
   {
     n: "03",
@@ -54,8 +54,8 @@ const FAQS = [
     a: "By saves, from listeners who don't know whose song they are hearing. There are two artist charts, each a top ten: Top Artists, and AI Artists for songs with AI vocals, so neither kind of artist is ranked against the other. A song counts toward one chart or the other by whether it has AI vocals, and each artist appears on only one chart a week: their two best songs of each kind are added up, and they go on whichever chart that total is higher, with a tie going to Top Artists. You can send as many songs as you like and every one stays in the feed, but only your best two count. Each chart has its own weekly winner, the artist at number one when the week closes, Saturday at midnight Central, and each winner gets a write-up on Music On The Rox. The two charts started with the week of November 22, 2026.",
   },
   {
-    q: "What if my track doesn't break through?",
-    a: "That's a real outcome, and it costs you nothing. Entry is free, the crowd decides, and a track that doesn't connect simply stays in the feed for the next listener.",
+    q: "What if my track doesn't chart?",
+    a: "That's a real outcome, and it costs you nothing. Entry is free, the crowd decides, and a track that doesn't connect simply stays in the feed for the next listener, so it can still pick up saves in a later week.",
   },
   {
     q: "What does the small AI mark on a song mean?",

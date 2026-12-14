@@ -27,6 +27,7 @@ import AdminArtistEmail from "./AdminArtistEmail";
 import AdminBulkSubmit, { bulkSubmitRunning } from "./AdminBulkSubmit";
 import AdminBattles from "./AdminBattles";
 import AdminCalendar from "./AdminCalendar";
+import AdminBattleSearch from "./AdminBattleSearch";
 import AdminBattleReports from "./AdminBattleReports";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
@@ -255,6 +256,7 @@ export default function AdminDashboard({
 
  {view === "battles" && (
  <>
+ <AdminBattleSearch />
  <AdminBattleNotice />
  <AdminBattleReports />
  <AdminBattles />

@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { track, feeNowRequested } = await recordFanSwipe({
+    const { track } = await recordFanSwipe({
       fanId,
       trackId,
       direction,
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       // catching, which is exactly the number this is for.
       geo: readGeo(req),
     });
-    return NextResponse.json({ track, feeNowRequested });
+    return NextResponse.json({ track });
   } catch (e) {
     if (e instanceof AlreadySwipedError) {
       return NextResponse.json({ error: e.message }, { status: 409 });

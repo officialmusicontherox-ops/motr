@@ -131,7 +131,6 @@ export async function GET(req: NextRequest) {
       // whatever was saved, so a change looked as if it had not stuck.
       aiGenerated: t.aiGenerated,
       status: t.status,
-      feeStatus: t.feeStatus,
       reviewStatus: t.reviewStatus,
       fanRightSwipes: t.fanRightSwipes,
       fanLeftSwipes: t.fanLeftSwipes,
@@ -140,8 +139,6 @@ export async function GET(req: NextRequest) {
       // when you're asking "how close is this?".
       weightedRightVotes: t.weightedRightVotes,
       weightedTotalVotes: t.weightedTotalVotes,
-      requiredFanVotes: t.requiredFanVotes,
-      requiredApprovalRate: t.requiredApprovalRate,
       addedAt: t.createdAt,
       // No artist means it's catalogue we seeded, not a paid submission.
       submittedBy: t.artist ? { name: t.artist.name, email: t.artist.email } : null,

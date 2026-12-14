@@ -14,13 +14,10 @@ type Track = {
   genre: string | null;
   aiGenerated: boolean | null;
   status: string;
-  feeStatus: string;
   fanRightSwipes: number;
   fanLeftSwipes: number;
   weightedRightVotes: number;
   weightedTotalVotes: number;
-  requiredFanVotes: number;
-  requiredApprovalRate: number;
   addedAt: string;
   submittedBy: { name: string; email: string } | null;
   swipes: number;
@@ -383,9 +380,6 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
                     {votes === 0
                       ? "no votes yet"
                       : `${Math.round(rate * 100)}% of ${votes} vote${votes === 1 ? "" : "s"}`}
-                  </p>
-                  <p>
-                    needs {Math.round(t.requiredApprovalRate * 100)}% of {t.requiredFanVotes}
                   </p>
                   {/* Only worth saying when the two differ — otherwise it's
                       noise on every row. */}

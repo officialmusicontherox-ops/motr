@@ -67,7 +67,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: (
       <ul>
         <li>To run the feed and make sure you never see the same track twice.</li>
-        <li>To count swipes and decide which tracks break through.</li>
+        <li>To count swipes and work out the charts.</li>
         <li>To keep your saves attached to you rather than to one browser.</li>
         <li>
           To email you about things that concern you: a track of yours picking up saves, or

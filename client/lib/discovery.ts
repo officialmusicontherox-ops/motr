@@ -88,22 +88,6 @@ export async function recordFanSwipe(params: {
     const weightedRightVotes = track.weightedRightVotes + (isRight ? weight : 0);
     const weightedTotalVotes = track.weightedTotalVotes + weight;
 
-    const totalVotes = weightedTotalVotes;
-    const approvalRate = totalVotes > 0 ? weightedRightVotes / totalVotes : 0;
-
-    // A track that misses the rate at 100 votes isn't dead — it can still
-    // clear later if opinion improves. Only the sample floor is one-way.
-    const feeNowRequested =
-      track.status === "DISCOVERY" &&
-      track.feeStatus === "NOT_REQUIRED" &&
-      // No artist behind it means nobody can be invited to pay. The seeded
-      // catalogue is like this: it exists to give fans something to swipe,
-      // not to be sold onward, and without this check those tracks jam the
-      // admin's awaiting-payment queue with rows that can never clear.
-      track.artistId !== null &&
-      totalVotes >= track.requiredFanVotes &&
-      approvalRate >= track.requiredApprovalRate;
-
     const updatedTrack = await tx.track.update({
       where: { id: trackId },
       data: {
@@ -111,7 +95,6 @@ export async function recordFanSwipe(params: {
         fanLeftSwipes,
         weightedRightVotes,
         weightedTotalVotes,
-        ...(feeNowRequested ? { feeStatus: "PENDING" } : {}),
       },
     });
 
@@ -126,7 +109,7 @@ export async function recordFanSwipe(params: {
       data: { nudgeCount: 0 },
     });
 
-    return { track: updatedTrack, feeNowRequested };
+    return { track: updatedTrack };
   });
 
   // No breakthrough email. It was the paid-vetting model's "your track

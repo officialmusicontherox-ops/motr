@@ -175,11 +175,8 @@ export default function SavedList({ fan }: { fan: Fan }) {
 
           <ul className="mt-3 space-y-3">
             {saved.map((t) => {
-              // REJECTED is not DISCOVERY either, so the old check crowned a
-              // pulled track as "Broke through" — the opposite of the truth.
-              // Some were pulled precisely because they played the wrong
-              // recording, so they aren't offered for playback at all.
-              const brokeThrough = t.status === "VETTING" || t.status === "GRADUATED";
+              // Pulled songs stay listed but aren't offered for playback:
+              // some were pulled for playing the wrong recording.
               const removed = t.status === "REJECTED";
               return (
               <li
@@ -233,11 +230,6 @@ export default function SavedList({ fan }: { fan: Fan }) {
                       year: "numeric",
                     })}
                   </p>
-                  {brokeThrough && (
-                    <span className="text-hot mt-1 inline-flex items-center gap-1 text-[0.65rem] font-semibold uppercase tracking-widest">
-                      <Disc className="h-2.5 w-2.5" /> Broke through
-                    </span>
-                  )}
                   {removed && (
                     <span className="text-muted mt-1 block text-[0.65rem] uppercase tracking-widest">
                       No longer on MOTR
