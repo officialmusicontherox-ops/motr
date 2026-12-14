@@ -1160,3 +1160,28 @@ model TrackChangeRequest {
   @@index([status])
   @@index([trackId])
 }
+
+/// A listener flagging a song on Discover or a battle on Battles: unmarked
+/// AI, wrong genre, a song that won't play, or something else. Never acts on
+/// its own; the admin reads them and decides. One per listener per song on
+/// Discover and per battle on Battles, so nobody can flood it.
+model ListenerReport {
+  id       String  @id @default(cuid())
+  fanId    String
+  /// "discover" or "battles".
+  source   String
+  /// The song, for a Discover report.
+  trackId  String?
+  /// The battle, for a Battles report.
+  battleId String?
+  /// "ai", "genre", "playback" or "other".
+  reason   String
+  note     String?
+  /// Set when the admin clears it from the report list.
+  resolvedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@unique([fanId, trackId])
+  @@unique([fanId, battleId])
+  @@index([source, resolvedAt])
+}

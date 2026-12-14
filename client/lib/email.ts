@@ -350,8 +350,10 @@ export function dailySubmissionsEmail(params: {
   dayLabel: string;
   added: { title: string; artistName: string; genre: string | null; aiGenerated: boolean | null; submitterEmail: string | null }[];
   refused: { url: string; artistEmail: string; reason: string }[];
+  /** New listener reports that day, by where they came from. */
+  reports?: { discover: number; battles: number };
 }) {
-  const { dayLabel, added, refused } = params;
+  const { dayLabel, added, refused, reports } = params;
   const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   // Grouped by who submitted, so one artist's batch reads as one entry.
@@ -394,7 +396,13 @@ export function dailySubmissionsEmail(params: {
       `${songs} from ${artists}`,
       `<p style="margin:0;color:#a3a3a3">Everything submitted on ${esc(dayLabel)}, Central time.</p>
        ${added.length ? addedHtml : `<p style="margin:16px 0 0">No new songs went live.</p>`}
-       ${refusedHtml}`,
+       ${refusedHtml}
+       ${
+         reports && reports.discover + reports.battles > 0
+           ? `<p style="margin:24px 0 4px;color:#fff;font-weight:700">New listener reports</p>
+              <p style="margin:0;color:#c9c9c9">${reports.discover} on Discover, ${reports.battles} on Battles. They're under Listener reports on the Music tab.</p>`
+           : ""
+       }`,
       { label: "Open the dashboard", url: `${APP_URL}/admin` }
     ),
   };

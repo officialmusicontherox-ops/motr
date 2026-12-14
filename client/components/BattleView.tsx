@@ -9,7 +9,8 @@ import SponsoredCard from "./SponsoredCard";
 import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
 import AiBadge from "./AiBadge";
 import { AppleMusicMark, SpotifyMark } from "./ServiceMarks";
-import { Pause, Play, Share } from "./icons";
+import { Flag, Pause, Play, Share } from "./icons";
+import ReportSheet from "./ReportSheet";
 import { clipPlayer, playClip } from "@/lib/clipPlayer";
 import { bumpSavedCount } from "@/lib/savedCount";
 import { safeLocal } from "@/lib/storage";
@@ -90,6 +91,7 @@ export default function BattleView() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [reporting, setReporting] = useState(false);
   /** Whether this battle was reached by somebody's shared link. */
   const viaShare = useRef(false);
   /** Battles answered, vote or skip, since the last ad. */
@@ -109,6 +111,7 @@ export default function BattleView() {
     async (asked?: string | null, side?: string | null) => {
       stop();
       setReveal(null);
+      setReporting(false);
       setCopied(false);
       setHeard({ A: false, B: false });
       setFailed(false);
@@ -458,8 +461,26 @@ export default function BattleView() {
                   </button>
                 </>
               )}
+
+              {/* Small and soft red, centred at the very bottom: there for
+                  anyone who hears something wrong, without drawing taps. */}
+              <button
+                type="button"
+                onClick={() => setReporting(true)}
+                className="text-nope/70 hover:text-nope mt-2 inline-flex items-center gap-1 text-[0.7rem] font-semibold transition"
+              >
+                <Flag className="h-3 w-3" />
+                Report this battle
+              </button>
             </div>
           </>
+        )}
+        {reporting && (battle || reveal) && (
+          <ReportSheet
+            target={battle ? { source: "battles", ticket: battle.ticket } : { source: "battles", battleId: reveal!.id }}
+            heading="Report this battle"
+            onClose={() => setReporting(false)}
+          />
         )}
         </div>
       </div>

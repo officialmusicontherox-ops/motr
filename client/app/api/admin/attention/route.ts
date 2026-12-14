@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { CHART_START } from "@/lib/weekWindow";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
+import { openReportCount } from "@/lib/listenerReports";
 
 /**
  * What is waiting for you, in one request.
@@ -18,7 +19,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [refusals, errors, untold, writeUps, unverified] = await Promise.all([
+  const [refusals, errors, untold, writeUps, unverified, reports] = await Promise.all([
     prisma.refusedSubmission.count({ where: { status: "PENDING" } }),
     prisma.errorLog.count({ where: { resolved: false } }),
     prisma.artist.count({
@@ -35,10 +36,13 @@ export async function GET() {
     prisma.track.count({
       where: { status: { in: ["DISCOVERY", "VETTING", "GRADUATED"] }, audioVerdict: "MISMATCH" },
     }),
+    // Songs and battles listeners have flagged, counted once each.
+    openReportCount(),
   ]);
 
   return NextResponse.json({
     items: [
+      { key: "reports", tab: "music", label: "listener report", count: reports, tone: "warn" },
       { key: "refusals", tab: "music", label: "failed submission", count: refusals, tone: "warn" },
       { key: "unverified", tab: "music", label: "wrong audio", count: unverified, tone: "bad" },
       { key: "untold", tab: "artists", label: "artist not told about their page", count: untold, tone: "info" },

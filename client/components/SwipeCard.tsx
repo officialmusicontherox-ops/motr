@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Track } from "@/lib/types";
 import AiBadge from "./AiBadge";
-import { Cross, Disc, Heart, Note, Pause, Play } from "./icons";
+import { Cross, Disc, Flag, Heart, Note, Pause, Play } from "./icons";
+import ReportSheet from "./ReportSheet";
 import { clipPlayer, playClip } from "@/lib/clipPlayer";
 import { swipeFeedback } from "@/lib/feedback";
 
@@ -58,6 +59,7 @@ export default function SwipeCard({
   const [isPlaying, setIsPlaying] = useState(false);
 
   const [dx, setDx] = useState(0);
+  const [reporting, setReporting] = useState(false);
   const [dy, setDy] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [exiting, setExiting] = useState<Direction | null>(null);
@@ -109,7 +111,8 @@ export default function SwipeCard({
   }, [track.previewUrl]);
 
   useEffect(() => {
-    if (disabled) return;
+    // No shortcuts behind the report sheet.
+    if (disabled || reporting) return;
     function onKey(e: KeyboardEvent) {
       // Don't hijack keys meant for whatever the user is actually focused on.
       const el = e.target as HTMLElement | null;
@@ -125,7 +128,7 @@ export default function SwipeCard({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled, currentTime]);
+  }, [disabled, currentTime, reporting]);
 
   function togglePlay() {
     const a = audioRef.current ?? clipPlayer();
@@ -289,6 +292,30 @@ export default function SwipeCard({
         {/* Inner wash, from the edge the card is heading toward. Sits above
             the artwork but below the stamps and controls, and never takes a
             pointer event. */}
+        {/* Report, in the card's own top-left corner. Kept small and dim so
+            it is findable without competing with the song. Its press never
+            starts a drag. */}
+        <button
+          type="button"
+          aria-label="Report this song"
+          title="Report this song"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            setReporting(true);
+          }}
+          className="absolute left-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white/70 backdrop-blur-sm transition hover:text-[#ff5a5a]"
+        >
+          <Flag className="h-3.5 w-3.5" />
+        </button>
+        {reporting && (
+          <ReportSheet
+            target={{ source: "discover", trackId: track.id }}
+            heading="Report this song"
+            onClose={() => setReporting(false)}
+          />
+        )}
+
         {verdict && (
           <div
             aria-hidden

@@ -343,3 +343,12 @@ export function Doc({ className = "h-5 w-5" }: IconProps) {
     </Stroke>
   );
 }
+
+/** A flag: report a song or a battle. */
+export function Flag({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+    </Stroke>
+  );
+}

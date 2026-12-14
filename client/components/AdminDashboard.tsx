@@ -27,6 +27,7 @@ import AdminArtistEmail from "./AdminArtistEmail";
 import AdminBulkSubmit, { bulkSubmitRunning } from "./AdminBulkSubmit";
 import AdminBattles from "./AdminBattles";
 import AdminCalendar from "./AdminCalendar";
+import AdminListenerReports from "./AdminListenerReports";
 import AdminBattleSearch from "./AdminBattleSearch";
 import AdminBattleReports from "./AdminBattleReports";
 import AdminBattleNotice from "./AdminBattleNotice";
@@ -228,6 +229,7 @@ export default function AdminDashboard({
  <div key={`${view}-${refreshKey}`}>
  {view === "music" && (
  <>
+ <AdminListenerReports />
  <AdminBulkSubmit />
  <AdminTracks onChanged={loadStats} />
  <AdminRefused onChanged={loadStats} />
