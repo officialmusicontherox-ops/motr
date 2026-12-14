@@ -35,8 +35,8 @@ export default function AdminNudges() {
 
   return (
     <AdminSection
-      title="Come-back emails"
-      description="Sent when you press the button, to listeners who swiped and then stopped. Nobody gets one twice in six days, and it stops after three unanswered."
+      title="As needed: come-back email"
+      description="To listeners who swiped and then stopped. Nobody gets one twice in six days, and it stops after three unanswered."
       defaultOpen={false}
     >
       <p className="text-sm text-muted">

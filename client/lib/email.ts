@@ -1149,6 +1149,11 @@ export function weeklyChartEmail(params: {
              ? `<p style="margin:16px 0 8px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">AI ARTISTS</p><p style="margin:0 0 8px;color:#8b8b8b;font-size:12px">Songs with AI vocals have a chart of their own, so neither kind is ranked against the other.</p>${rows(aiArtists.map((a) => a.name))}`
              : ""
          }
+         <div style="margin:18px 0 0;padding:14px 16px;border:1px solid #262625;border-radius:12px;background:#0d0d0c">
+           <p style="margin:0 0 6px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">BATTLES</p>
+           <p style="margin:0 0 10px">This week's battles close Saturday. Have you voted?</p>
+           <a href="${APP_URL}/battles" style="display:inline-block;padding:9px 16px;border-radius:999px;background:#dcb55f;color:#0d0d0c;font-weight:700;text-decoration:none">Vote in Battles</a>
+         </div>
          <p style="margin:18px 0 0"><strong style="color:#fff">Want your favorite higher before Saturday?</strong> Play their track and swipe right. That is the only thing that moves this list, and a listener who hears the full thirty seconds counts double.</p>`,
         { label: "Open the charts", url: `${APP_URL}/charts` }
       ) +
@@ -1435,6 +1440,56 @@ export function battleOpenEmail(params: {
   };
 }
 
+
+/**
+ * Wednesday, to every artist whose battle is still open: the link again.
+ *
+ * No numbers and no hint of who is ahead. Telling someone they are behind
+ * puts them off sharing, and telling them they are ahead makes it look done.
+ */
+export function battleReminderEmail(params: {
+  songs: { title: string; artistName: string; url: string }[];
+  unsubscribeUrl: string;
+}) {
+  const { songs, unsubscribeUrl } = params;
+  const one = songs.length === 1;
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const list = songs
+    .map(
+      (s) => `
+      <p style="margin:0 0 12px;padding:14px 16px;border:1px solid #262625;border-radius:14px">
+        <strong style="color:#fff">${esc(s.title)}</strong><br/>
+        <span style="color:#8b8b8b">${esc(s.artistName)}</span><br/>
+        <a href="${s.url}" style="color:#dcb55f;font-weight:600">${s.url}</a>
+      </p>`
+    )
+    .join("");
+
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+
+      <p style="margin:0 0 14px">${
+        one ? "Your battle on MOTR is still open." : "Your battles on MOTR are still open."
+      } Voting closes <strong style="color:#fff">Saturday at midnight Central</strong>. Here's your link again.</p>
+
+      ${list}
+
+      <p style="margin:0">${
+        one ? "That link opens" : "Each link opens"
+      } straight on the battle, so it is the one to send to your listeners if you want them to vote.</p>
+  `;
+
+  return {
+    subject: one ? "Your MOTR battle closes Saturday" : "Your MOTR battles close Saturday",
+    html:
+      shell(one ? "Your battle is still open" : "Your battles are still open", body, {
+        label: one ? "Open your battle" : "Open Battles",
+        url: one ? songs[0].url : "https://app.musicontherox.com/battles",
+      }) +
+      `<p style="max-width:520px;margin:10px auto 0;color:#6b6b6b;font-size:12px;text-align:center"><a href="${unsubscribeUrl}" style="color:#6b6b6b">Unsubscribe</a></p>`,
+  };
+}
 
 /**
  * Sent the moment a battle is decided, to the artist whose song won.

@@ -987,6 +987,11 @@ model Battle {
   notifiedAAt DateTime?
   notifiedBAt DateTime?
 
+  /// When each side's artist was sent the Wednesday reminder. Per side and
+  /// claimed before sending, so nobody gets it twice.
+  remindedAAt DateTime?
+  remindedBAt DateTime?
+
   createdAt DateTime @default(now())
 
   @@index([weekStart])

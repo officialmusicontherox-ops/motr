@@ -62,7 +62,7 @@ const METRICS = [
 type MetricKey = (typeof METRICS)[number]["key"];
 
 
-function bucketLabel(iso: string, period: string) {
+export function bucketLabel(iso: string, period: string) {
   const d = new Date(`${iso}T00:00:00Z`);
   if (period === "yearly") return String(d.getUTCFullYear());
   if (period === "monthly")
@@ -265,7 +265,7 @@ export default function AdminReports() {
  * SVG rather than a charting library: one series of at most 30 columns needs
  * no dependency, and the bundle stays small.
  */
-function Chart({
+export function Chart({
   series,
   values,
   max,
@@ -273,7 +273,7 @@ function Chart({
   period,
   format,
 }: {
-  series: Point[];
+  series: { bucket: string }[];
   values: number[];
   max: number;
   peakIndex: number;
@@ -368,7 +368,7 @@ function Chart({
   );
 }
 
-function Tile({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
+export function Tile({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
   return (
     <div className="rounded-xl border border-edge bg-surface p-3">
       <p className="text-xs text-muted">{label}</p>

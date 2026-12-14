@@ -68,8 +68,8 @@ export default function AdminArtistUpdates() {
 
   return (
     <AdminSection
-      title="Artist updates"
-      description="Tells an artist when a track passes a round number of saves, and asks them to send their own fans over."
+      title="As needed: save milestone email"
+      description="To artists whose song passed a milestone. Asks them to send their own fans over. No numbers in the email."
       defaultOpen={false}
       badge={
         preview && preview.artists > 0 ? (

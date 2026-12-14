@@ -104,7 +104,7 @@ export default function AdminChartWinners() {
     for (let i = 0; i < 400; i++) {
       const res = await fetch("/api/admin/winner-announce", { method: "POST" });
       if (!res.ok) {
-        setError("The link saved, but the announcement stopped. Open Winner Announcement Email to finish it.");
+        setError("The link saved, but the announcement stopped. Open Email, Sunday: winner announcement email to finish it.");
         setAnnounce(null);
         return;
       }
@@ -124,7 +124,7 @@ export default function AdminChartWinners() {
 
   return (
     <AdminSection
-      title="Weekly winners"
+      title="Sunday: weekly winners and article links"
       description="Two winners a week from 22 November, Top Artists and AI Artists, each with a write-up on Music On The Rox. The email goes out once both links are in."
       defaultOpen={false}
       badge={

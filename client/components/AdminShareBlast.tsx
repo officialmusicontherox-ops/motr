@@ -89,8 +89,8 @@ export default function AdminShareBlast() {
 
   return (
     <AdminSection
-      title="Share cards to every artist"
-      description="One email per artist with a graphic for every song they have submitted. Goes to all of them, including anyone who has had it before. Once a day."
+      title="Every few weeks: share cards email"
+      description="To all artists. A graphic for every song they have submitted, including anyone who has had it before. Once a day."
     >
       <div className="flex flex-wrap items-center gap-2">
         <button

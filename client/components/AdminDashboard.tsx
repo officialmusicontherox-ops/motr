@@ -26,6 +26,8 @@ import AdminSpotlightCredits from "./AdminSpotlightCredits";
 import AdminArtistEmail from "./AdminArtistEmail";
 import AdminBulkSubmit, { bulkSubmitRunning } from "./AdminBulkSubmit";
 import AdminBattles from "./AdminBattles";
+import AdminCalendar from "./AdminCalendar";
+import AdminBattleReports from "./AdminBattleReports";
 import AdminBattleNotice from "./AdminBattleNotice";
 import AdminReports from "./AdminReports";
 import AdminRefused from "./AdminRefused";
@@ -72,6 +74,8 @@ const VIEWS = [
   { key: "spotlights", label: "Spotlights" },
   { key: "battles", label: "Battles" },
   { key: "ai", label: "AI Vocals" },
+ // The week at a glance: what goes out which day, and who sends it.
+ { key: "calendar", label: "Calendar" },
  // Everything that sends mail, in one place. These were spread across the
  // Artists and Listeners tabs, so pressing a button meant first remembering
  // which screen it lived on.
@@ -252,6 +256,7 @@ export default function AdminDashboard({
  {view === "battles" && (
  <>
  <AdminBattleNotice />
+ <AdminBattleReports />
  <AdminBattles />
  </>
  )}
@@ -264,13 +269,15 @@ export default function AdminDashboard({
  </>
  )}
 
+ {view === "calendar" && <AdminCalendar onGo={(t) => setView(t as View)} />}
+
  {view === "email" && (
  <>
  <AdminEmailProblems />
- <AdminChartBlast />
- <AdminChartBlast variant="midweek" />
  <AdminWinnerAnnounce />
+ <AdminChartBlast variant="midweek" />
  <AdminShareBlast />
+ <AdminChartBlast />
  <AdminArtistUpdates />
  <AdminArtistNudges />
  <AdminNudges />

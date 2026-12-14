@@ -1,0 +1,2 @@
+ALTER TABLE "Battle" ADD COLUMN "remindedAAt" TIMESTAMP(3);
+ALTER TABLE "Battle" ADD COLUMN "remindedBAt" TIMESTAMP(3);

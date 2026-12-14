@@ -92,8 +92,8 @@ export default function AdminWinnerAnnounce() {
 
   return (
     <AdminSection
-      title="Winner Announcement Email"
-      description="Tells every listener and artist who won the week, with a button straight to your write-up. Becomes available once the week is locked and the article link is pasted into Chart winners."
+      title="Sunday: winner announcement email"
+      description="To all listeners and artists. Who won the week, with a button to the write-up. Opens once both article links are pasted in Charts, Sunday: weekly winners."
       defaultOpen={false}
     >
       <div className="flex flex-wrap items-center gap-2">

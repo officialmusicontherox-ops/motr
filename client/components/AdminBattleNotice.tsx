@@ -66,8 +66,8 @@ export default function AdminBattleNotice() {
 
   return (
     <AdminSection
-      title="Tell artists their battle is open"
-      description="One email per artist with the link to their battle"
+      title="Automatic: battle open email"
+      description="To artists in a battle, with their link. Sends itself when pairs form; the button only hurries it."
     >
       {error && <p className="text-nope mb-3 text-sm">{error}</p>}
 

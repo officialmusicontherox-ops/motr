@@ -86,7 +86,7 @@ export default function AdminEmailProblems() {
 
   return (
     <AdminSection
-      title="Emails that did not arrive"
+      title="Bounced emails report"
       description={
         rows
           ? rows.length === 0
