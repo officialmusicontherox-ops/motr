@@ -137,7 +137,13 @@ export default function MotrShell({
         // Auto rather than hidden: when it all fits there is nothing to
         // scroll and no scrollbar, but on a landscape phone the buttons stay
         // reachable instead of being clipped away.
-        fill ? "h-viewport overflow-y-auto" : "min-h-screen"
+        //
+        // Pinned to all four edges rather than given a viewport height.
+        // After the Spotlight card was skipped on an iPhone, the screen
+        // came out about 120px short, with an empty band above the tab bar
+        // until the app was closed: the measured height had gone wrong.
+        // Edges don't depend on that measurement.
+        fill ? "fixed inset-0 overflow-y-auto" : "min-h-screen"
       }`}
     >
       <MotrMenu open={menuOpen} onClose={() => setMenuOpen(false)} />

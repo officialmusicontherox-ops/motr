@@ -119,7 +119,9 @@ export default function SpotlightCard({
           style={{
             transform: `translateX(${dx}px) rotate(${dx / 22}deg)`,
             transition: dragging ? "none" : "transform 180ms ease-out",
-            touchAction: "pan-y",
+            // As the song card does: the card owns the gesture, so a drag
+            // can't also pull or pan the page underneath it.
+            touchAction: swipe ? "none" : "pan-y",
           }}
           className={`border-gold/40 bg-surface relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border shadow-2xl ${
             swipe ? "cursor-grab active:cursor-grabbing" : ""

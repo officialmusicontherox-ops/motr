@@ -208,7 +208,7 @@ export default function AdminDashboard({
 
  {/* What needs you, before anything is opened. Tapping one goes to the
  group that deals with it. */}
- <AdminAttention onGo={(t) => setView(t as View)} />
+ <AdminAttention view={view} onGo={(t) => setView(t as View)} />
 
  <nav className="border-edge mt-6 flex gap-1 overflow-x-auto border-b pb-px">
  {VIEWS.map((v) => (

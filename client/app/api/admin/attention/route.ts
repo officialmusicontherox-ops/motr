@@ -14,6 +14,9 @@ import { openReportCount } from "@/lib/listenerReports";
  *
  * Counts only. Anything that needs detail has a panel to open.
  */
+// Never served from a cache: a count that lags behind a Clear is the bug.
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   if (!(await getAdminSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
