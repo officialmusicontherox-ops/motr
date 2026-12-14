@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { getFanSession } from "./fanAuth";
+import { readVerifiedEmail } from "./verifiedEmail";
 
 /**
  * Signed session for an artist looking at their own page.
@@ -70,12 +72,39 @@ export async function getArtistSession(): Promise<string | null> {
   return artistId;
 }
 
+/**
+ * An artist page opened from the app sign-in, with no second link.
+ *
+ * Allowed only when all of these hold:
+ *  - the browser carries the signed proof that its app sign-in was made with
+ *    a given address (Google verified, or the emailed link was opened); an
+ *    address saved any other way, such as one typed at checkout, has none;
+ *  - that proof was issued to the listener who is signed in right now;
+ *  - the address is an artist account's email.
+ *
+ * That is the same thing the artist sign-in link proves, so it grants the
+ * same thing: an ordinary artist session, issued here.
+ */
+async function artistFromAppSignIn(): Promise<string | null> {
+  const proof = await readVerifiedEmail();
+  if (!proof) return null;
+  const fanId = await getFanSession();
+  if (!fanId || fanId !== proof.fanId) return null;
+  const artist = await prisma.artist.findFirst({
+    where: { email: { equals: proof.email, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (!artist) return null;
+  await createArtistSession(artist.id);
+  return artist.id;
+}
+
 /** The artist this request may act as, or a refusal to hand back as-is. */
 export async function requireArtist(): Promise<
   | { ok: true; artistId: string; name: string; email: string }
   | { ok: false; status: number; error: string }
 > {
-  const artistId = await getArtistSession();
+  const artistId = (await getArtistSession()) ?? (await artistFromAppSignIn());
   if (!artistId) return { ok: false, status: 401, error: "Sign in again to continue." };
 
   const artist = await prisma.artist.findUnique({

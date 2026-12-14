@@ -130,6 +130,10 @@ function SignIn() {
       <p className="text-muted mt-3 text-center text-sm leading-relaxed">
         See how your music is doing on MOTR and get a card you can post.
       </p>
+      <p className="text-muted mt-2 text-center text-xs leading-relaxed">
+        Tip: sign in to the MOTR app with the email you submitted your music with, and this page
+        opens on its own from the menu.
+      </p>
 
       {sent ? (
         <div className="border-edge bg-surface mt-6 rounded-2xl border p-5 text-center">

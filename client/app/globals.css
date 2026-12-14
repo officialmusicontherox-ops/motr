@@ -346,7 +346,15 @@ html {
  */
 .battle-blur {
   filter: blur(9px);
-  transform: scale(1.12);
+  transform: scale(1.12) translateZ(0);
+  /* Its own layer. On iPhone, a press on the play button below repainted
+     the blur in tiles that showed out of step for a frame. */
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.battle-cover {
+  contain: paint;
+  isolation: isolate;
 }
 @keyframes battle-unblur {
   0% {

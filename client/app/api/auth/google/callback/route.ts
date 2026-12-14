@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { signInFan } from "@/lib/fanSignIn";
 import { safeNext } from "@/lib/safeNext";
 import { fanSessionCookie, getFanSession } from "@/lib/fanAuth";
+import { verifiedEmailCookie } from "@/lib/verifiedEmail";
 
 /**
  * Google returns here after a listener signs in. We trade the code for an ID
@@ -95,5 +96,8 @@ export async function GET(req: NextRequest) {
   const res = back("signedin=1");
   const session = fanSessionCookie(fan.id);
   res.cookies.set(session.name, session.value, session.options);
+  // Google said this address is verified, so this browser has proven it.
+  const proof = verifiedEmailCookie(fan.id, email);
+  res.cookies.set(proof.name, proof.value, proof.options);
   return res;
 }

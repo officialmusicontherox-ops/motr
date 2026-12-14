@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { clearFanSession } from "@/lib/fanAuth";
+import { clearVerifiedEmail } from "@/lib/verifiedEmail";
 
 /**
  * Ends a listener's session.
@@ -12,5 +13,6 @@ import { clearFanSession } from "@/lib/fanAuth";
  */
 export async function POST() {
   await clearFanSession();
+  await clearVerifiedEmail();
   return NextResponse.json({ ok: true });
 }

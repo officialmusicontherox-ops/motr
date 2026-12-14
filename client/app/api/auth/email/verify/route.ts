@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { consumeFanToken } from "@/lib/fanLoginLink";
 import { signInFan } from "@/lib/fanSignIn";
 import { fanSessionCookie, getFanSession } from "@/lib/fanAuth";
+import { verifiedEmailCookie } from "@/lib/verifiedEmail";
 import { allowRequest } from "@/lib/rateLimit";
 import { safeNext, withSignedIn } from "@/lib/safeNext";
 
@@ -25,5 +26,8 @@ export async function POST(req: NextRequest) {
   const res = NextResponse.json({ ok: true, next: withSignedIn(safeNext(next)) });
   const session = fanSessionCookie(fan.id);
   res.cookies.set(session.name, session.value, session.options);
+  // The link only reaches that inbox, so this browser has proven the address.
+  const proof = verifiedEmailCookie(fan.id, email);
+  res.cookies.set(proof.name, proof.value, proof.options);
   return res;
 }
