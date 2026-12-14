@@ -455,3 +455,86 @@ html {
     font-size: 16px !important;
   }
 }
+
+/*
+ * Holiday lights around the screen edge: see components/HolidayLights.tsx.
+ * Never takes a tap or a swipe, and sits under the menu and sheets. Kept to
+ * the outer few pixels, clear of the notch and the home bar.
+ */
+.holiday-lights {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+}
+.holiday-wire {
+  position: absolute;
+  background: rgba(46, 90, 52, 0.75);
+}
+.holiday-wire-top {
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.holiday-wire-bottom {
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.holiday-wire-left {
+  top: 0;
+  bottom: 0;
+  left: env(safe-area-inset-left);
+  width: 1px;
+}
+.holiday-wire-right {
+  top: 0;
+  bottom: 0;
+  right: env(safe-area-inset-right);
+  width: 1px;
+}
+.holiday-bulb {
+  position: absolute;
+  width: 5px;
+  height: 7px;
+  border-radius: 50% 50% 45% 45%;
+  animation-name: holiday-twinkle;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+  will-change: opacity;
+}
+/* Each bulb hangs inward off its wire, a few pixels at most. */
+.holiday-bulb-top {
+  top: 1px;
+  transform: translateX(-50%);
+}
+.holiday-bulb-bottom {
+  bottom: 1px;
+  transform: translateX(-50%) rotate(180deg);
+}
+.holiday-bulb-left {
+  left: 1px;
+  transform: translateY(-50%) rotate(-90deg);
+}
+.holiday-bulb-right {
+  right: 1px;
+  transform: translateY(-50%) rotate(90deg);
+}
+@keyframes holiday-twinkle {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-bulb {
+    animation: none;
+    opacity: 0.85;
+  }
+}

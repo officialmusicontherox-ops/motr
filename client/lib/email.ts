@@ -1928,6 +1928,64 @@ export function spotlightsAndBattlesEmail(params: { unsubscribeUrl: string }) {
 }
 
 /**
+ * The Battle Boost launch, with how Spotlight works for artists, to every
+ * artist. Sent once, 14 December 2026. Opens with a plain "Hi,".
+ */
+export function battleBoostLaunchEmail(params: { unsubscribeUrl: string }) {
+  const h = (t: string) => `<p style="margin:22px 0 10px;color:#dcb55f;font-weight:700;font-size:16px">${t}</p>`;
+  const li = (t: string) => `<li style="margin:0 0 8px">${t}</li>`;
+  const ul = (items: string[]) => `<ul style="margin:0 0 14px;padding-left:20px">${items.map(li).join("")}</ul>`;
+  const ol = (items: string[]) => `<ol style="margin:0 0 14px;padding-left:20px">${items.map(li).join("")}</ol>`;
+  const w = (t: string) => `<strong style="color:#fff">${t}</strong>`;
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+      <p style="margin:0 0 14px">We've been working on something for you, and I'm really excited to finally share it. Starting today, there are two ways to get your music in front of more listeners on MOTR: ${w("Battle Boost")}, which is brand new, and ${w("Spotlight")}, which you can now use on your own music.</p>
+
+      ${h("Battle Boost: an extra battle for your song")}
+      <p style="margin:0 0 14px">Every week you get one free battle. A Battle Boost gives one of your songs another one.</p>
+      <p style="margin:0 0 8px">${w("How to get one")}</p>
+      ${ol([
+        `Tap Menu, then Your artist page. If you're signed in to MOTR with the email you submitted your music with, it opens right up. If it asks for your email, enter it and we'll send you a one-time sign-in link.`,
+        `Find the Battle Boost box under Battles.`,
+        `Pick the song you want to boost, tap Boost for $5, and check out.`,
+      ])}
+      <p style="margin:0 0 8px">${w("How it works")}</p>
+      ${ul([
+        `Your song is matched with an artist who is still waiting for a battle that week, in any genre. If your song has AI vocals, it's only matched with other AI songs.`,
+        `Boosts are matched Sunday to Wednesday, Central time. If you buy one Thursday to Saturday, it's matched the next week, so your battle always gets several days of voting.`,
+        `If nobody is waiting by Wednesday, your boost rolls over to the next week.`,
+        `It's a normal blind battle. Listeners don't know whose song is whose, so a win isn't guaranteed. But if you win, it's a real Battle Win on your record, earned like any other.`,
+        `There's no limit. Boost as many songs, as many times, as you like.`,
+        `Battle Boosts are non-refundable. If a boosted song is taken off MOTR, or turns out to have AI vocals but is marked as human (or the other way around), the battle is forfeited and the boost isn't refunded.`,
+      ])}
+
+      ${h("Spotlight: put your music where everyone sees it")}
+      <p style="margin:0 0 14px">A Spotlight puts you on the Spotlight tab for ${SPOTLIGHT_SPAN}, with your name, your photo and links to your music. Listeners have been using them to back artists they love, and you can use them on yourself too.</p>
+      <p style="margin:0 0 8px">${w("How to get one")}</p>
+      ${ol([
+        `Open the Spotlight tab in the app and buy Spotlights: ${BUNDLES.map((b) => `${b.credits} for ${price(b.cents)}`).join(", ").replace(/, ([^,]*)$/, ", or $1")}.`,
+        `Open your song's link from your artist page, then swipe up on your song. That puts you in the Spotlight.`,
+      ])}
+      <p style="margin:0 0 8px">${w("How it works")}</p>
+      ${ul([
+        `There are 10 places on the tab. If they're all full, yours waits and starts the moment one opens, so you never lose time you paid for.`,
+        `An artist can hold one place at a time. Another Spotlight for you waits and starts when your current one ends.`,
+        `A Spotlight is promotion, never a vote. It doesn't count toward the charts, the weekly winners or Battles.`,
+        `Spotlights are non-refundable, and unused ones have no cash value.`,
+      ])}
+
+      <p style="margin:22px 0 14px">${w("One reminder that applies to every battle:")} please mark your songs honestly as AI or human. A song with the wrong label forfeits any battle it's in.</p>
+      <p style="margin:0 0 14px">Submitting your music and your weekly battle are still completely free, and they always will be. These are just extra ways to give a song a push when you want to.</p>
+      <p style="margin:0 0 14px">Thank you for being part of MOTR. We can't wait to see what you do with these.</p>
+      <p style="margin:0">Jerrett<br/>Music On The Rox</p>
+      <p style="margin:22px 0 0;font-size:12px;color:#8b8b8b"><a href="${params.unsubscribeUrl}" style="color:#8b8b8b">Unsubscribe</a></p>`;
+  return {
+    subject: "New on MOTR: Battle Boost, and how to Spotlight your own music",
+    html: shell("Battle Boost is here", body, { label: "Open your artist page", url: `${APP_URL}/artist` }, { logo: true }),
+  };
+}
+
+/**
  * Battle Boost and Spotlight, at the foot of every email an artist gets.
  *
  * Added at send time rather than written into each template, so a new

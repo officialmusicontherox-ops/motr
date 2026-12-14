@@ -5,6 +5,7 @@ import { FULL_LISTEN_MS } from "@/lib/economics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import HolidayLights from "./HolidayLights";
 import MotrMenu from "./MotrMenu";
 import InstallApp from "./InstallApp";
 import SaleBanner from "./SaleBanner";
@@ -147,6 +148,7 @@ export default function MotrShell({
       }`}
     >
       <MotrMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <HolidayLights />
       <InstallApp />
       <SaleBanner />
 
