@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRefreshOnReturn } from "@/lib/useRefreshOnReturn";
 import AdminAudience from "./AdminAudience";
@@ -175,13 +174,16 @@ export default function AdminDashboard({
  >
  {refreshing ? "Refreshing..." : "↻ Refresh"}
  </button>
- {/* Getting back to the app required editing the URL by hand. */}
- <Link
- href="/"
+ {/* Getting back to the app required editing the URL by hand.
+     A full page load rather than an in-app move, so any zoom or scroll
+     left over from admin is reset on the way out. */}
+ <button
+ type="button"
+ onClick={() => window.location.assign("/")}
  className="rounded-full border border-edge px-4 py-2 text-sm transition hover:border-gold hover:text-gold"
  >
  ← Back to MOTR
- </Link>
+ </button>
  <button
  onClick={logout}
  className="rounded-full border border-edge px-4 py-2 text-sm transition hover:border-gold hover:text-gold"

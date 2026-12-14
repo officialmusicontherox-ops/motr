@@ -370,3 +370,18 @@ html {
     animation: none;
   }
 }
+
+/*
+ * iPhone zooms the page in when a text field with type smaller than 16px is
+ * focused, and keeps that zoom when the app moves to another page in place.
+ * Signing in to admin and pressing Back to MOTR left Discover zoomed in and
+ * cut off on both sides until the app was closed. 16px on touch screens
+ * means the zoom never starts. Desktop keeps the smaller type.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
