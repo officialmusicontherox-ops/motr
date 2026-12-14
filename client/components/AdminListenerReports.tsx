@@ -24,7 +24,7 @@ export default function AdminListenerReports() {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/reports", { cache: "no-store" })
+    fetch("/api/admin/listener-reports", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => live && setData(d))
       .catch(() => live && setFailed(true));
@@ -34,7 +34,7 @@ export default function AdminListenerReports() {
   }, [version]);
 
   async function clear(source: "discover" | "battles", id: string) {
-    await fetch("/api/admin/reports", {
+    await fetch("/api/admin/listener-reports", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ source, id }),
