@@ -316,12 +316,23 @@ export default function BattleView() {
                 Try again
               </button>
             ) : (
-              <Link
-                href="/charts"
-                className="border-gold/50 text-gold mt-2 rounded-full border px-5 py-2 text-sm font-semibold"
-              >
-                See who&apos;s ahead
-              </Link>
+              <>
+                <p className="text-ink mt-3 max-w-xs text-sm">
+                  Keep going in Discover, with hundreds of songs and no names attached.
+                </p>
+                <Link
+                  href="/"
+                  className="bg-gold text-bg mt-1 rounded-full px-6 py-3 text-sm font-bold"
+                >
+                  Go to Discover <span aria-hidden>&rarr;</span>
+                </Link>
+                <Link
+                  href="/charts"
+                  className="border-gold/50 text-gold mt-3 rounded-full border px-5 py-2 text-sm font-semibold"
+                >
+                  See who&apos;s ahead
+                </Link>
+              </>
             )}
           </div>
         )}
@@ -383,7 +394,8 @@ export default function BattleView() {
 
             <div className="mt-3 flex shrink-0 flex-col items-center gap-1 pb-1">
               {reveal ? (
-                <div className="flex w-full max-w-md gap-2">
+                <div className="flex w-full max-w-md flex-col items-center">
+                <div className="flex w-full gap-2">
                   <button
                     // Copies the link and nothing else. Saving or sharing the
                     // picture sent an iPhone into the Files app with no way
@@ -403,6 +415,25 @@ export default function BattleView() {
                   >
                     Next battle
                   </button>
+                </div>
+                {/* Set well apart from Next battle, and named for where it
+                    goes, so nobody taps it thinking it is the next battle. */}
+                {reveal.genre && (
+                  <>
+                    <div className="mt-5 flex w-full items-center gap-3" aria-hidden>
+                      <span className="bg-edge h-px flex-1" />
+                      <span className="text-muted text-[0.65rem] uppercase tracking-widest">or</span>
+                      <span className="bg-edge h-px flex-1" />
+                    </div>
+                    <Link
+                      href={`/?genre=${encodeURIComponent(reveal.genre)}`}
+                      className="border-edge text-ink hover:border-gold hover:text-gold mt-4 flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold transition"
+                    >
+                      Hear more {shortGenre(reveal.genre)} in Discover
+                      <span aria-hidden>&rarr;</span>
+                    </Link>
+                  </>
+                )}
                 </div>
               ) : (
                 <>

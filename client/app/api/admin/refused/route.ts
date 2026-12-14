@@ -116,15 +116,6 @@ async function reconcile() {
   }
 }
 
-/**
- * How many refusals one bulk retry attempt works through.
- *
- * Small on purpose. The host cuts a request off after about ten seconds and
- * each attempt can cost several Apple requests, so the dashboard asks
- * repeatedly rather than this trying to clear the queue in one go.
- */
-const RETRY_CHUNK = 3;
-
 /** Creates the track behind a refusal and closes the refusal out. */
 async function addResolvedTrack(
   refused: { id: string; artistEmail: string; genre: string | null },
@@ -223,66 +214,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id, action, spotifyUrl, genre, audioUrl, cursor } = await req.json().catch(() => ({}));
-
-  /**
-   * Runs pending refusals back through the matcher as it stands today.
-   *
-   * Most of these were refused by an older, worse matcher: it searched Apple
-   * and gave up when search came back empty, which it does routinely for a
-   * small artist's release. Reading the artist's own catalogue finds a lot of
-   * them, so the queue holds submissions that would simply work now. Nothing
-   * is taken on trust here: a retry either resolves properly or is left
-   * exactly as it was.
-   */
-  if (action === "RETRY_PENDING") {
-    // Walked by a timestamp cursor rather than by always taking the oldest
-    // few: a refusal that fails again stays PENDING, so without a cursor the
-    // same three stuck rows would be retried for ever and the rest never
-    // reached.
-    const from = typeof cursor === "string" && cursor ? new Date(cursor) : null;
-    const pending = await prisma.refusedSubmission.findMany({
-      where: {
-        status: "PENDING",
-        ...(from && !Number.isNaN(from.getTime()) ? { createdAt: { gt: from } } : {}),
-      },
-      orderBy: { createdAt: "asc" },
-      take: RETRY_CHUNK,
-    });
-
-    const added: { title: string; artistName: string }[] = [];
-    const stillFailing: { url: string; reason: string }[] = [];
-
-    for (const row of pending) {
-      const trackId = parseSpotifyTrackId(row.spotifyUrl);
-      if (!trackId) {
-        stillFailing.push({ url: row.spotifyUrl, reason: "Not a Spotify track link." });
-        continue;
-      }
-      try {
-        const resolved = await resolveSpotifyTrack(trackId);
-        const result = await addResolvedTrack(row, trackId, resolved);
-        added.push({ title: result.track.title, artistName: result.track.artistName });
-      } catch (e) {
-        stillFailing.push({
-          url: row.spotifyUrl,
-          reason: e instanceof TrackLookupError ? e.message : "Couldn't resolve it.",
-        });
-      }
-    }
-
-    const pendingLeft = await prisma.refusedSubmission.count({ where: { status: "PENDING" } });
-    const last = pending[pending.length - 1];
-    return NextResponse.json({
-      tried: pending.length,
-      added,
-      stillFailing,
-      // Where the next slice should start, and whether there is one.
-      nextCursor: last ? last.createdAt.toISOString() : null,
-      done: pending.length < RETRY_CHUNK,
-      pending: pendingLeft,
-    });
-  }
+  const { id, action, spotifyUrl, genre, audioUrl } = await req.json().catch(() => ({}));
 
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
 

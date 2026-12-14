@@ -1,5 +1,6 @@
 "use client";
 
+import ScoutBattles from "@/components/ScoutBattles";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 
@@ -210,6 +211,8 @@ export default function ScoutPortal() {
           </div>
         )}
       </div>
+
+      <ScoutBattles />
 
       <h2 className="font-display border-edge mb-4 border-t pt-6 text-xl uppercase tracking-wide">
         Full catalog

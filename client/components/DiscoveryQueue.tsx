@@ -128,6 +128,16 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
 
   useEffect(() => {
     try {
+      // Arriving from Battles' "Hear more ... in Discover": that genre wins
+      // over whatever was saved, and is remembered like a chosen filter.
+      const asked = new URLSearchParams(window.location.search).get("genre");
+      if (asked && (GENRES as readonly string[]).includes(asked)) {
+        setGenre(asked);
+        safeLocal.setItem(GENRE_KEY, asked);
+        safeLocal.setItem(GENRE_AT_KEY, String(Date.now()));
+        setAllowAi(safeLocal.getItem(AI_KEY) !== "0");
+        return;
+      }
       const saved = safeLocal.getItem(GENRE_KEY);
       const at = Number(safeLocal.getItem(GENRE_AT_KEY) ?? 0);
       // No timestamp means it was stored before this expiry existed, so it
