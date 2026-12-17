@@ -5,9 +5,7 @@ import AdminSection, { ShowMore, useVisibleCount } from "./AdminSection";
 
 type Totals = {
   google: number;
-  anonymous: number;
   activeGoogle: number;
-  activeAnon: number;
   savedTotal: number;
   swipedEver: number;
   registered: number;
@@ -34,15 +32,10 @@ type SavedTrack = {
 };
 
 /**
- * Splits the fan base by sign-in method. A signed-in fan keeps their saves
- * across devices and can be contacted; an anonymous fan is a swipe and
- * nothing else.
+ * Listeners with an email: how many, how active, and what they save.
+ * Anonymous listeners are gone since the sign-in wall and are not shown.
  */
 export default function AdminAudience() {
-  // Only listeners with an email are listed. Nobody can be anonymous since
-  // the sign-in wall (26 Nov 2026); the old anonymous accounts still count
-  // in the tiles above but are no longer listed one by one.
-  const type = "google" as "google" | "anonymous";
   const [totals, setTotals] = useState<Totals | null>(null);
   const [fans, setFans] = useState<AudienceFan[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,11 +44,11 @@ export default function AdminAudience() {
   // pushing tracks and errors off the screen entirely.
   const page = useVisibleCount(10);
 
-  const load = useCallback(async (t: "google" | "anonymous") => {
+  const load = useCallback(async () => {
     setFans(null);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/audience?type=${t}`);
+      const res = await fetch(`/api/admin/audience`);
       if (!res.ok) throw new Error(`Request failed (${res.status})`);
       const d = await res.json();
       setTotals(d.totals);
@@ -69,29 +62,24 @@ export default function AdminAudience() {
   // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
     queueMicrotask(() => {
-      load(type);
+      load();
       page.reset();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, load]);
+  }, [load]);
 
   return (
     <AdminSection
       title="Audience"
-      description="Everyone swiping the feed, split by how they signed in."
+      description="Listeners signed in with an email, and what they save."
     >
       {totals && (
-        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
           <Tile
             label="With an email"
             value={totals.google}
             sub={`${totals.activeGoogle} active this week`}
             gold
-          />
-          <Tile
-            label="Anonymous"
-            value={totals.anonymous}
-            sub={`${totals.activeAnon} active this week`}
           />
           {/* Opens the per-track breakdown. The aggregate is the least
               interesting thing about this number — which tracks earned it is
@@ -124,37 +112,33 @@ export default function AdminAudience() {
         <p className="mt-3 text-sm text-muted">Loading...</p>
       ) : fans.length === 0 ? (
         <p className="mt-3 text-sm text-muted">
-          No {type === "google" ? "listeners with an email" : "anonymous listeners"} yet.
+          No listeners with an email yet.
         </p>
       ) : (
         <div className="mt-3 overflow-x-auto rounded-xl border border-edge">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface-2 text-muted">
               <tr>
-                <th className="p-3">{type === "google" ? "Email" : "Fan"}</th>
+                <th className="p-3">Email</th>
                 <th className="p-3">Swipes</th>
                 <th className="p-3">Joined</th>
-                {type === "google" && <th className="p-3">Signed in as</th>}
+                <th className="p-3">Signed in as</th>
               </tr>
             </thead>
             <tbody>
               {fans.slice(0, page.visible).map((f) => (
                 <tr key={f.id} className="border-t border-edge">
-                  {/* In the email tab the address leads, because it is the
-                      only thing here anyone acts on. An auto-generated handle
-                      in the first column read as an empty row. */}
-                  <td className="max-w-[22rem] truncate p-3">
-                    {type === "google" ? (f.email ?? "—") : (f.displayName ?? f.username)}
-                  </td>
+                  {/* The address leads, because it is the only thing here
+                      anyone acts on. An auto-generated handle in the first
+                      column read as an empty row. */}
+                  <td className="max-w-[22rem] truncate p-3">{f.email ?? "—"}</td>
                   <td className="p-3 tabular-nums">{f.swipes}</td>
                   <td className="p-3 text-muted">
                     {new Date(f.createdAt).toLocaleDateString()}
                   </td>
-                  {type === "google" && (
-                    <td className="text-muted max-w-[18rem] truncate p-3">
-                      {f.displayName ?? f.username}
-                    </td>
-                  )}
+                  <td className="text-muted max-w-[18rem] truncate p-3">
+                    {f.displayName ?? f.username}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -481,9 +481,25 @@ export function submissionReceivedEmail(params: {
            ? `The button below signs you straight in and works for the next 24 hours. After that, sign in any time at <a href="${APP_URL}/artist" style="color:#dcb55f">app.musicontherox.com/artist</a> with this email address.`
            : `Sign in any time at <a href="${APP_URL}/artist" style="color:#dcb55f">app.musicontherox.com/artist</a> with this email address.`
        }</p>
-       ${WEEKLY_PRIZE}`,
+       ${WEEKLY_PRIZE}
+       ${label("TWO WAYS TO GET HEARD MORE")}
+       <p style="margin:0 0 12px">Both are optional. Submitting and listening stay free, and neither one counts toward the charts or the weekly winners.</p>
+       <div style="margin:0 0 10px;padding:14px;background:#0d0d0c;border:1px solid #262625;border-radius:10px">
+         <strong style="color:#fff">Battle Boost: $5</strong>
+         <p style="margin:6px 0 0;font-size:14px">An extra battle for a song you choose, on top of your one battle a week. You're matched with an artist waiting for a battle, and it's the same blind vote as every other battle, so a win is earned. Boosts bought Sunday to Wednesday (Central) are matched that week; Thursday to Saturday, the next week. Non-refundable.</p>
+         <p style="margin:8px 0 0;font-size:14px"><strong style="color:#fff">How to get one:</strong> open your artist page, find Battle Boost, pick a song and pay.</p>
+         <p style="margin:8px 0 0;font-size:14px"><a href="${pageUrl ?? `${APP_URL}/artist`}" style="color:#dcb55f;font-weight:600">Boost a song</a> &nbsp;·&nbsp; <a href="${APP_URL}/faq#battle-boost" style="color:#dcb55f">How Battle Boost works</a></p>
+       </div>
+       <div style="margin:0;padding:14px;background:#0d0d0c;border:1px solid #262625;border-radius:10px">
+         <strong style="color:#fff">Spotlight: from ${price(BUNDLES[0].cents)}</strong>
+         <p style="margin:6px 0 0;font-size:14px">Puts you on the Spotlight tab for ${SPOTLIGHT_SPAN}, with your name, your photo and links to your music. It's promotion, never a vote. Non-refundable.</p>
+         <p style="margin:8px 0 0;font-size:14px"><strong style="color:#fff">How to get one:</strong> buy Spotlights on the Spotlight tab (${BUNDLES.map((b) => `${b.credits} for ${price(b.cents)}`).join(", ").replace(/, ([^,]*)$/, ", or $1")}), then open your song's link above and swipe up on it.</p>
+         <p style="margin:8px 0 0;font-size:14px"><a href="${APP_URL}/spotlight" style="color:#dcb55f;font-weight:600">Get a Spotlight</a></p>
+       </div>`,
       { label: "Open your artist page", url: pageUrl ?? `${APP_URL}/artist` }
-    ),
+    // This email explains Boost and Spotlight in full above, so the short
+    // version sendEmail adds to every artist email would only repeat it.
+    ).replace("<!--artist-extras:dark-->", ""),
   };
 }
 

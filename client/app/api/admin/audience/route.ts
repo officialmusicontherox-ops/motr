@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
 
@@ -13,33 +13,30 @@ import { getAdminSession } from "@/lib/adminAuth";
  * Spotify used to be the split; it's Google now, because Spotify's API
  * only ever allowed five accounts. See lib/spotifyLink.ts.
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
   if (!(await getAdminSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const type = req.nextUrl.searchParams.get("type") === "anonymous" ? "anonymous" : "google";
-  const filter = type === "google" ? { NOT: { email: null } } : { email: null };
+  // Listeners with an email only. Nobody can be anonymous since the sign-in
+  // wall (26 Nov 2026), and the old anonymous accounts are no longer shown.
+  const withEmail = { NOT: { email: null } };
 
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-  const [googleCount, anonCount, activeGoogle, activeAnon, savedTotal, swipedEver, fans] =
+  const [googleCount, activeGoogle, savedTotal, swipedEver, fans] =
     await Promise.all([
-      prisma.fan.count({ where: { NOT: { email: null } } }),
-      prisma.fan.count({ where: { email: null } }),
+      prisma.fan.count({ where: withEmail }),
       prisma.fan.count({
-        where: { NOT: { email: null }, swipes: { some: { createdAt: { gte: weekAgo } } } },
-      }),
-      prisma.fan.count({
-        where: { email: null, swipes: { some: { createdAt: { gte: weekAgo } } } },
+        where: { ...withEmail, swipes: { some: { createdAt: { gte: weekAgo } } } },
       }),
       prisma.fanSwipe.count({ where: { direction: "RIGHT" } }),
       // The honest headcount. A share link creates a listener the moment
       // someone clicks, so the raw total includes bounces and link
       // previewers who never heard a note.
-      prisma.fan.count({ where: { swipes: { some: {} } } }),
+      prisma.fan.count({ where: { ...withEmail, swipes: { some: {} } } }),
       prisma.fan.findMany({
-        where: filter,
+        where: withEmail,
         orderBy: { createdAt: "desc" },
         take: 100,
         select: {
@@ -56,12 +53,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     totals: {
       google: googleCount,
-      anonymous: anonCount,
       activeGoogle,
-      activeAnon,
       savedTotal,
       swipedEver,
-      registered: googleCount + anonCount,
+      registered: googleCount,
     },
     fans: fans.map((f) => ({
       id: f.id,
