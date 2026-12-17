@@ -4,7 +4,7 @@ import type { Config } from "@netlify/functions";
  * Once a day, the morning email listing yesterday's submissions. A thin
  * caller: the rules live in the app.
  */
-export default async () => {
+const run = async () => {
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   const secret = process.env.CRON_SECRET;
   if (!secret) {
@@ -17,6 +17,8 @@ export default async () => {
   });
   console.log(`daily submissions: ${res.status} ${await res.text()}`);
 };
+
+export default run;
 
 // 14:07 UTC: 8:07 am Central in winter, 9:07 am in summer. Minute 7 is the
 // one the hourly artist-share job already uses, so this wakes the database

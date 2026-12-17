@@ -7,7 +7,7 @@ import type { Config } from "@netlify/functions";
  * inside the app, and reimplementing it here would mean two copies of the same
  * rules drifting apart.
  */
-export default async () => {
+const run = async () => {
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   const secret = process.env.CRON_SECRET;
   if (!secret) {
@@ -21,6 +21,8 @@ export default async () => {
   });
   console.log(`refusal follow-up: ${res.status} ${await res.text()}`);
 };
+
+export default run;
 
 // Every three hours, not every five minutes.
 //

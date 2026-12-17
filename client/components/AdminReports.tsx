@@ -86,8 +86,10 @@ export default function AdminReports() {
     }
   }, [period]);
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    load();
+    queueMicrotask(() => load());
   }, [load]);
 
   const chosen = METRICS.find((m) => m.key === metric)!;

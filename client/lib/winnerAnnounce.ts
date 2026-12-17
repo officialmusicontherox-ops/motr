@@ -214,7 +214,8 @@ export async function sendWinnerAnnounce(appUrl: string): Promise<WinnerAnnounce
         unsubscribeUrl: person.unsubscribe,
       })
     );
-    result.ok ? (sent += 1) : (failed += 1);
+    if (result.ok) sent += 1;
+    else failed += 1;
     cursor += 1;
     if (cursor >= total || Date.now() - startedAt > BATCH_BUDGET_MS) break;
     await new Promise((r) => setTimeout(r, PACE_MS));

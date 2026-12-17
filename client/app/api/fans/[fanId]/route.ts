@@ -78,10 +78,7 @@ export async function GET(
  * they have just kept a song and want it to still be there tomorrow. The
  * screen stays; this is in addition to it.
  */
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ fanId: string }> }
-) {
+export async function PATCH(req: NextRequest) {
   const gate = await allowRequest("fanEmail", req);
   if (!gate.allowed) {
     return tooManyRequests(gate.retryAfterSeconds, "Too many attempts. Try again shortly.");

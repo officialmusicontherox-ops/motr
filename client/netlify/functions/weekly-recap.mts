@@ -7,7 +7,7 @@ import type { Config } from "@netlify/functions";
  * Central and a single UTC hour would drift when the clocks change. The app
  * decides whether this is the hour; every other call does nothing.
  */
-export default async () => {
+const run = async () => {
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   const secret = process.env.CRON_SECRET;
   if (!secret) {
@@ -20,6 +20,8 @@ export default async () => {
   });
   console.log(`weekly recap: ${res.status} ${await res.text()}`);
 };
+
+export default run;
 
 // Still hourly on Sundays, but on the same minute as the other schedules so
 // it wakes the database alongside them rather than on its own.

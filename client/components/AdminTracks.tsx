@@ -88,7 +88,8 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
   }, [view, sort, q, pageNum, filterKey]);
 
   useEffect(() => {
-    setTracks(null);
+    // Cleared just after paint rather than inside it (same moment to the eye).
+    queueMicrotask(() => setTracks(null));
     const t = setTimeout(load, q ? 300 : 0); // debounce typing, not tab switches
     return () => clearTimeout(t);
   }, [load, q]);

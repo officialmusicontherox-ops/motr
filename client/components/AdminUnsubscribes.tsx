@@ -50,8 +50,10 @@ export default function AdminUnsubscribes() {
     }
   }, []);
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load]);
 
   async function set(address: string, subscribe: boolean) {
@@ -100,7 +102,7 @@ export default function AdminUnsubscribes() {
   return (
     <AdminSection
       title={`Unsubscribes${data?.fresh ? ` (${data.fresh} new)` : ""}`}
-      description="Who has come off the email list, and taking someone off who asked by reply instead of using the link."
+      description="Artists who have come off the email list, and taking someone off who asked by reply instead of using the link."
       defaultOpen={false}
     >
       <p className="border-nope/40 bg-nope/5 text-muted mb-4 rounded-xl border p-3 text-sm leading-relaxed">
@@ -194,10 +196,10 @@ export default function AdminUnsubscribes() {
 
       <div className="mt-5">
         <p className="motr-label text-muted mb-2">
-          Off the list {data ? `(${data.rows.length})` : ""}
+          Artists Unsubscribes and Removed {data ? `(${data.rows.length})` : ""}
         </p>
         {data && data.rows.length === 0 && (
-          <p className="text-muted text-sm">Nobody has unsubscribed.</p>
+          <p className="text-muted text-sm">No artist has unsubscribed.</p>
         )}
         <ul className="space-y-1.5">
           {data?.rows.map((r) => (
@@ -205,10 +207,7 @@ export default function AdminUnsubscribes() {
               key={`${r.kind}-${r.id}`}
               className="border-edge flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm"
             >
-              <span>
-                <span className="text-muted mr-2 text-xs uppercase tracking-wide">{r.kind}</span>
-                {r.name}
-              </span>
+              <span>{r.name}</span>
               <span className="text-muted text-xs">
                 {when(r.at)}
                 {r.by ? ` · ${r.by === "link" ? "used the link" : "by you"}` : ""}

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // One-off scripts run by hand from a terminal, never part of the app,
+    // and an old bundled copy of one of them.
+    "scripts/**",
+    "_full.mjs",
   ]),
 ]);
 

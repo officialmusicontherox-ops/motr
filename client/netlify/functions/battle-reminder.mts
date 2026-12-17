@@ -7,7 +7,7 @@ import type { Config } from "@netlify/functions";
  * not fit in one run is finished by the next. Minute 7 is shared with the
  * hourly artist-share job, so these runs wake the database no extra times.
  */
-export default async () => {
+const run = async () => {
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   const secret = process.env.CRON_SECRET;
   if (!secret) {
@@ -20,6 +20,8 @@ export default async () => {
   });
   console.log(`battle reminder: ${res.status} ${await res.text()}`);
 };
+
+export default run;
 
 // 15:07 to 23:07 UTC on Wednesday: 9 am to 5 pm Central in winter, 10 am to 6 pm in summer.
 export const config: Config = { schedule: "7 15-23 * * 3" };

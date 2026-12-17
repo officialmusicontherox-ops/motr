@@ -33,8 +33,10 @@ export default function AdminBattleNotice() {
     }
   }, []);
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of load() does not force an immediate re-render.
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load]);
 
   async function send() {

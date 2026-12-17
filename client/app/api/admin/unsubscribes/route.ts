@@ -20,46 +20,28 @@ type Row = {
   by: string | null;
 };
 
-/** Both audiences, newest first. */
+/**
+ * Artists who have come off the list, newest first. Listeners are left out
+ * on purpose: a listener unsubscribing changes nothing but their own email,
+ * so it is not news worth reading. The look-up below still finds both.
+ */
 async function recentOptOuts(limit = 40): Promise<Row[]> {
-  const [artists, fans] = await Promise.all([
-    prisma.artist.findMany({
-      where: { emailOptOut: true },
-      select: { id: true, name: true, email: true, emailOptOutAt: true, emailOptOutBy: true },
-      orderBy: [{ emailOptOutAt: { sort: "desc", nulls: "last" } }],
-      take: limit,
-    }),
-    prisma.fan.findMany({
-      where: { emailOptOut: true, email: { not: null } },
-      select: { id: true, username: true, email: true, emailOptOutAt: true, emailOptOutBy: true },
-      orderBy: [{ emailOptOutAt: { sort: "desc", nulls: "last" } }],
-      take: limit,
-    }),
-  ]);
+  const artists = await prisma.artist.findMany({
+    where: { emailOptOut: true },
+    select: { id: true, name: true, email: true, emailOptOutAt: true, emailOptOutBy: true },
+    orderBy: [{ emailOptOutAt: { sort: "desc", nulls: "last" } }],
+    take: limit,
+  });
 
-  const rows: Row[] = [
-    ...artists.map((a) => ({
-      kind: "artist" as const,
-      id: a.id,
-      name: a.name,
-      email: a.email,
-      at: a.emailOptOutAt?.toISOString() ?? null,
-      by: a.emailOptOutBy,
-    })),
-    ...fans.map((f) => ({
-      kind: "listener" as const,
-      id: f.id,
-      name: f.username,
-      email: f.email as string,
-      at: f.emailOptOutAt?.toISOString() ?? null,
-      by: f.emailOptOutBy,
-    })),
-  ];
-
-  // Undated ones are historic, so they sort below everything with a date
-  // rather than jumbling into the recent news.
-  rows.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
-  return rows.slice(0, limit);
+  // Undated ones are historic; Postgres already sorts them last.
+  return artists.map((a) => ({
+    kind: "artist" as const,
+    id: a.id,
+    name: a.name,
+    email: a.email,
+    at: a.emailOptOutAt?.toISOString() ?? null,
+    by: a.emailOptOutBy,
+  }));
 }
 
 export async function GET(req: NextRequest) {

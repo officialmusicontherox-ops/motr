@@ -307,7 +307,8 @@ export async function sendChartBlast(
         variant,
       })
     );
-    result.ok ? (sent += 1) : (failed += 1);
+    if (result.ok) sent += 1;
+    else failed += 1;
     cursor += 1;
 
     // Stop on the budget rather than only on the count, so a slow batch

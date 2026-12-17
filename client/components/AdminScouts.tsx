@@ -35,8 +35,10 @@ export default function AdminScouts() {
     if (res.ok) setScouts((await res.json()).scouts);
   }
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    load();
+    queueMicrotask(() => load());
   }, []);
 
   async function create(e: React.FormEvent) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logError } from "@/lib/errorLog";
-import { allowRequest, tooManyRequests } from "@/lib/rateLimit";
+import { allowRequest } from "@/lib/rateLimit";
 
 /**
  * Where the browser reports errors a user actually hit.

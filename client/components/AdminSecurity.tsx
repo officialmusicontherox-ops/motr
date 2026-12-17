@@ -34,8 +34,10 @@ export default function AdminSecurity() {
     setStats(d.stats);
   }, []);
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    load();
+    queueMicrotask(() => load());
   }, [load]);
 
   const failed = stats?.failed24h ?? 0;

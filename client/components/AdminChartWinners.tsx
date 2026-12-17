@@ -68,8 +68,10 @@ export default function AdminChartWinners() {
     }
   }
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    load();
+    queueMicrotask(() => load());
   }, []);
 
   async function post(body: Record<string, unknown>, key: string): Promise<boolean> {

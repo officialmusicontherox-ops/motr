@@ -138,8 +138,10 @@ export default function AdminDashboard({
  }
  }, []);
 
+ // Started just after paint, not inside it, so the loading state set by
+ // the loader does not force an immediate re-render.
  useEffect(() => {
- loadStats();
+ queueMicrotask(() => loadStats());
  }, [loadStats, refreshKey]);
 
  // Reopening the app is the moment you expect current numbers.
@@ -151,7 +153,7 @@ export default function AdminDashboard({
  });
 
  useEffect(() => {
- loadRecords(tab);
+ queueMicrotask(() => loadRecords(tab));
  }, [tab, loadRecords]);
 
  async function logout() {
@@ -390,23 +392,6 @@ export default function AdminDashboard({
  </main>
  </PullToRefresh>
  );
-}
-
-function Alert({
- tone,
- children,
-}: {
- tone: "amber" | "sky" | "violet" | "emerald" | "rose";
- children: React.ReactNode;
-}) {
- const tones = {
- amber: "border-amber-500/30 bg-amber-500/10 text-amber-300",
- sky: "border-sky-500/30 bg-sky-500/10 text-sky-300",
- violet: "border-violet-500/30 bg-violet-500/10 text-violet-300",
- emerald: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
- rose: "border-rose-500/30 bg-rose-500/10 text-rose-300",
- };
- return <p className={`rounded-lg border px-4 py-3 text-sm ${tones[tone]}`}>{children}</p>;
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {

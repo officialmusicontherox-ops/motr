@@ -4,7 +4,7 @@ import type { Config } from "@netlify/functions";
  * Wakes the app every twenty minutes to send share pages to artists who have
  * not had one. A thin caller: the rules live in the app, not here.
  */
-export default async () => {
+const run = async () => {
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   const secret = process.env.CRON_SECRET;
   if (!secret) {
@@ -18,6 +18,8 @@ export default async () => {
   });
   console.log(`artist share pages: ${res.status} ${await res.text()}`);
 };
+
+export default run;
 
 // Hourly, not every twenty minutes.
 //

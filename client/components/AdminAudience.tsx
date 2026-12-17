@@ -65,9 +65,13 @@ export default function AdminAudience() {
     }
   }, []);
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    load(type);
-    page.reset();
+    queueMicrotask(() => {
+      load(type);
+      page.reset();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, load]);
 

@@ -32,7 +32,7 @@ export default async function UnsubscribePage({
   const { fan: fanId, artist: artistId, t, state: done, pulled: pulledParam } = await searchParams;
 
   let state: "listener" | "artist" | "confirm" | "invalid" = "invalid";
-  let pulled = Number(pulledParam ?? 0);
+  const pulled = Number(pulledParam ?? 0);
   let trackCount = 0;
 
   if (done === "artist") {

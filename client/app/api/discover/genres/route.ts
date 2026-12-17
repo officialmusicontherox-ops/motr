@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getFanSession } from "@/lib/fanAuth";
@@ -10,7 +10,7 @@ import { getFanSession } from "@/lib/fanAuth";
  * a dead end, so the picker hides it rather than letting someone tap into an
  * empty feed.
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
   // From the session, so the feed cannot be asked about somebody else.
   const fanId = await getFanSession();
   if (!fanId) {

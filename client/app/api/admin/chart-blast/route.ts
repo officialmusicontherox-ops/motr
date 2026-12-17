@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(await previewChartBlast(APP_URL, variantOf(req)));
 }
 
-export async function POST(_req: NextRequest) {
+export async function POST() {
   if (!(await getAdminSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

@@ -57,8 +57,10 @@ export default function AdminWinnerAnnounce() {
     }
   }, []);
 
+  // Started just after the first paint, not inside it, so the loading
+  // state set at the top of the loader does not force an immediate re-render.
   useEffect(() => {
-    void load();
+    queueMicrotask(() => void load());
   }, [load]);
 
   async function send() {
