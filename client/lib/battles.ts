@@ -582,7 +582,24 @@ export async function revealBattle(battle: BattleRow, pick: "A" | "B" | null): P
  * Otherwise it is the open battle with the fewest votes that they have not
  * answered, so the votes there are get spread evenly instead of piling
  * onto whichever battle was listed first.
+ *
+ * Favourite genres get a gentle head start, never a filter. A listener's
+ * favourites are the genres they have saved most in Discover, up to three,
+ * each with at least FAVOURITE_MIN_SAVES saves. A battle in one of them is
+ * treated as if it had FAVOURITE_HEAD_START fewer votes, so it comes first
+ * only while it is close to the least-voted battle. Once it is that far
+ * ahead, other genres come up again, and no genre can go without voters.
+ * Half of all picks ignore favourites altogether, because early in
+ * the week every battle sits at nought votes and the head start alone would
+ * show nothing but favourites until they ran out.
  */
+/** Saves in a genre before it counts as a favourite. */
+const FAVOURITE_MIN_SAVES = 3;
+/** How many votes' worth of head start a favourite-genre battle gets. */
+const FAVOURITE_HEAD_START = 2;
+/** Share of picks made as if the listener had no favourites. */
+const ANY_GENRE_SHARE = 1 / 2;
+
 export async function nextBattle(
   fanId: string,
   excludeAi: boolean,
@@ -627,7 +644,20 @@ export async function nextBattle(
     }
   }
 
+  const headStart = Math.random() < ANY_GENRE_SHARE ? 0 : FAVOURITE_HEAD_START;
   const rows = await prisma.$queryRaw<Array<BattleRow>>(Prisma.sql`
+    WITH fav AS (
+      SELECT t."genre"
+      FROM "FanSwipe" s
+      JOIN "Track" t ON t."id" = s."trackId"
+      WHERE s."fanId" = ${fanId}
+        AND s."direction" = 'RIGHT'::"SwipeDirection"
+        AND t."genre" IS NOT NULL
+      GROUP BY t."genre"
+      HAVING COUNT(*) >= ${FAVOURITE_MIN_SAVES}
+      ORDER BY COUNT(*) DESC
+      LIMIT 3
+    )
     SELECT b.*
     FROM "Battle" b
     JOIN "Track" ta ON ta."id" = b."trackAId"
@@ -649,7 +679,14 @@ export async function nextBattle(
     -- that closes level gives nobody a win, and last week 11 of 97 did.
     -- That includes one nobody has voted in yet. Then the fewest votes, so
     -- votes still spread across every battle, and chance within that.
-    ORDER BY (b."votesA" = b."votesB") DESC, (b."votesA" + b."votesB") ASC, RANDOM()
+    -- A favourite-genre battle counts as a couple of votes lighter, a nudge
+    -- that runs out as soon as it pulls ahead of the rest.
+    ORDER BY (b."votesA" = b."votesB") DESC,
+      (b."votesA" + b."votesB")
+        - CASE WHEN b."genre" IN (SELECT "genre" FROM fav)
+                 OR b."genreB" IN (SELECT "genre" FROM fav)
+               THEN ${headStart} ELSE 0 END ASC,
+      RANDOM()
     LIMIT 1
   `);
   if (rows.length === 0) return { battle: null, reveal: null, viaShare: false };
