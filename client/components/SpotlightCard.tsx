@@ -5,7 +5,9 @@ import {
   BUNDLES,
   SPOTLIGHT_SPAN,
   centsNow,
+  creditsNow,
   price,
+  spotlightsLabel,
 } from "@/lib/spotlightBundles";
 import { safeSession } from "@/lib/storage";
 import { Cross, Note } from "./icons";
@@ -196,11 +198,13 @@ export default function SpotlightCard({
                           {busy === b.id ? "..." : price(centsNow(b.id))}
                         </span>
                         <span className="text-ink mt-1.5 text-[0.7rem] font-semibold leading-tight">
-                          {b.credits === 1
-                            ? "1 Spotlight"
-                            : `${b.credits} Spotlights`}
+                          {spotlightsLabel(creditsNow(b.id))}
                         </span>
-                        {"note" in b && b.note && (
+                        {creditsNow(b.id) > b.credits ? (
+                          <span className="text-gold mt-1 text-[0.55rem] font-bold uppercase tracking-widest">
+                            Double
+                          </span>
+                        ) : "note" in b && b.note && (
                           <span className="text-gold mt-1 text-[0.55rem] font-bold uppercase tracking-widest">
                             {b.note}
                           </span>

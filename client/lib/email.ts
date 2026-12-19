@@ -1802,6 +1802,81 @@ export function blackFridaySaleEmail(params: { listener: boolean; unsubscribeUrl
   };
 }
 
+/**
+ * Christmas Week Sale 2026: double Spotlights on every bundle, and Battle
+ * Boost, which most artists have not been told about yet. One template, two
+ * versions. The artist version explains both in full, so the short Boost and
+ * Spotlight footer that sendEmail adds to artist mail is left off here.
+ */
+export function christmasSaleEmail(params: { listener: boolean; unsubscribeUrl: string }) {
+  const L = params.listener;
+  const h = (t: string) =>
+    `<p style="margin:22px 0 8px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">${t}</p>`;
+  const w = (t: string) => `<strong style="color:#fff">${t}</strong>`;
+  const row = (was: string, now: string, cost: string) =>
+    `<tr><td style="padding:6px 0;color:#fff;font-weight:700">${now} <span style="color:#6b6b6b;text-decoration:line-through;font-size:13px;font-weight:400">${was}</span></td><td style="padding:6px 0;text-align:right"><strong style="color:#dcb55f">${cost}</strong></td></tr>`;
+  const n = (c: number) => `${c} Spotlight${c === 1 ? "" : "s"}`;
+  const body = `
+      <p style="margin:0 0 14px">${L ? "Hey," : "Hi,"}</p>
+
+      <p style="margin:0 0 14px">Merry Christmas from all of us at MOTR. Our ${w("Christmas Week Sale")} starts now: through ${w("Saturday, December 26")}, every Spotlight bundle comes with double the Spotlights, for the same price.</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-top:1px solid #262625;border-bottom:1px solid #262625">
+        ${BUNDLES.map((b) => row(n(b.credits), n(b.credits * 2), price(b.cents))).join("")}
+      </table>
+
+      <p style="margin:0 0 14px">A Spotlight puts an artist on the Spotlight tab for ${SPOTLIGHT_SPAN}, named, with their photo and links to their music, in front of everyone who opens it. ${
+        L
+          ? "When you find an artist you love, it's the best way to help them get heard."
+          : "You can Spotlight yourself or any artist you want listeners to find."
+      } Spotlights keep until you use them, so the extras are yours long after the sale ends.</p>
+
+      <p style="margin:0 0 8px">${w("How to get them")}</p>
+      <p style="margin:0 0 6px">${w("The banner:")} tap the sale banner at the top of the app.</p>
+      <p style="margin:0 0 6px">${w("The Spotlight tab:")} tap ${w("Get Spotlights")} at the top.</p>
+      <p style="margin:0 0 14px">${w("While you swipe:")} swipe up on a song you love${
+        L ? "" : ", including your own"
+      }. If you're out of Spotlights, the offer opens right there.</p>
+
+      ${
+        L
+          ? `${h("NEW: BATTLE BOOST")}
+      <p style="margin:0 0 14px">Artists can now give one of their songs an extra battle for $5. It's the same blind vote as every other battle: you still won't know whose song is whose until you've picked, so every battle you vote in stays fair. More battles means more new music for you to judge.</p>`
+          : `${h("NEW: BATTLE BOOST")}
+      <p style="margin:0 0 14px">Every week you get one free battle. A ${w("Battle Boost")} gives one of your songs another one, for $5.</p>
+      <p style="margin:0 0 8px">${w("How to get one")}</p>
+      <ol style="margin:0 0 14px;padding-left:20px">
+        <li style="margin:0 0 8px">Open your artist page: tap Menu, then Your artist page. If it asks for your email, enter the one you submitted your music with and we'll send you a sign-in link.</li>
+        <li style="margin:0 0 8px">Find ${w("Battle Boost")} under Battles.</li>
+        <li style="margin:0 0 8px">Pick the song you want to boost, tap ${w("Boost for $5")}, and check out.</li>
+      </ol>
+      <p style="margin:0 0 8px">${w("How it works")}</p>
+      <ul style="margin:0 0 14px;padding-left:20px">
+        <li style="margin:0 0 8px">Your song is matched with an artist still waiting for a battle that week, in any genre. Songs with AI vocals are only matched with other AI songs.</li>
+        <li style="margin:0 0 8px">Boosts are matched Sunday to Wednesday, Central time. Buy one Thursday to Saturday and it's matched the next week, so your battle always gets several days of voting. If nobody is waiting by Wednesday, it rolls over to the next week.</li>
+        <li style="margin:0 0 8px">It's a normal blind battle, so a win isn't guaranteed. If you win, it's a real Battle Win on your record.</li>
+        <li style="margin:0 0 8px">Battle Boosts are non-refundable. If a boosted song is taken off MOTR, or its AI label turns out to be wrong, the battle is forfeited.</li>
+      </ul>
+      <p style="margin:0 0 14px">Submitting your music and your weekly battle are still completely free, and always will be.</p>`
+      }
+
+      <p style="margin:18px 0 0">Merry Christmas, and thank you for being part of MOTR.</p>
+  `;
+  return {
+    subject: "Christmas Week Sale: Double Spotlights, plus Battle Boost",
+    html:
+      shell(
+        "Christmas Week Sale",
+        body,
+        L
+          ? { label: "Get Spotlights", url: "https://app.musicontherox.com/spotlight" }
+          : { label: "Open your artist page", url: "https://app.musicontherox.com/artist" },
+        { logo: true }
+      ).replace("<!--artist-extras:dark-->", "") +
+      `<p style="max-width:520px;margin:10px auto 0;color:#6b6b6b;font-size:12px;text-align:center"><a href="${params.unsubscribeUrl}" style="color:#6b6b6b">Unsubscribe</a></p>`,
+  };
+}
+
 /** A reminder to a listener holding Spotlights they have not spent yet. */
 export function spotlightReminderEmail(params: { credits: number; unsubscribeUrl: string }) {
   const n = params.credits;

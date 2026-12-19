@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BUNDLES, CAP_PLACES, SALE, SPOTLIGHT_SPAN, centsNow, percentOffFor, price, saleOn } from "@/lib/spotlightBundles";
+import { BUNDLES, CAP_PLACES, SALE, SPOTLIGHT_SPAN, centsNow, creditsNow, percentOffFor, price, saleOn, spotlightsLabel } from "@/lib/spotlightBundles";
 import { Cross } from "./icons";
 
 /**
@@ -83,7 +83,7 @@ export default function SpotlightOffer({
           <div className="mt-5 space-y-2">
             {saleOn() && (
               <p className="border-gold/40 bg-gold/10 text-gold rounded-xl border px-3 py-2 text-xs font-semibold">
-                {SALE.name}: 50% off Spotlight bundles through {SALE.endsLabel}.
+                {SALE.name}: {SALE.offer} through {SALE.endsLabel}.
               </p>
             )}
             {BUNDLES.map((b) => (
@@ -94,13 +94,23 @@ export default function SpotlightOffer({
                 className="border-edge hover:border-gold flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition disabled:opacity-40"
               >
                 <span>
-                  <span className="font-semibold">{b.label}</span>
+                  {creditsNow(b.id) > b.credits ? (
+                    <>
+                      <span className="text-muted mr-1.5 text-xs line-through">{b.label}</span>
+                      <span className="font-semibold">{spotlightsLabel(creditsNow(b.id))}</span>
+                      <span className="bg-gold text-bg ml-2 rounded-full px-2 py-px text-[0.65rem] font-bold">
+                        Double
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-semibold">{b.label}</span>
+                  )}
                   {percentOffFor(b.id) > 0 && (
                     <span className="bg-gold text-bg ml-2 rounded-full px-2 py-px text-[0.65rem] font-bold">
                       {percentOffFor(b.id)}% off
                     </span>
                   )}
-                  {percentOffFor(b.id) === 0 && "note" in b && b.note && (
+                  {percentOffFor(b.id) === 0 && creditsNow(b.id) === b.credits && "note" in b && b.note && (
                     <span className="text-gold ml-2 text-[0.65rem] font-bold uppercase tracking-widest">
                       {b.note}
                     </span>

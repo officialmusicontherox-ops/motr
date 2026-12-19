@@ -5,8 +5,6 @@ import SpotlightOffer from "./SpotlightOffer";
 import { ANNOUNCEMENT, SALE, priceLine, saleOn } from "@/lib/spotlightBundles";
 import { safeLocal } from "@/lib/storage";
 
-const SALE_KEY = "motr_sale_dismissed_blackfriday2026";
-
 function subscribe(cb: () => void) {
   window.addEventListener("storage", cb);
   return () => window.removeEventListener("storage", cb);
@@ -24,7 +22,7 @@ function subscribe(cb: () => void) {
 export default function SaleBanner() {
   // A sale when one is on, otherwise the standing announcement, if any.
   const sale = saleOn();
-  const KEY = sale ? SALE_KEY : (ANNOUNCEMENT?.key ?? "");
+  const KEY = sale ? SALE.key : (ANNOUNCEMENT?.key ?? "");
   const dismissed = useSyncExternalStore(
     subscribe,
     () => safeLocal.getItem(KEY) === "1",
@@ -44,7 +42,9 @@ export default function SaleBanner() {
             className="text-gold min-w-0 flex-1 text-center text-[0.72rem] font-semibold leading-snug"
           >
             {sale ? (
-              <>Black Friday: 50% off Spotlight bundles through {SALE.endsLabel}.</>
+              <>
+                {SALE.name}: {SALE.offer} through {SALE.endsLabel}.
+              </>
             ) : (
               <>
                 {ANNOUNCEMENT?.lead}: {priceLine()}.

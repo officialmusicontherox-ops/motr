@@ -82,7 +82,7 @@ export default function SpotlightView() {
               onClick={() => setOffer(true)}
               className="text-gold text-[0.7rem] font-semibold"
             >
-              {SALE.name}: 50% off bundles through {SALE.endsLabel}
+              {SALE.name}: {SALE.offer} through {SALE.endsLabel}
             </button>
           )}
         </div>

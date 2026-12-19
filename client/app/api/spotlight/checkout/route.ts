@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getFanSession } from "@/lib/fanAuth";
 import { stripe } from "@/lib/stripe";
-import { SPOTLIGHT_SPAN, bundle, centsNow, percentOffFor } from "@/lib/spotlightBundles";
+import { SALE, SPOTLIGHT_SPAN, bundle, centsNow, creditsNow, percentOffFor, spotlightsLabel } from "@/lib/spotlightBundles";
 
 /**
  * Start a purchase.
@@ -31,7 +31,8 @@ export async function POST(req: NextRequest) {
   // what the offer showed and nobody can name their own price.
   const off = percentOffFor(b.id);
   const cents = centsNow(b.id);
-  const credits = b.credits;
+  const credits = creditsNow(b.id);
+  const bonus = credits - b.credits;
 
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   // Only a path from our own app, never whatever the body says. An absolute
@@ -50,7 +51,11 @@ export async function POST(req: NextRequest) {
           currency: "usd",
           unit_amount: cents,
           product_data: {
-            name: off ? `${b.label}, ${off}% off for Black Friday` : b.label,
+            name: off
+              ? `${b.label}, ${off}% off, ${SALE.name}`
+              : bonus > 0
+                ? `${spotlightsLabel(credits)}, ${SALE.name}`
+                : b.label,
             description:
               credits === 1
                 ? `One Spotlight on MOTR. ${SPOTLIGHT_SPAN} on the Spotlight tab. Non-refundable.`
@@ -62,7 +67,7 @@ export async function POST(req: NextRequest) {
     // Both are read back in the webhook. client_reference_id is the one
     // Stripe shows in the dashboard, so a refund can be traced to a listener.
     client_reference_id: fanId,
-    metadata: { fanId, bundle: b.id, credits: String(credits), bonus: "0", percentOff: String(off) },
+    metadata: { fanId, bundle: b.id, credits: String(credits), bonus: String(bonus), percentOff: String(off) },
     // Stripe collects an email for the receipt either way. Saying what it
     // is for turns a required field into the thing that makes a purchase
     // recoverable, which matters most for the listeners who buy without an

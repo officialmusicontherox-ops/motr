@@ -52,21 +52,28 @@ export function price(cents: number) {
 }
 
 /**
- * Black Friday weekend: half price on the bundles, from Thursday 26
- * November to the end of Sunday 29 November 2026, midnight Central. The
- * single stays at full price.
+ * The current Spotlight sale. Starts and ends by itself at the times below;
+ * nothing needs switching on or off.
  *
- * It replaced the Thanksgiving bonus Spotlights (an extra 1 or 3 free),
- * which were not moving bundles. A lower price is the simpler offer.
- *
- * Ends by itself at that moment; nothing needs switching off.
+ * Christmas Week 2026: double Spotlights on every bundle, the single too,
+ * from midnight Central on Sunday 20 December to the end of Saturday 26
+ * December. Prices stay the same; the buyer gets twice the credits. Earlier
+ * sales used percentOff instead (Black Friday 2026: half price on the
+ * bundles), which still works if a later sale wants it.
  */
 export const SALE = {
-  name: "Black Friday weekend",
-  ends: new Date("2026-11-30T06:00:00Z"),
-  endsLabel: "Sunday, November 29",
+  name: "Christmas Week Sale",
+  /** Banner dismissal key. A new sale needs a new key so everyone sees it. */
+  key: "motr_sale_dismissed_christmas2026",
+  starts: new Date("2026-12-20T06:00:00Z"),
+  ends: new Date("2026-12-27T06:00:00Z"),
+  endsLabel: "Saturday, December 26",
+  /** What the sale gives, in a few words, for the banner and offer sheet. */
+  offer: "double Spotlights on every bundle",
   /** Percent off, by bundle. Anything not listed is full price. */
-  percentOff: { three: 50, ten: 50 } as Record<string, number>,
+  percentOff: {} as Record<string, number>,
+  /** Credits are multiplied by this while the sale is on. */
+  creditMultiplier: 2,
 };
 
 /**
@@ -85,7 +92,22 @@ export function priceLine(): string {
 }
 
 export function saleOn(at: Date = new Date()): boolean {
-  return at.getTime() < SALE.ends.getTime();
+  return at.getTime() >= SALE.starts.getTime() && at.getTime() < SALE.ends.getTime();
+}
+
+/**
+ * How many Spotlights a bundle gives right now. The checkout records exactly
+ * this and the webhook credits it, so the sale is decided on the server.
+ */
+export function creditsNow(id: string, at: Date = new Date()): number {
+  const b = BUNDLES.find((x) => x.id === id);
+  if (!b) return 0;
+  return b.credits * (saleOn(at) ? SALE.creditMultiplier : 1);
+}
+
+/** "2 Spotlights" / "1 Spotlight". */
+export function spotlightsLabel(n: number): string {
+  return `${n} Spotlight${n === 1 ? "" : "s"}`;
 }
 
 /** Percent off a bundle right now, or 0. */
