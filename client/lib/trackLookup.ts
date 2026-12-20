@@ -476,6 +476,118 @@ async function findInArtistCatalogue(
 }
 
 /**
+ * The recording found through its album, when the artist has too much music
+ * for the catalogue read to reach it. Apple's artist lookup stops at 200
+ * songs, so for anyone with a long discography (DVBBS, Bowling For Soup,
+ * Conor Maynard) a release past the first 200 was invisible, and a search
+ * ranks their hits above it. Spotify names the album the link sits on, and an
+ * album's tracklist is short enough to read whole.
+ */
+async function findInAlbum(
+  spotifyArtist: string,
+  title: string,
+  release: { album: string | null; year: string | null }
+): Promise<{ hit: ItunesResult | null; throttled: boolean }> {
+  if (!release.album) return { hit: null, throttled: false };
+  const lead = spotifyArtist.split(/[,&]/)[0].trim();
+  const bare = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s*-\s*(single|ep)\s*$/i, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const want = bare(release.album);
+
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(`${lead} ${release.album}`)}&media=music&entity=album&limit=25`
+    );
+  } catch {
+    return { hit: null, throttled: false };
+  }
+  if (res.status === 403 || res.status === 429) return { hit: null, throttled: true };
+  if (!res.ok) return { hit: null, throttled: false };
+  const data = (await res.json().catch(() => ({}))) as {
+    results?: { collectionId?: number; collectionName?: string; artistName?: string }[];
+  };
+  const albums = (data.results ?? [])
+    .filter((a) => a.collectionId && bare(a.collectionName ?? "") === want && artistMatches(spotifyArtist, a.artistName ?? ""))
+    .slice(0, 3);
+
+  let throttled = false;
+  for (const a of albums) {
+    let look: Response;
+    try {
+      look = await fetch(`https://itunes.apple.com/lookup?id=${a.collectionId}&entity=song`);
+    } catch {
+      continue;
+    }
+    if (look.status === 403 || look.status === 429) {
+      throttled = true;
+      continue;
+    }
+    if (!look.ok) continue;
+    const body = (await look.json().catch(() => ({}))) as { results?: (ItunesResult & { wrapperType?: string })[] };
+    const songs = (body.results ?? []).filter((x) => x.wrapperType === "track" && x.previewUrl);
+    const hit = pickRecording(
+      songs.filter((c) => titleMatches(title, c.trackName) && artistMatches(spotifyArtist, c.artistName)),
+      release
+    );
+    if (hit) return { hit, throttled };
+  }
+  return { hit: null, throttled };
+}
+
+/**
+ * The last resort: the search on music.apple.com itself. The public search
+ * API above is far weaker than the website's: for "Conor Maynard P.G.N.L." it
+ * returned "Dancing Queen", while the website, logged out, puts the song
+ * first. Its results page carries each song's id, and the public lookup
+ * then supplies the clip, so nothing is taken on trust: title and artist are
+ * still checked exactly as for any other match. If Apple changes the page,
+ * this finds nothing and the song is refused as before.
+ */
+async function findViaAppleWebsite(
+  spotifyArtist: string,
+  title: string,
+  release: { album: string | null; year: string | null }
+): Promise<ItunesResult | null> {
+  const lead = spotifyArtist.split(/[,&]/)[0].trim();
+  let html: string;
+  try {
+    const res = await fetch(
+      `https://music.apple.com/us/search?term=${encodeURIComponent(`${lead} ${searchableTitle(title)}`)}`,
+      { headers: { "user-agent": "Mozilla/5.0 (compatible; MOTR/1.0; +https://app.musicontherox.com)" } }
+    );
+    if (!res.ok) return null;
+    html = await res.text();
+  } catch {
+    return null;
+  }
+  const ids = [
+    ...new Set(
+      [...html.matchAll(/music\.apple\.com\/[a-z]{2}\/(?:album\/[^"?]*\?i=|song\/[^"/]*\/)(\d+)/g)].map((m) => m[1])
+    ),
+  ].slice(0, 10);
+  if (!ids.length) return null;
+  try {
+    const look = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(",")}&country=us`);
+    if (!look.ok) return null;
+    const body = (await look.json().catch(() => ({}))) as { results?: (ItunesResult & { wrapperType?: string })[] };
+    const songs = (body.results ?? []).filter((x) => x.wrapperType === "track" && x.previewUrl);
+    return pickRecording(
+      songs.filter((c) => titleMatches(title, c.trackName) && artistMatches(spotifyArtist, c.artistName)),
+      release
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Which of several same-titled recordings the link actually points at.
  *
  * An artist who re-records a song has two recordings with one title, and
@@ -594,6 +706,14 @@ export async function resolveSpotifyTrack(trackId: string): Promise<ResolvedTrac
   const catalogue = await findInArtistCatalogue(spotifyArtist, title, release);
   if (catalogue.throttled) throttled = true;
   if (catalogue.hit?.previewUrl) return accept(catalogue.hit);
+
+  // Past the catalogue's 200-song reach: the album Spotify names, read whole.
+  const viaAlbum = await findInAlbum(spotifyArtist, title, release);
+  if (viaAlbum.throttled) throttled = true;
+  if (viaAlbum.hit?.previewUrl) return accept(viaAlbum.hit);
+
+  const viaSite = await findViaAppleWebsite(spotifyArtist, title, release);
+  if (viaSite?.previewUrl) return accept(viaSite);
 
   // Apple declined to answer rather than answering nothing. Saying the release
   // isn't on Apple Music here would be a guess, and the wrong one: it sends an
