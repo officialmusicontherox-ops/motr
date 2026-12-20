@@ -20,6 +20,7 @@ import AdminShareBlast from "./AdminShareBlast";
 import AdminScouts from "./AdminScouts";
 import AdminPromotion from "./AdminPromotion";
 import AdminSpotlights from "./AdminSpotlights";
+import AdminEarnings from "./AdminEarnings";
 import AdminSpotlightReminder from "./AdminSpotlightReminder";
 import AdminSpotlightCredits from "./AdminSpotlightCredits";
 import AdminArtistEmail from "./AdminArtistEmail";
@@ -70,7 +71,7 @@ const VIEWS = [
   { key: "music", label: "Music", icon: "♪" },
   { key: "people", label: "People", icon: "☺" },
   { key: "battles", label: "Battles", icon: "⚔" },
-  { key: "money", label: "Money & Email", icon: "✉" },
+  { key: "money", label: "Money & Email", short: "Money", icon: "$" },
   { key: "system", label: "System", icon: "⚙" },
 ] as const;
 const BOTTOM = VIEWS.filter((v) => v.key !== "system");
@@ -172,7 +173,11 @@ export default function AdminDashboard({
 
  return (
  <PullToRefresh onRefresh={refreshAll}>
- <header className="border-edge bg-bg/95 sticky top-0 z-20 border-b backdrop-blur">
+ {/* Clear of the phone's clock and battery when installed to the home screen. */}
+ <header
+ className="border-edge bg-bg/95 sticky top-0 z-20 border-b backdrop-blur"
+ style={{ paddingTop: "env(safe-area-inset-top)" }}
+ >
  <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
  <h1 className="flex-1 truncate text-lg font-semibold">
  <span className="text-muted">Admin · </span>
@@ -280,6 +285,7 @@ export default function AdminDashboard({
 
  {view === "money" && (
  <>
+ <AdminEarnings />
  <Group>Spotlights</Group>
  <AdminSpotlights />
  <AdminSpotlightCredits />
@@ -397,7 +403,7 @@ export default function AdminDashboard({
  }`}
  >
  <span className="text-lg leading-none">{v.icon}</span>
- <span className="truncate">{v.key === "money" ? "Money & Email" : v.label}</span>
+ <span className="max-w-full truncate">{"short" in v ? v.short : v.label}</span>
  </button>
  ))}
  </div>

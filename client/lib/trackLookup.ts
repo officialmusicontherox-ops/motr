@@ -383,7 +383,11 @@ function upscaleArtwork(url: string | undefined): string | null {
  * this app can do, so a lookup that can't be verified is refused outright.
  */
 /** Past three same-named artists we are no longer looking at the submitter. */
-const MAX_ARTIST_IDS = 3;
+// A common name is shared by many artists: Apple has nineteen called ARIA, and
+// the one who sent us "Theme Song for a Villain" is the tenth. Up to twenty
+// are read, ten to a request, which is fewer requests than three one by one.
+const MAX_ARTIST_IDS = 20;
+const IDS_PER_LOOKUP = 10;
 
 /**
  * Every playable song Apple files under this artist.
@@ -433,11 +437,12 @@ export async function appleArtistCatalogue(
   const songs: ItunesResult[] = [];
   let throttled = false;
 
-  for (const artistId of ids) {
+  for (let i = 0; i < ids.length; i += IDS_PER_LOOKUP) {
+    const batch = ids.slice(i, i + IDS_PER_LOOKUP);
     let look: Response;
     try {
       look = await fetch(
-        `https://itunes.apple.com/lookup?id=${artistId}&entity=song&limit=200`
+        `https://itunes.apple.com/lookup?id=${batch.join(",")}&entity=song&limit=200`
       );
     } catch {
       continue;
@@ -451,7 +456,6 @@ export async function appleArtistCatalogue(
     const body = (await look.json().catch(() => ({}))) as {
       results?: (ItunesResult & { wrapperType?: string })[];
     };
-    // The first entry of an artist lookup is the artist themselves, not a song.
     for (const x of body.results ?? []) {
       if (x.wrapperType === "track" && x.previewUrl) songs.push(x);
     }
@@ -473,6 +477,18 @@ async function findInArtistCatalogue(
     (c) => titleMatches(title, c.trackName) && artistMatches(spotifyArtist, c.artistName)
   );
   return { hit: pickRecording(matches, release), throttled };
+}
+
+/**
+ * A request to Apple that tries once more after a pause when Apple says
+ * "too many requests" (403 or 429). Asked in quick succession, Apple refuses
+ * for a moment, and a refusal read as "nothing found" turned real songs away.
+ */
+async function appleFetch(url: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status !== 403 && res.status !== 429) return res;
+  await new Promise((r) => setTimeout(r, 2000));
+  return fetch(url, init);
 }
 
 /**
@@ -502,7 +518,7 @@ async function findInAlbum(
 
   let res: Response;
   try {
-    res = await fetch(
+    res = await appleFetch(
       `https://itunes.apple.com/search?term=${encodeURIComponent(`${lead} ${release.album}`)}&media=music&entity=album&limit=25`
     );
   } catch {
@@ -521,7 +537,7 @@ async function findInAlbum(
   for (const a of albums) {
     let look: Response;
     try {
-      look = await fetch(`https://itunes.apple.com/lookup?id=${a.collectionId}&entity=song`);
+      look = await appleFetch(`https://itunes.apple.com/lookup?id=${a.collectionId}&entity=song`);
     } catch {
       continue;
     }
@@ -556,12 +572,27 @@ async function findViaAppleWebsite(
   release: { album: string | null; year: string | null }
 ): Promise<ItunesResult | null> {
   const lead = spotifyArtist.split(/[,&]/)[0].trim();
+  // The full artist and full title together, exactly as a person would type
+  // them; then the main artist with the bare title if that finds nothing.
+  const terms = [...new Set([`${spotifyArtist} ${title}`, `${lead} ${searchableTitle(title)}`])];
+  for (const term of terms) {
+    const hit = await searchAppleWebsite(term, spotifyArtist, title, release);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+async function searchAppleWebsite(
+  term: string,
+  spotifyArtist: string,
+  title: string,
+  release: { album: string | null; year: string | null }
+): Promise<ItunesResult | null> {
   let html: string;
   try {
-    const res = await fetch(
-      `https://music.apple.com/us/search?term=${encodeURIComponent(`${lead} ${searchableTitle(title)}`)}`,
-      { headers: { "user-agent": "Mozilla/5.0 (compatible; MOTR/1.0; +https://app.musicontherox.com)" } }
-    );
+    const res = await appleFetch(`https://music.apple.com/us/search?term=${encodeURIComponent(term)}`, {
+      headers: { "user-agent": "Mozilla/5.0 (compatible; MOTR/1.0; +https://app.musicontherox.com)" },
+    });
     if (!res.ok) return null;
     html = await res.text();
   } catch {
@@ -571,10 +602,10 @@ async function findViaAppleWebsite(
     ...new Set(
       [...html.matchAll(/music\.apple\.com\/[a-z]{2}\/(?:album\/[^"?]*\?i=|song\/[^"/]*\/)(\d+)/g)].map((m) => m[1])
     ),
-  ].slice(0, 10);
+  ].slice(0, 20);
   if (!ids.length) return null;
   try {
-    const look = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(",")}&country=us`);
+    const look = await appleFetch(`https://itunes.apple.com/lookup?id=${ids.join(",")}&country=us`);
     if (!look.ok) return null;
     const body = (await look.json().catch(() => ({}))) as { results?: (ItunesResult & { wrapperType?: string })[] };
     const songs = (body.results ?? []).filter((x) => x.wrapperType === "track" && x.previewUrl);
@@ -684,6 +715,10 @@ export async function resolveSpotifyTrack(trackId: string): Promise<ResolvedTrac
   // as Apple having nothing.
   let throttled = false;
 
+  // First, the same search a person would run on music.apple.com.
+  const viaSite = await findViaAppleWebsite(spotifyArtist, title, release);
+  if (viaSite?.previewUrl) return accept(viaSite);
+
   for (const term of terms) {
     // Every playable result, not just the first: the first is regularly a
     // cover, an interlude or a same-titled song by someone far more famous,
@@ -712,8 +747,6 @@ export async function resolveSpotifyTrack(trackId: string): Promise<ResolvedTrac
   if (viaAlbum.throttled) throttled = true;
   if (viaAlbum.hit?.previewUrl) return accept(viaAlbum.hit);
 
-  const viaSite = await findViaAppleWebsite(spotifyArtist, title, release);
-  if (viaSite?.previewUrl) return accept(viaSite);
 
   // Apple declined to answer rather than answering nothing. Saying the release
   // isn't on Apple Music here would be a guess, and the wrong one: it sends an

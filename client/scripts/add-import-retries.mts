@@ -43,7 +43,7 @@ for (const [spotify, link, email, tag] of lines) {
     await prisma.refusedSubmission.updateMany({ where: { spotifyUrl: spotify, artistEmail: { equals: email, mode: "insensitive" } }, data: { status: "ADDED" } });
   } else if (d.alreadyExisted) tally.existed++, console.log("already on MOTR:", link);
   else tally.failed++, console.log("failed:", link, String(d.error).slice(0, 90));
-  await new Promise((r) => setTimeout(r, 1500));
+  await new Promise((r) => setTimeout(r, Number(process.env.GAP_MS ?? 1500)));
 }
 let confirmed = 0;
 for (const [email, added] of byEmail) if ((await sendSubmissionConfirmation(email, added).catch(() => ({ ok: false }))).ok) confirmed++;

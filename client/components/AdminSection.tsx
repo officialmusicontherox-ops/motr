@@ -59,9 +59,9 @@ export default function AdminSection({
   const hasMore = Boolean(description && short !== description.trim());
 
   return (
-    <section ref={box} className="border-edge bg-surface/40 mt-4 scroll-mt-16 rounded-2xl border">
+    <section ref={box} className="border-edge bg-surface/40 mt-4 scroll-mt-[calc(4rem+env(safe-area-inset-top))] rounded-2xl border">
       <div
-        className={`bg-bg/95 sticky top-14 z-10 flex items-start gap-2 rounded-t-2xl px-4 py-3.5 backdrop-blur ${
+        className={`bg-bg/95 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 flex items-start gap-2 rounded-t-2xl px-4 py-3.5 backdrop-blur ${
           open ? "border-edge border-b" : "rounded-b-2xl"
         }`}
       >
