@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adoptAppleArtist, knownAppleArtist } from "@/lib/appleArtist";
 import { isEmailAddress } from "@/lib/emailAddress";
+import { isBlockedEmail } from "@/lib/blockedEmails";
 import { resetArtistNudges } from "@/lib/artistNudges";
 import { sendSubmissionConfirmation } from "@/lib/submissionConfirm";
 import { prisma } from "@/lib/prisma";
@@ -84,6 +85,9 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 }
       );
+    }
+    if (isBlockedEmail(String(artistEmail))) {
+      return NextResponse.json({ error: "Submissions from this address aren't accepted." }, { status: 403 });
     }
   }
 

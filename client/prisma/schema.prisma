@@ -454,6 +454,14 @@ model Artist {
   lastNudgeAt DateTime?
   nudgeCount  Int       @default(0)
 
+  // A PR company, label or manager is any account whose address is in
+  // CompanyEmail. It gets no per-event email at all: one welcome once its
+  // artists are in and one roundup each Sunday covering all of them.
+  /// When the company welcome went out.
+  companyWelcomeAt DateTime?
+  /// The Sunday of the last week a company roundup was sent for.
+  companyDigestWeek DateTime?
+
   /// Public profile, cached for the Spotlight tab. Two page reads per artist
   /// is far too slow to do while rendering, and Spotify rate-limits it.
   spotifyArtistId  String?
@@ -1215,4 +1223,19 @@ model ListenerReport {
   @@unique([fanId, trackId])
   @@unique([fanId, battleId])
   @@index([source, resolvedAt])
+}
+
+/// Addresses that belong to a PR company, label or manager rather than an
+/// artist. Kept by address, not on the account, so an address can be marked
+/// before its artists are imported and the first email is already the right
+/// one.
+///
+/// Marked by hand rather than guessed from the catalogue: on 20 Dec 2026
+/// every live account with songs under two artist names was a solo artist
+/// with a collab, an alias or a side project, and guessing would have cut
+/// them off from their battle and chart emails.
+model CompanyEmail {
+  /// Lowercased.
+  email     String   @id
+  createdAt DateTime @default(now())
 }

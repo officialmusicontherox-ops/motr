@@ -4,6 +4,8 @@ import { APP_URL as CANONICAL_APP_URL } from "./appUrl";
 import { isSuppressed } from "./suppression";
 import { isUndeliverable, recordEmailProblem } from "./emailProblems";
 import { BUNDLES, SPOTLIGHT_SPAN, price } from "./spotlightBundles";
+import { isCompanyEmail } from "./companyAccounts";
+import { isBlockedEmail } from "./blockedEmails";
 
 /**
  * Transactional email. Two moments in the product depend on it: telling an
@@ -2084,6 +2086,86 @@ export function battleBoostLaunchEmail(params: { unsubscribeUrl: string }) {
  * anyone remembering to. Each layout leaves a marker where it goes; see
  * sendEmail for how an email is known to be going to an artist.
  */
+const escHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * To a PR company, label or manager, once every artist they sent is in.
+ *
+ * The first of only two kinds of email a company gets. It names every artist
+ * and song so they can check nothing is missing, and says plainly that from
+ * here on there is one email a week, not one per artist.
+ */
+export function companyWelcomeEmail(params: {
+  roster: { name: string; songs: string[] }[];
+  pageUrl: string | null;
+  unsubscribeUrl: string;
+  appUrl?: string;
+}) {
+  const app = params.appUrl ?? APP_URL;
+  const artists = params.roster
+    .map(
+      (a) =>
+        `<li style="margin:0 0 8px"><strong>${escHtml(a.name)}</strong>: ${a.songs.map((t) => escHtml(t)).join(", ")}</li>`
+    )
+    .join("");
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+      <p style="margin:0 0 14px">Every artist you sent us is now on MOTR, the app where listeners swipe through 30-second clips without seeing who made them. Here is who is on, with their songs:</p>
+      <ul style="margin:0 0 20px;padding-left:20px">${artists}</ul>
+      ${point(1, "Blind battles", "Each week, songs are paired head to head in their genre and listeners vote without knowing who either artist is.")}
+      ${point(2, "Weekly charts", "Top Artists and AI Artists are ranked every week on what listeners save. Each week's winner on both charts gets a full write-up on Music On The Rox.")}
+      ${point(3, "One email a week", "Because you look after several artists, we will not email you about each one. Every Sunday you will get one roundup covering all of them: chart places, battle results and new songs. The only other email you will get from us is if a link you send fails to go in.")}
+      <p style="margin:0">All of your artists' songs are on your artist page${params.pageUrl ? ". The link below signs you straight in and works for 24 hours" : ""}.</p>
+  `;
+  return {
+    subject: "Your artists are on MOTR",
+    html:
+      branded("Your artists are on MOTR", body, {
+        label: "Open your artist page",
+        url: params.pageUrl ?? `${app}/artist`,
+      }) +
+      `<p style="max-width:560px;margin:10px auto 0;color:#67655f;font-size:12px;text-align:center;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"><a href="${params.unsubscribeUrl}" style="color:#67655f">Unsubscribe</a></p>`,
+  };
+}
+
+/**
+ * To a PR company, label or manager every Sunday: what happened to each of
+ * their artists that week, in one email.
+ *
+ * Places and results only, never counts. Only artists something happened to
+ * are listed, and a week where nothing happened to any of them sends nothing.
+ */
+export function companyRoundupEmail(params: {
+  week: string;
+  artists: { name: string; lines: string[] }[];
+  unsubscribeUrl: string;
+  appUrl?: string;
+}) {
+  const app = params.appUrl ?? APP_URL;
+  const sections = params.artists
+    .map(
+      (a) => `
+      <p style="margin:0 0 6px"><strong>${escHtml(a.name)}</strong></p>
+      <ul style="margin:0 0 18px;padding-left:20px">${a.lines.map((l) => `<li style="margin:0 0 6px">${l}</li>`).join("")}</ul>`
+    )
+    .join("");
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+      <p style="margin:0 0 18px">Here is what happened for your artists on MOTR in the week of ${escHtml(params.week)}.</p>
+      ${sections}
+      <p style="margin:0">A new week of battles started this morning. Everything about each song is on your artist page.</p>
+  `;
+  return {
+    subject: `Your artists on MOTR, week of ${params.week}`,
+    html:
+      branded("Your artists this week", body, { label: "Open your artist page", url: `${app}/artist` }) +
+      `<p style="max-width:560px;margin:10px auto 0;color:#67655f;font-size:12px;text-align:center;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"><a href="${params.unsubscribeUrl}" style="color:#67655f">Unsubscribe</a></p>`,
+  };
+}
+
+/** Escaped for use inside a roundup line. */
+export const roundupText = escHtml;
+
 function artistExtras(style: "dark" | "light" | "letter") {
   const c =
     style === "dark"
@@ -2115,8 +2197,19 @@ export async function sendEmail(
      * false to leave it off, as for sign-in links.
      */
     artist?: boolean;
+    /**
+     * One of the two emails a PR company, label or manager gets: the welcome
+     * and the Sunday roundup. Every other artist email to a company address
+     * is held, because the roundup already covers it.
+     */
+    company?: boolean;
   } = {}
 ) {
+  // Before everything, transactional included: a blocked address gets nothing.
+  if (isBlockedEmail(to)) {
+    console.log(`[email blocked] ${to} is blocked from MOTR. subject="${template.subject}"`);
+    return { ok: false as const, error: "blocked", suppressed: true as const };
+  }
   if (!opts.transactional && (await isSuppressed(to))) {
     console.log(`[email suppressed] ${to} has opted out. subject="${template.subject}"`);
     return { ok: false as const, error: "suppressed", suppressed: true as const };
@@ -2128,6 +2221,12 @@ export async function sendEmail(
     return { ok: false as const, error: "undeliverable", suppressed: true as const };
   }
   const toArtist = opts.artist ?? template.html.includes("/unsubscribe?artist=");
+  // Reported as done, not failed: the event is in the company's roundup, and
+  // a caller that saw a failure would try again every hour.
+  if (toArtist && !opts.company && (await isCompanyEmail(to))) {
+    console.log(`[email held] ${to} is a company; it is in their Sunday roundup. subject="${template.subject}"`);
+    return { ok: true as const, held: true as const };
+  }
   const html = template.html.replace(/<!--artist-extras:(dark|light|letter)-->/g, (_, style) =>
     toArtist ? artistExtras(style) : ""
   );

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
+import { isCompanyEmail, setCompanyEmail } from "@/lib/companyAccounts";
 
 /**
  * Everything about one artist, in one place.
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
       lastNudgeAt: true,
       nudgeCount: true,
       sharePageEmailAt: true,
+      companyWelcomeAt: true,
       createdAt: true,
       tracks: {
         orderBy: { createdAt: "desc" },
@@ -53,7 +55,7 @@ export async function GET(req: NextRequest) {
   });
   if (!artist) return NextResponse.json({ error: "No such artist" }, { status: 404 });
 
-  const [refusals, notifications] = await Promise.all([
+  const [refusals, notifications, company] = await Promise.all([
     prisma.refusedSubmission.findMany({
       where: { artistEmail: { equals: artist.email, mode: "insensitive" } },
       orderBy: { createdAt: "desc" },
@@ -65,6 +67,7 @@ export async function GET(req: NextRequest) {
       take: 20,
       select: { id: true, type: true, sentAt: true, track: { select: { title: true } } },
     }),
+    isCompanyEmail(artist.email),
   ]);
 
   return NextResponse.json({
@@ -77,6 +80,8 @@ export async function GET(req: NextRequest) {
       lastNudgeAt: artist.lastNudgeAt?.toISOString() ?? null,
       toldAboutPage: artist.sharePageEmailAt?.toISOString() ?? null,
       since: artist.createdAt.toISOString(),
+      company,
+      companyWelcomeAt: artist.companyWelcomeAt?.toISOString() ?? null,
     },
     tracks: artist.tracks.map((t) => ({
       id: t.id,
@@ -105,4 +110,22 @@ export async function GET(req: NextRequest) {
       at: n.sentAt.toISOString(),
     })),
   });
+}
+
+/**
+ * Marks this account's address as a PR company, label or manager, or back
+ * to an artist. A company gets only the welcome and the Sunday roundup.
+ */
+export async function POST(req: NextRequest) {
+  if (!(await getAdminSession())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const body = (await req.json().catch(() => null)) as { artistId?: string; company?: boolean } | null;
+  if (!body?.artistId || typeof body.company !== "boolean") {
+    return NextResponse.json({ error: "artistId and company are required" }, { status: 400 });
+  }
+  const artist = await prisma.artist.findUnique({ where: { id: body.artistId }, select: { email: true } });
+  if (!artist) return NextResponse.json({ error: "No such artist" }, { status: 404 });
+  await setCompanyEmail(artist.email, body.company);
+  return NextResponse.json({ ok: true, company: body.company });
 }

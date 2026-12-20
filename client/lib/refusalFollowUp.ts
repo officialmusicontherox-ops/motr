@@ -76,7 +76,9 @@ export async function sendRefusalFollowUps(appUrl: string) {
         albums: group.albums,
         appUrl,
       }),
-      { artist: true }
+      // Goes to companies too: it answers something they just did, and a
+      // link that never got in cannot be in their Sunday roundup.
+      { artist: true, company: true }
     );
 
     if (!result.ok) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cronSecretOk } from "@/lib/cronAuth";
 import { sendWeeklyRecaps } from "@/lib/weeklyRecap";
+import { sendCompanyRoundups } from "@/lib/companyEmails";
 
 /**
  * The Sunday recap.
@@ -20,5 +21,12 @@ export async function POST(req: NextRequest) {
   const appUrl = process.env.APP_URL ?? `${req.nextUrl.protocol}//${req.nextUrl.host}`;
   const force = req.nextUrl.searchParams.get("force") === "1";
   const result = await sendWeeklyRecaps(appUrl, { force });
-  return NextResponse.json({ ok: true, ...result });
+  // The company roundups go out in the same Sunday window, after the artist
+  // recaps. A run that used its time on recaps leaves them to the next hour,
+  // since the two together would not fit inside one request.
+  const recapsLeft = result.eligible > result.sent + result.failed;
+  const companies = recapsLeft
+    ? { skipped: "artist recaps still going out" }
+    : await sendCompanyRoundups({ force, appUrl }).catch((e) => ({ error: String(e) }));
+  return NextResponse.json({ ok: true, ...result, companies });
 }

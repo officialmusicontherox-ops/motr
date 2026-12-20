@@ -204,6 +204,8 @@ type Detail = {
     lastNudgeAt: string | null;
     toldAboutPage: string | null;
     since: string;
+    company: boolean;
+    companyWelcomeAt: string | null;
   };
   tracks: {
     id: string;
@@ -247,6 +249,27 @@ function ArtistDetail({ artistId }: { artistId: string }) {
     };
   }, [artistId]);
 
+  const [saving, setSaving] = useState(false);
+
+  async function setCompany(company: boolean) {
+    if (!d) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/artist-detail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ artistId, company }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "Couldn't save it");
+      setD({ ...d, artist: { ...d.artist, company } });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't save it");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (err) return <p className="text-nope mt-3 text-sm">{err}</p>;
   if (!d) return <p className="text-muted mt-3 text-sm">Loading...</p>;
 
@@ -258,6 +281,26 @@ function ArtistDetail({ artistId }: { artistId: string }) {
         {d.artist.nudgeCount > 0 ? ` · ${d.artist.nudgeCount} come-back email${d.artist.nudgeCount === 1 ? "" : "s"}` : ""}
         {d.artist.optedOut ? " · opted out of email" : ""}
       </p>
+
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="min-w-0">
+          <span className="block">{d.artist.company ? "PR company or manager" : "Artist"}</span>
+          <span className="text-muted text-xs">
+            {d.artist.company
+              ? d.artist.companyWelcomeAt
+                ? `Welcomed ${day(d.artist.companyWelcomeAt)} · gets the Sunday roundup only`
+                : "Welcome goes out an hour after their last song arrives · then the Sunday roundup only"
+              : "Gets every artist email"}
+          </span>
+        </span>
+        <button
+          onClick={() => setCompany(!d.artist.company)}
+          disabled={saving}
+          className="border-edge text-gold shrink-0 rounded-full border px-3 py-1 text-xs disabled:opacity-50"
+        >
+          {saving ? "Saving..." : d.artist.company ? "Mark as artist" : "Mark as company"}
+        </button>
+      </div>
 
       <div>
         <div className="motr-label text-muted mb-1.5">In the feed</div>
