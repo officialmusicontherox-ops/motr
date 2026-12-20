@@ -17,7 +17,7 @@ share.
 The premise, in the owner's words: *"it is crowdsourcing A&R information for
 artists, for free, at no cost to us or the listeners. It's free data."* The one
 thing money cannot buy is the fan vote — that's the whole differentiator from
-SubmitHub and Groover.
+paid curator-submission platforms.
 
 ## Stack
 

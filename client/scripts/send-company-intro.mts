@@ -1,6 +1,6 @@
 /**
  * One-off, 20 Dec 2026: the reintroduction email to every address on the
- * company list (CompanyEmail), before the SubmitHub import.
+ * company list (CompanyEmail), before the curator-list import.
  *
  *   npx tsx scripts/send-company-intro.mts --preview <file.html>       writes the email, sends nothing
  *   DATABASE_URL="$NEON" npx tsx scripts/send-company-intro.mts --test <address>

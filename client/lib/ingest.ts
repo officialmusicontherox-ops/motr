@@ -33,7 +33,7 @@ import { optInArtist } from "./optOut";
 //    JS on the client, which we don't have server credentials for yet).
 /**
  * Everything the submit route does once it knows who is asking. Lives here so
- * a script with database access (the SubmitHub import, 20 Dec 2026) runs the
+ * a script with database access (the curator-list import, 20 Dec 2026) runs the
  * exact steps the public form and the admin bulk tool do.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,7 +44,7 @@ export async function ingestSubmission(body: any, isAdmin: boolean): Promise<Nex
   const adminBulk = isAdmin && body.adminBulk === true;
   // A song an admin added on someone's behalf failing is the admin's to sort
   // out, not news for the artist: marked as already handled, the "your
-  // submission failed" email skips it. The SubmitHub import of 20 Dec 2026
+  // submission failed" email skips it. The curator-list import of 20 Dec 2026
   // sent that email to 96 artists about songs they never sent themselves.
   const quiet = adminBulk ? { helpedAt: new Date() } : {};
   // deferEmail: the caller is submitting a batch and will ask for one

@@ -1,5 +1,5 @@
 /**
- * After the SubmitHub import (20 Dec 2026): any artist whose confirmation hard
+ * After the curator-list import (20 Dec 2026): any artist whose confirmation hard
  * bounced has their songs pulled (hidden, reversible with optInArtist) and the
  * list is written for Jerrett to find new addresses.
  *

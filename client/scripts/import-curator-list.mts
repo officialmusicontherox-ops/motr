@@ -1,11 +1,11 @@
 /**
- * The SubmitHub import, 20 Dec 2026. Every song goes through ingestSubmission,
+ * The curator-list import, 20 Dec 2026. Every song goes through ingestSubmission,
  * the same steps as the submit form and the admin bulk tool (admin rights:
  * no hourly limit, nobody who unsubscribed is signed back up, songs already on
  * MOTR are skipped). One confirmation per address once its songs are in; a
  * company's is held and it gets the company welcome instead.
  *
- *   DATABASE_URL="$NEON" npx tsx --env-file=.env scripts/import-submithub.mts <csv> --log <file> [--limit N]
+ *   DATABASE_URL="$NEON" npx tsx --env-file=.env scripts/import-curator-list.mts <csv> --log <file> [--limit N]
  *
  * Skipped: rows with no Spotify link, no email (Private / Not shown), blocked
  * addresses, and addresses known to bounce. The log records each address once
@@ -29,7 +29,7 @@ if (!csvPath || !log) {
   process.exit(1);
 }
 
-/** SubmitHub's tags onto MOTR's genres. Nothing new is created. */
+/** The list's genre tags onto MOTR's genres. Nothing new is created. */
 const GENRE: Record<string, string> = {};
 const put = (genre: string, tags: string[]) => tags.forEach((t) => (GENRE[t] = genre));
 put("Pop", ["Commercial", "Electro Pop", "Adult Contemporary", "Singer Songwriter", "Dance Pop", "Bedroom / Lo-fi Pop", "Alt Pop", "Synthpop", "Hyperpop", "Not tagged", "World Music (Other)"]);

@@ -22,7 +22,7 @@ export const WELCOME_QUIET_MINUTES = 60;
 
 /**
  * The first week a company roundup covers: Sunday 27 December 2026, midnight
- * Central, so the first one goes out Sunday 3 January. The SubmitHub import
+ * Central, so the first one goes out Sunday 3 January. The curator-list import
  * lands the week before, and a roundup straight after the welcome would only
  * repeat it (Jerrett, 20 Dec 2026).
  */

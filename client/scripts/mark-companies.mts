@@ -1,9 +1,9 @@
 /**
- * Marks PR companies, labels and managers from the SubmitHub list, before
+ * Marks PR companies, labels and managers from the curator list, before
  * their artists are imported, so the first email they get is the company
  * welcome and not thirty separate ones.
  *
- *   npx tsx scripts/mark-companies.mts "<path to SubmitHub artists with emails.csv>"          (lists only)
+ *   npx tsx scripts/mark-companies.mts "<path to the curator list CSV>"          (lists only)
  *   DATABASE_URL="$NEON" npx tsx scripts/mark-companies.mts "<csv>" --apply                     (writes)
  *
  * An address is a company when it sent for two or more different artists.

@@ -2191,6 +2191,24 @@ export function companyIntroEmail() {
   };
 }
 
+/**
+ * To the companies sent a "submission failed" email in error on 20 Dec 2026.
+ * Counts as their welcome: it carries the link to their artist page.
+ */
+export function companyCorrectionEmail(pageUrl: string) {
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+      <p style="margin:0 0 14px">Earlier today you may have received an email from MOTR saying one of your artists' songs couldn't be added. That email was sent to you in error, and there's nothing you need to do.</p>
+      <p style="margin:0 0 14px">Your artists are live on MOTR. Your artist page lists all of them: tap a name to see that artist's songs and this week's battles.</p>
+      <p style="margin:0 0 14px">Sorry for the confusion, and happy holidays.</p>
+      <p style="margin:0">Jerrett<br />Music On The Rox</p>
+  `;
+  return {
+    subject: "Please ignore our earlier email about a song that couldn't be added",
+    html: branded("Your artists are on MOTR", body, { label: "See your artists", url: pageUrl }),
+  };
+}
+
 /** Escaped for use inside a roundup line. */
 export const roundupText = escHtml;
 

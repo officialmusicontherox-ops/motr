@@ -39,7 +39,7 @@ export const MIN_WITHDRAWAL_CENTS = 5000; // $50.00
 
 /**
  * Flat fee deducted from each cashout to cover the transfer cost, matching
- * how Groover handles it. Disclosed on the earnings screen before a curator
+ * how other curator platforms handle it. Disclosed on the earnings screen before a curator
  * requests anything.
  */
 export const WITHDRAWAL_FEE_CENTS = 200; // $2.00

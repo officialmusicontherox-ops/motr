@@ -1,11 +1,11 @@
 /**
- * Second pass on the SubmitHub songs Apple had no preview for (20 Dec 2026):
+ * Second pass on the curator-list songs Apple had no preview for (20 Dec 2026):
  * the ones the apostrophe fix or another Apple storefront now finds. Each
  * artist was emailed overnight that their song failed, so each gets the
  * "is live" confirmation for what goes in now.
  *
  *   DATABASE_URL="$NEON" npx tsx --env-file=.env scripts/add-import-retries.mts <list.tsv> [--dismiss-rest]
- * list.tsv: spotifyUrl \t link to add (Spotify or Apple) \t email \t SubmitHub genre
+ * list.tsv: spotifyUrl \t link to add (Spotify or Apple) \t email \t list genre
  */
 import { readFileSync } from "node:fs";
 import { ingestSubmission } from "../lib/ingest";
