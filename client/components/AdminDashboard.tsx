@@ -60,30 +60,20 @@ type Stats = {
 const TABS = ["tracks", "artists"] as const;
 
 /**
- * The dashboard in five groups rather than fourteen stacked panels.
- *
- * Everything is still here; the difference is that finding one thing means
- * choosing between five labels instead of scrolling past fourteen headers,
- * and only the group you are looking at loads its data.
+ * Five groups in a bar along the bottom, where a thumb already is on a phone,
+ * with Today first: only what needs you, and a way straight to it. Ten tabs in
+ * a sideways strip meant half of them were off screen and it was hard to tell
+ * which one you were on. System lives behind the menu.
  */
 const VIEWS = [
-  { key: "music", label: "Music" },
-  { key: "artists", label: "Artists" },
-  { key: "listeners", label: "Listeners" },
-  { key: "charts", label: "Charts" },
-  // Their own tabs. Spotlights is money and Battles is a second verdict on
-  // the music, and neither belongs under a heading about listeners.
-  { key: "spotlights", label: "Spotlights" },
-  { key: "battles", label: "Battles" },
-  { key: "ai", label: "AI Vocals" },
- // The week at a glance: what goes out which day, and who sends it.
- { key: "calendar", label: "Calendar" },
- // Everything that sends mail, in one place. These were spread across the
- // Artists and Listeners tabs, so pressing a button meant first remembering
- // which screen it lived on.
- { key: "email", label: "Email" },
-  { key: "system", label: "System" },
+  { key: "today", label: "Today", icon: "◉" },
+  { key: "music", label: "Music", icon: "♪" },
+  { key: "people", label: "People", icon: "☺" },
+  { key: "battles", label: "Battles", icon: "⚔" },
+  { key: "money", label: "Money & Email", icon: "✉" },
+  { key: "system", label: "System", icon: "⚙" },
 ] as const;
+const BOTTOM = VIEWS.filter((v) => v.key !== "system");
 type View = (typeof VIEWS)[number]["key"];
 type Tab = (typeof TABS)[number];
 
@@ -113,7 +103,24 @@ export default function AdminDashboard({
    window.setTimeout(() => setRefreshing(false), 600);
  }, []);
  const [tab, setTab] = useState<Tab>("tracks");
- const [view, setView] = useState<View>("music");
+ const [view, setViewState] = useState<View>(() => {
+   if (typeof window === "undefined") return "today";
+   const saved = window.localStorage.getItem("admin-view");
+   return VIEWS.some((v) => v.key === saved) ? (saved as View) : "today";
+ });
+ const [menu, setMenu] = useState(false);
+ const setView = useCallback((v: string) => {
+   // Older links from panels still name the groups that came before.
+   const map: Record<string, View> = { artists: "people", listeners: "people", charts: "battles", spotlights: "money", email: "money", calendar: "money", ai: "music" };
+   const next = (map[v] ?? v) as View;
+   if (!VIEWS.some((x) => x.key === next)) return;
+   setViewState(next);
+   setMenu(false);
+   try {
+     window.localStorage.setItem("admin-view", next);
+   } catch {}
+   window.scrollTo({ top: 0 });
+ }, []);
  const [records, setRecords] = useState<Record<string, unknown>[] | null>(null);
  const [recordsError, setRecordsError] = useState<string | null>(null);
  const recordsPage = useVisibleCount(10);
@@ -161,129 +168,124 @@ export default function AdminDashboard({
  onLogout();
  }
 
+ const current = VIEWS.find((v) => v.key === view)!;
+
  return (
  <PullToRefresh onRefresh={refreshAll}>
- <main className="mx-auto min-h-screen max-w-6xl p-8">
- <header className="flex flex-wrap items-center justify-between gap-4 border-b border-edge pb-6 ">
- <div>
- <h1 className="text-2xl font-semibold">Admin</h1>
- <p className="text-sm text-muted">{admin.email}</p>
- </div>
- <div className="flex flex-wrap items-center gap-2">
+ <header className="border-edge bg-bg/95 sticky top-0 z-20 border-b backdrop-blur">
+ <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
+ <h1 className="flex-1 truncate text-lg font-semibold">
+ <span className="text-muted">Admin · </span>
+ {current.label}
+ </h1>
  <button
  onClick={refreshAll}
  disabled={refreshing}
- className="rounded-full border border-edge px-4 py-2 text-sm transition hover:border-gold hover:text-gold disabled:opacity-40"
+ aria-label="Refresh"
+ className="border-edge hover:border-gold hover:text-gold h-9 w-9 rounded-full border text-base transition disabled:opacity-40"
  >
- {refreshing ? "Refreshing..." : "↻ Refresh"}
+ <span className={`inline-block ${refreshing ? "animate-spin" : ""}`}>↻</span>
  </button>
- {/* Getting back to the app required editing the URL by hand.
-     A full page load rather than an in-app move, so any zoom or scroll
-     left over from admin is reset on the way out. */}
+ <div className="relative">
  <button
- type="button"
- onClick={() => window.location.assign("/")}
- className="rounded-full border border-edge px-4 py-2 text-sm transition hover:border-gold hover:text-gold"
+ onClick={() => setMenu((m) => !m)}
+ aria-label="Menu"
+ aria-expanded={menu}
+ className="border-edge hover:border-gold hover:text-gold h-9 w-9 rounded-full border text-base transition"
  >
+ ⋯
+ </button>
+ {menu && (
+ <div className="border-edge bg-surface absolute right-0 top-11 w-60 overflow-hidden rounded-2xl border shadow-xl">
+ <p className="text-muted border-edge truncate border-b px-4 py-3 text-xs">{admin.email}</p>
+ <button onClick={() => setView("system")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
+ ⚙ System and errors
+ </button>
+ {/* A full page load, so any zoom or scroll left over from admin is reset on the way out. */}
+ <button onClick={() => window.location.assign("/")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
  ← Back to MOTR
  </button>
- <button
- onClick={logout}
- className="rounded-full border border-edge px-4 py-2 text-sm transition hover:border-gold hover:text-gold"
- >
+ <button onClick={logout} className="hover:bg-surface-2 text-nope block w-full px-4 py-3 text-left text-sm">
  Sign out
  </button>
  </div>
+ )}
+ </div>
+ </div>
  </header>
 
- {!stats ? (
- <p className="mt-8 text-muted">Loading stats...</p>
- ) : (
- <>
- <section className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
- <Stat label="Artists" value={String(stats.counts.artists)} />
- <Stat
- label="Listeners"
- value={String(stats.counts.fans)}
- sub={`${stats.counts.fanSwipes} swipes`}
- />
- <Stat label="In the feed" value={String(stats.tracksByStatus.DISCOVERY ?? 0)} />
- <Stat label="Pulled" value={String(stats.tracksByStatus.REJECTED ?? 0)} />
- </section>
-
- {/* What needs you, before anything is opened. Tapping one goes to the
- group that deals with it. */}
- <AdminAttention view={view} onGo={(t) => setView(t as View)} />
-
- <nav className="border-edge mt-6 flex gap-1 overflow-x-auto border-b pb-px">
- {VIEWS.map((v) => (
- <button
- key={v.key}
- onClick={() => setView(v.key)}
- className={`shrink-0 rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
- view === v.key
- ? "border-gold text-gold"
- : "text-muted hover:text-ink border-transparent"
- }`}
- >
- {v.label}
- </button>
- ))}
- </nav>
-
+ <main className="mx-auto min-h-screen max-w-3xl px-4 pb-28 pt-4">
  <div key={`${view}-${refreshKey}`}>
+ {view === "today" && (
+ <>
+ {stats ? (
+ <section className="grid grid-cols-4 gap-2">
+ <Stat label="Artists" value={stats.counts.artists} />
+ <Stat label="Listeners" value={stats.counts.fans} />
+ <Stat label="In feed" value={stats.tracksByStatus.DISCOVERY ?? 0} />
+ <Stat label="Pulled" value={stats.tracksByStatus.REJECTED ?? 0} />
+ </section>
+ ) : (
+ <p className="text-muted text-sm">Loading...</p>
+ )}
+ <h2 className="mt-6 text-sm font-semibold uppercase tracking-widest text-muted">Needs you</h2>
+ <AdminAttention view={view} onGo={setView} />
+ </>
+ )}
+
  {view === "music" && (
  <>
+ <Group>Needs a look</Group>
  <AdminListenerReports />
- <AdminBulkSubmit />
- <AdminTracks onChanged={loadStats} />
  <AdminRefused onChanged={loadStats} />
+ <Group>The catalogue</Group>
+ <AdminTracks onChanged={loadStats} />
+ <AdminBulkSubmit />
+ <AdminAiTracks />
  <AdminFeedHealth />
  </>
  )}
 
- {view === "artists" && (
+ {view === "people" && (
  <>
+ <Group>Artists</Group>
  <AdminTrackChanges />
+ <AdminEmailProblems />
  <AdminArtistEmail />
  <AdminArtistShare />
  <AdminPromotion />
+ <AdminUnsubscribes />
+ <Group>Listeners and traffic</Group>
+ <AdminReferrals />
+ <AdminTraffic />
+ <AdminAudience />
+ <Group>Labels and scouts</Group>
+ <AdminScouts />
  </>
  )}
-
- {view === "spotlights" && (
- <>
- <AdminSpotlights />
- <AdminSpotlightCredits />
- <AdminSpotlightReminder />
- </>
- )}
-
- {view === "ai" && <AdminAiTracks />}
 
  {view === "battles" && (
  <>
+ <Group>Battles</Group>
  <AdminBattleSearch />
  <AdminBattleBoosts />
  <AdminBattleNotice />
  <AdminBattleReports />
  <AdminBattles />
+ <Group>Charts</Group>
+ <AdminChartWinners />
+ <AdminReports />
  </>
  )}
 
- {view === "listeners" && (
+ {view === "money" && (
  <>
- <AdminReferrals />
- <AdminTraffic />
- <AdminAudience />
- </>
- )}
-
- {view === "calendar" && <AdminCalendar onGo={(t) => setView(t as View)} />}
-
- {view === "email" && (
- <>
- <AdminEmailProblems />
+ <Group>Spotlights</Group>
+ <AdminSpotlights />
+ <AdminSpotlightCredits />
+ <AdminSpotlightReminder />
+ <Group>Email</Group>
+ <AdminCalendar onGo={setView} />
  <AdminWinnerAnnounce />
  <AdminChartBlast variant="midweek" />
  <AdminShareBlast />
@@ -294,18 +296,9 @@ export default function AdminDashboard({
  </>
  )}
 
- {view === "charts" && (
- <>
- <AdminChartWinners />
- <AdminReports />
- <AdminScouts />
- </>
- )}
-
  {view === "system" && (
  <>
  <AdminErrors />
- <AdminUnsubscribes />
  <AdminSecurity />
  </>
  )}
@@ -387,19 +380,42 @@ export default function AdminDashboard({
  </AdminSection>
  )}
  </div>
- </>
- )}
  </main>
+
+ <nav
+ className="border-edge bg-bg/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur"
+ style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+ >
+ <div className="mx-auto grid max-w-3xl grid-cols-5">
+ {BOTTOM.map((v) => (
+ <button
+ key={v.key}
+ onClick={() => setView(v.key)}
+ aria-current={view === v.key ? "page" : undefined}
+ className={`flex flex-col items-center gap-0.5 px-1 py-2.5 text-[11px] font-semibold transition ${
+ view === v.key ? "text-gold" : "text-muted hover:text-ink"
+ }`}
+ >
+ <span className="text-lg leading-none">{v.icon}</span>
+ <span className="truncate">{v.key === "money" ? "Money & Email" : v.label}</span>
+ </button>
+ ))}
+ </div>
+ </nav>
  </PullToRefresh>
  );
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Stat({ label, value }: { label: string; value: number }) {
  return (
- <div className="rounded-xl border border-edge bg-surface p-4">
- <p className="text-sm text-muted">{label}</p>
- <p className="mt-1 text-2xl font-semibold">{value}</p>
- {sub && <p className="text-xs text-muted">{sub}</p>}
+ <div className="border-edge bg-surface rounded-xl border px-2 py-2.5 text-center">
+ <p className="text-lg font-semibold leading-tight">{value.toLocaleString()}</p>
+ <p className="text-muted text-[11px]">{label}</p>
  </div>
  );
+}
+
+/** A quiet label between the panels of a group. */
+function Group({ children }: { children: React.ReactNode }) {
+ return <h2 className="text-muted mt-7 text-xs font-semibold uppercase tracking-widest first:mt-2">{children}</h2>;
 }

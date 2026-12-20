@@ -1,5 +1,7 @@
 "use client";
 
+import AdminSection from "./AdminSection";
+
 /**
  * The week at a glance: every email and write-up, on the day it goes out,
  * and whether it needs a button pressed. The headings match the section
@@ -57,13 +59,6 @@ const EVERY_DAY: Item[] = [
   { title: "Share card for each new song", who: "auto", to: "The artist", note: "Within the hour." },
 ];
 
-const AS_NEEDED: Item[] = [
-  { title: "As needed: save milestone email", who: "you", to: "Artists whose song passed a milestone", tab: "email", note: "The badge on the Email tab shows who is due." },
-  { title: "As needed: come-back email", who: "you", to: "Listeners who stopped swiping", tab: "email" },
-  { title: "As needed: send more music email", who: "you", to: "Artists who have not submitted in a while", tab: "email" },
-  { title: "As needed: Spotlights left email", who: "you", to: "Listeners holding Spotlights", tab: "spotlights" },
-  { title: "Automatic: battle open email", who: "auto", to: "Artists in a battle", tab: "battles", note: "Sends itself. The button only hurries it." },
-];
 
 const WHO: Record<Who, { label: string; cls: string }> = {
   you: { label: "You press send", cls: "bg-gold/15 text-gold border-gold/40" },
@@ -71,11 +66,11 @@ const WHO: Record<Who, { label: string; cls: string }> = {
   claude: { label: "Claude", cls: "bg-surface-2 text-ink border-edge" },
 };
 
+// Only links that leave this page: the calendar sits on Money & Email, beside
+// the email and Spotlight panels it would otherwise point at.
 const TAB_LABEL: Record<string, string> = {
-  email: "Email",
-  charts: "Charts",
-  battles: "Battles",
-  spotlights: "Spotlights",
+  charts: "Battles & Charts",
+  battles: "Battles & Charts",
 };
 
 function Row({ item, onGo }: { item: Item; onGo: (tab: string) => void }) {
@@ -90,7 +85,7 @@ function Row({ item, onGo }: { item: Item; onGo: (tab: string) => void }) {
         <p className="text-muted mt-0.5 text-sm">To: {item.to}</p>
         {item.note && <p className="text-muted mt-0.5 text-sm">{item.note}</p>}
       </div>
-      {item.tab && (
+      {item.tab && TAB_LABEL[item.tab] && (
         <button
           onClick={() => onGo(item.tab!)}
           className="border-edge hover:border-gold hover:text-gold shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold transition"
@@ -106,10 +101,11 @@ export default function AdminCalendar({ onGo }: { onGo: (tab: string) => void })
   const today = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "long" }).format(new Date());
 
   return (
-    <div className="mt-6 space-y-4">
-      <p className="text-muted text-sm">
-        Every email and write-up by the day it goes out, Central time. Gold means you press send; the rest happens on its own.
-      </p>
+    <AdminSection
+      title="Email calendar"
+      description="Every email and write-up by the day it goes out, Central time. Gold means you press send; the rest happens on its own."
+    >
+    <div className="space-y-4">
 
       {DAYS.map(({ day, items }) => {
         const isToday = day === today;
@@ -144,14 +140,7 @@ export default function AdminCalendar({ onGo }: { onGo: (tab: string) => void })
         </ul>
       </section>
 
-      <section className="border-edge bg-surface/40 rounded-2xl border px-5 py-4">
-        <h3 className="text-lg font-semibold">Whenever you want</h3>
-        <ul className="mt-3 space-y-2">
-          {AS_NEEDED.map((it) => (
-            <Row key={it.title} item={it} onGo={onGo} />
-          ))}
-        </ul>
-      </section>
     </div>
+    </AdminSection>
   );
 }

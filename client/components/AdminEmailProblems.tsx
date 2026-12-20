@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AdminReason from "./AdminReason";
 import AdminSection, { Pager, usePager } from "./AdminSection";
 
 type Problem = {
@@ -158,11 +159,7 @@ export default function AdminEmailProblems() {
                         </span>
                       </p>
                       {(r.reason || r.subject) && (
-                        <p className="text-muted mt-0.5 text-xs">
-                          {r.subject ? `"${r.subject}"` : ""}
-                          {r.subject && r.reason ? ": " : ""}
-                          {r.reason ?? ""}
-                        </p>
+                        <AdminReason text={[r.subject ? `"${r.subject}"` : "", r.reason ?? ""].filter(Boolean).join(": ")} />
                       )}
                     </div>
                     <button

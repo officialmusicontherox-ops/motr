@@ -22,7 +22,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [refusals, errors, untold, writeUps, unverified, reports] = await Promise.all([
+  const [refusals, errors, untold, writeUps, unverified, reports, bounced, changes] = await Promise.all([
     prisma.refusedSubmission.count({ where: { status: "PENDING" } }),
     prisma.errorLog.count({ where: { resolved: false } }),
     prisma.artist.count({
@@ -41,16 +41,21 @@ export async function GET() {
     }),
     // Songs and battles listeners have flagged, counted once each.
     openReportCount(),
+    // The bounced report lists one row per address; clearing empties it.
+    prisma.$queryRaw<{ n: bigint }[]>`SELECT COUNT(DISTINCT "email") n FROM "EmailProblem"`.then((r) => Number(r[0]?.n ?? 0)),
+    prisma.trackChangeRequest.count({ where: { status: "PENDING" } }),
   ]);
 
   return NextResponse.json({
     items: [
-      { key: "reports", tab: "music", label: "listener report", count: reports, tone: "warn" },
-      { key: "refusals", tab: "music", label: "failed submission", count: refusals, tone: "warn" },
-      { key: "unverified", tab: "music", label: "wrong audio", count: unverified, tone: "bad" },
-      { key: "untold", tab: "artists", label: "artist not told about their page", count: untold, tone: "info" },
-      { key: "writeUps", tab: "charts", label: "write-up to do", count: writeUps, tone: "info" },
-      { key: "errors", tab: "system", label: "unresolved error", count: errors, tone: "bad" },
+      { key: "unverified", section: "Feed health", tab: "music", label: "Songs playing the wrong audio", count: unverified, tone: "bad" },
+      { key: "errors", section: "Errors", tab: "system", label: "Unresolved errors", count: errors, tone: "bad" },
+      { key: "reports", section: "Listener reports", tab: "music", label: "Listener reports", count: reports, tone: "warn" },
+      { key: "refusals", section: "Failed submissions", tab: "music", label: "Failed submissions", count: refusals, tone: "warn" },
+      { key: "bounced", section: "Bounced emails report", tab: "people", label: "Bounced emails", count: bounced, tone: "warn" },
+      { key: "changes", section: "Song change requests", tab: "people", label: "Song change requests", count: changes, tone: "warn" },
+      { key: "writeUps", section: "Sunday: weekly winners and article links", tab: "battles", label: "Write-ups to do", count: writeUps, tone: "info" },
+      { key: "untold", section: "Artist sharing report", tab: "people", label: "Artists not yet told about their page", count: untold, tone: "info" },
     ].filter((i) => i.count > 0),
   });
 }

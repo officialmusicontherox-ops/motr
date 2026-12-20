@@ -8,6 +8,7 @@ import SubmitSongs from "@/components/SubmitSongs";
 type Track = {
   id: string;
   title: string;
+  artist: string;
   status: string;
   counting: boolean;
   ai: boolean;
@@ -20,6 +21,7 @@ type Track = {
 type Battle = {
   url: string;
   title: string;
+  artist: string;
   closes: string;
   result: "won" | "lost" | "tie" | null;
   votesMine: number;
@@ -30,6 +32,7 @@ type Battle = {
 
 type Me = {
   name: string;
+  company: boolean;
   email: string;
   week: string;
   /** The one chart they are on this week. */
@@ -170,6 +173,7 @@ function SignIn() {
 }
 
 function Dashboard({ me }: { me: Me }) {
+  if (me.company) return <CompanyPage me={me} />;
   return (
     <div className="mx-auto w-full max-w-md py-2 md:max-w-4xl">
       <header className="mb-6">
@@ -215,6 +219,114 @@ function Dashboard({ me }: { me: Me }) {
       </div>
 
       <div className="mt-6 flex justify-center">
+        <button
+          onClick={async () => {
+            await fetch("/api/artist/signout", { method: "POST" });
+            window.location.href = "/artist";
+          }}
+          className="text-muted hover:text-ink text-xs underline underline-offset-4 transition"
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A label or PR company's page: a list of its artists, and each artist's
+ * songs and battles on a screen of its own once the name is tapped.
+ */
+function CompanyPage({ me }: { me: Me }) {
+  const [q, setQ] = useState("");
+  const [artist, setArtist] = useState<string | null>(null);
+
+  const groups = new Map<string, Track[]>();
+  for (const t of me.tracks) groups.set(t.artist, [...(groups.get(t.artist) ?? []), t]);
+
+  if (artist && groups.has(artist)) {
+    const songs = groups.get(artist)!;
+    const battles = me.battles.filter((b) => b.artist === artist);
+    return (
+      <div className="mx-auto w-full max-w-md py-2 md:max-w-2xl">
+        <button
+          onClick={() => {
+            setArtist(null);
+            window.scrollTo({ top: 0 });
+          }}
+          className="text-muted hover:text-gold mb-4 text-sm font-semibold transition"
+        >
+          ← All artists
+        </button>
+        <p className="motr-label text-muted">This week · {me.week}</p>
+        <h1 className="font-display mt-1 text-3xl uppercase tracking-wide">{artist}</h1>
+
+        <div className="mt-6">
+          <BattleSection me={{ ...me, battles, tracks: songs }} roster />
+        </div>
+
+        <h2 className="font-display mb-3 mt-8 text-xl uppercase tracking-wide">
+          {songs.length === 1 ? "Song" : `Songs (${songs.length})`}
+        </h2>
+        <ul className="space-y-3">
+          {songs.map((t, i) => (
+            <TrackCard key={`${i}-${t.id}`} track={t} />
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  const needle = q.trim().toLowerCase();
+  const names = [...groups.keys()]
+    .sort((x, y) => x.localeCompare(y))
+    .filter((n) => !needle || n.toLowerCase().includes(needle));
+
+  return (
+    <div className="mx-auto w-full max-w-md py-2 md:max-w-2xl">
+      <header className="mb-5">
+        <p className="motr-label text-muted">This week · {me.week}</p>
+        <h1 className="font-display mt-1 text-3xl uppercase tracking-wide">Your artists</h1>
+        <p className="text-muted mt-1 text-sm">
+          {groups.size} {groups.size === 1 ? "artist" : "artists"} on MOTR. Tap a name to see their songs and battles.
+        </p>
+      </header>
+
+      {groups.size > 8 && (
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search your artists"
+          className="border-edge bg-surface text-ink placeholder:text-muted mb-3 w-full rounded-full border px-4 py-2.5 text-sm"
+        />
+      )}
+
+      {groups.size === 0 ? (
+        <p className="border-edge bg-surface text-muted rounded-xl border p-4 text-sm">
+          None of your artists are in the feed right now.
+        </p>
+      ) : names.length === 0 ? (
+        <p className="text-muted text-sm">No artist matches that.</p>
+      ) : (
+        <ul className="border-edge bg-surface divide-edge divide-y overflow-hidden rounded-xl border">
+          {names.map((n) => (
+            <li key={n}>
+              <button
+                onClick={() => {
+                  setArtist(n);
+                  window.scrollTo({ top: 0 });
+                }}
+                className="hover:bg-surface-2 flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition"
+              >
+                <span className="truncate font-semibold">{n}</span>
+                <span className="text-muted shrink-0 text-sm">→</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-8 flex justify-center">
         <button
           onClick={async () => {
             await fetch("/api/artist/signout", { method: "POST" });
@@ -485,16 +597,19 @@ function Figure({ value, label, gold }: { value: string; label: string; gold?: b
  * This week's battle, as their share of the vote, and their wins.
  * The opponent's share is shown because a battle means nothing without it.
  */
-function BattleSection({ me }: { me: Me }) {
+function BattleSection({ me, roster = false }: { me: Me; roster?: boolean }) {
+  // A roster can be in dozens of battles at once; the rest are a tap away.
+  const [all, setAll] = useState(false);
+  const shown = all ? me.battles : me.battles.slice(0, 3);
   return (
-    <Panel title="Battles">
+    <Panel title={me.battles.length > 1 ? `Battles (${me.battles.length})` : "Battles"}>
       {me.battles.length === 0 ? (
         <p className="text-muted mt-3 text-sm leading-relaxed">
           Not in a battle this week. You&apos;ll be paired as soon as another artist in your genre
           joins.
         </p>
       ) : (
-        me.battles.map((b, i) => {
+        shown.map((b, i) => {
           const total = b.votesMine + b.votesTheirs;
           const mine = total > 0 ? Math.round((b.votesMine / total) * 100) : null;
           return (
@@ -507,6 +622,7 @@ function BattleSection({ me }: { me: Me }) {
                     </p>
                   )}
                   <p className="truncate font-semibold">{b.title}</p>
+                  {me.company && b.artist && <p className="text-muted truncate text-xs">{b.artist}</p>}
                   <p className="text-muted text-xs">
                     {b.result === "won"
                       ? "You won this one."
@@ -552,10 +668,22 @@ function BattleSection({ me }: { me: Me }) {
         })
       )}
 
-      <div className="border-edge mt-5 flex items-center justify-between border-t pt-4 text-sm">
-        <span className="text-muted">Battle Wins, all time</span>
-        <span className="text-ink font-display text-2xl tabular-nums">{me.battleWins}</span>
-      </div>
+      {me.battles.length > 3 && (
+        <button
+          onClick={() => setAll((a) => !a)}
+          className="border-edge hover:border-gold hover:text-gold mt-4 w-full rounded-full border py-2 text-sm font-semibold transition"
+        >
+          {all ? "Show fewer" : `Show all ${me.battles.length} battles`}
+        </button>
+      )}
+
+      {/* All-time wins are counted for the whole account, so not shown per artist. */}
+      {!roster && (
+        <div className="border-edge mt-5 flex items-center justify-between border-t pt-4 text-sm">
+          <span className="text-muted">Battle Wins, all time</span>
+          <span className="text-ink font-display text-2xl tabular-nums">{me.battleWins}</span>
+        </div>
+      )}
 
       <BoostCard me={me} />
     </Panel>

@@ -2163,6 +2163,34 @@ export function companyRoundupEmail(params: {
   };
 }
 
+/**
+ * One-off, 20 Dec 2026: to the PR companies, labels and managers on the
+ * company list, before their artists are imported. Never names the site
+ * they sent music through (Jerrett). Reintroduces Music On
+ * The Rox, says it is free and needs nothing from them, and promises the
+ * inbox stays quiet. Replyable, because the way out is to tell us: most of
+ * them have no account yet for an unsubscribe link to point at.
+ */
+export function companyIntroEmail() {
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+      <p style="margin:0 0 14px">This is Jerrett from Music On The Rox. You may remember us: you have sent us music before, and we wrote articles on musicontherox.com for artists you work with. Thank you for that. It has been a joy hearing what you bring us.</p>
+      <p style="margin:0 0 20px">We have just expanded the way people discover new music. MOTR is our app, where listeners swipe through 30-second clips of new songs without seeing who made them, so every song is heard on its own merit. It has really taken off, and this week we are bringing the artists you represent onto it, <strong>completely free</strong>.</p>
+      ${point(1, "More exposure for your artists", "Their songs go into the MOTR feed, into weekly head-to-head battles in their genre, and onto our weekly charts. The top artist on each chart every week gets a full write-up on Music On The Rox.")}
+      ${point(2, "Nothing to do on your end", "We add everything ourselves. There is nothing to sign up for and nothing to fill in.")}
+      ${point(3, "Share links, if you want them", "Once your artists are on, you will get a link to your artist page with a share link for every song. Pass them on to your artists if you would like to. It is entirely up to you.")}
+      ${point(4, "We will not fill up your inbox", "You will get one welcome email once your artists are added, and then one recap each Sunday covering every artist you look after, starting Sunday, January 3. That is all.")}
+      <p style="margin:0 0 14px">If you ever decide you would rather not be on MOTR, just reply to this email and let us know. We will take you off our list and remove your artists' music as well, so nothing is left behind.</p>
+      <p style="margin:0 0 14px">We truly appreciate the music you share with us, and we are excited to give your artists a brand new place to be discovered.</p>
+      <p style="margin:0 0 14px">Happy holidays from all of us at Music On The Rox!</p>
+      <p style="margin:0">Jerrett<br />Music On The Rox</p>
+  `;
+  return {
+    subject: "Music On The Rox: your artists are joining the MOTR app, free",
+    html: branded("Your artists are joining MOTR", body, { label: "See the MOTR app", url: APP_URL }),
+  };
+}
+
 /** Escaped for use inside a roundup line. */
 export const roundupText = escHtml;
 

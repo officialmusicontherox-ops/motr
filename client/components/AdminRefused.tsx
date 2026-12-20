@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import AdminReason from "./AdminReason";
 import AdminSection, { Pager, usePager } from "./AdminSection";
 import { GENRES } from "@/lib/genres";
 
@@ -197,7 +198,7 @@ export default function AdminRefused({ onChanged }: { onChanged: () => void }) {
                       {r.genre ? `${r.genre} · ` : ""}
                       {new Date(r.createdAt).toLocaleString()}
                     </p>
-                    <p className="mt-1.5 text-xs italic text-muted">{r.reason}</p>
+                    <AdminReason text={r.reason} />
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">

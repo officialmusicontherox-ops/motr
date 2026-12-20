@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * One panel of the admin dashboard.
@@ -15,44 +15,97 @@ export default function AdminSection({
   title,
   description,
   badge,
-  defaultOpen = true,
+  defaultOpen = false,
   children,
 }: {
   title: string;
   description?: string;
   /** Short status shown next to the title, e.g. a pending count. */
   badge?: React.ReactNode;
+  /** Folded by default, so a group reads as a short list of headings. */
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  // Remembered per section, so a panel you keep open stays open after a
+  // refresh or a trip to another group.
+  const key = `admin-open:${title}`;
+  const [open, setOpenState] = useState(() => {
+    if (typeof window === "undefined") return defaultOpen;
+    const saved = window.localStorage.getItem(key);
+    return saved === null ? defaultOpen : saved === "1";
+  });
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    try {
+      window.localStorage.setItem(key, v ? "1" : "0");
+    } catch {}
+  };
+  const [why, setWhy] = useState(false);
+  const box = useRef<HTMLElement>(null);
+
+  // The Today list opens a section by name and brings it into view.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== title) return;
+      setOpenState(true);
+      window.setTimeout(() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    };
+    window.addEventListener("admin-open-section", onOpen);
+    return () => window.removeEventListener("admin-open-section", onOpen);
+  }, [title]);
+
+  // One line under the title; the full explanation is behind the "?".
+  const short = description ? firstSentence(description) : "";
+  const hasMore = Boolean(description && short !== description.trim());
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-edge bg-surface/40">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-surface-2/40"
+    <section ref={box} className="border-edge bg-surface/40 mt-4 scroll-mt-16 rounded-2xl border">
+      <div
+        className={`bg-bg/95 sticky top-14 z-10 flex items-start gap-2 rounded-t-2xl px-4 py-3.5 backdrop-blur ${
+          open ? "border-edge border-b" : "rounded-b-2xl"
+        }`}
       >
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-semibold">{title}</span>
-            {badge}
-          </span>
-          {description && <span className="mt-0.5 block text-sm text-muted">{description}</span>}
-        </span>
-
-        <span
-          aria-hidden
-          className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+        <button
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-start justify-between gap-3 text-left"
         >
-          ▾
-        </span>
-      </button>
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-base font-semibold">{title}</span>
+              {badge}
+            </span>
+            {short && <span className="text-muted mt-0.5 block truncate text-sm">{short}</span>}
+          </span>
+          <span aria-hidden className={`text-muted mt-1 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}>
+            ▾
+          </span>
+        </button>
+        {hasMore && (
+          <button
+            onClick={() => setWhy((w) => !w)}
+            aria-label={`What is ${title}?`}
+            className={`mt-0.5 h-6 w-6 shrink-0 rounded-full border text-xs font-bold transition ${
+              why ? "border-gold text-gold" : "border-edge text-muted hover:border-gold hover:text-gold"
+            }`}
+          >
+            ?
+          </button>
+        )}
+      </div>
+      {why && description && (
+        <p className="text-muted border-edge border-b px-4 py-3 text-sm leading-relaxed">{description}</p>
+      )}
 
-      {open && <div className="border-t border-edge px-5 py-5">{children}</div>}
+      {open && <div className="px-4 py-4">{children}</div>}
     </section>
   );
+}
+
+function firstSentence(text: string): string {
+  const t = text.trim();
+  const m = t.match(/^(.+?[.!?])(\s|$)/);
+  return m ? m[1] : t;
 }
 
 /**

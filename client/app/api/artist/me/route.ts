@@ -6,6 +6,7 @@ import { weekOf } from "@/lib/weekWindow";
 import { battleWeek } from "@/lib/battles";
 import { boostLandsThisWeek } from "@/lib/battleBoost";
 import { stripe } from "@/lib/stripe";
+import { isCompanyEmail } from "@/lib/companyAccounts";
 
 /**
  * Everything an artist's own page shows.
@@ -36,6 +37,8 @@ export async function GET() {
     select: {
       id: true,
       title: true,
+      artistName: true,
+      appleArtistName: true,
       status: true,
       aiGenerated: true,
       genre: true,
@@ -159,8 +162,13 @@ export async function GET() {
     select: { id: true, trackId: true },
   });
 
+  // A label or PR company: its page is a roster, grouped by artist.
+  const company = await isCompanyEmail(session.email);
+  const artistOf = new Map(tracks.map((t) => [t.id, t.appleArtistName ?? t.artistName]));
+
   return NextResponse.json({
     name: session.name,
+    company,
     email: session.email,
     week: week.label,
     // Their place on each chart this week, or null where they are not in
@@ -180,6 +188,7 @@ export async function GET() {
       return {
         url: `https://app.musicontherox.com/battles?b=${b.id}&s=${mine === b.trackAId ? "A" : "B"}`,
         title: titleOf.get(mine) ?? "",
+        artist: artistOf.get(mine) ?? "",
         closes: bWeek.label.split(" - ")[1],
         // The running score, their song first. Live: each vote adds to it
         // the moment it is cast. Skips count for nobody and are not shown.
@@ -200,6 +209,7 @@ export async function GET() {
     tracks: tracks.map((t) => ({
       id: t.id,
       title: t.title,
+      artist: t.appleArtistName ?? t.artistName,
       status: t.status,
       counting: counting.has(t.id),
       ai: t.aiGenerated === true,

@@ -121,10 +121,13 @@ export async function fetchSpotifyArtist(trackId: string): Promise<string | null
 function decodeEntities(s: string): string {
   return s
     .replace(/&amp;/g, "&")
-    .replace(/&#0?39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+    .replace(/&gt;/g, ">")
+    // Numeric ones in either spelling: Spotify writes an apostrophe as &#x27;,
+    // and left in, "Bear&#x27;s Den" never matches Bear's Den on Apple.
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)));
 }
 
 /**

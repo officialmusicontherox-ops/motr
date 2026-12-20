@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 type Item = {
   key: string;
   tab: string;
+  /** The panel that deals with it, opened by name on arrival. */
+  section?: string;
   label: string;
   count: number;
   tone: "warn" | "bad" | "info";
@@ -75,35 +77,49 @@ export default function AdminAttention({ onGo, view }: { onGo: (tab: string) => 
     };
   }, []);
 
-  if (!items) return null;
+  if (!items) return <p className="text-muted mt-4 text-sm">Checking what needs you...</p>;
 
   if (items.length === 0) {
     return (
-      <div className="border-edge bg-surface mt-6 flex items-center gap-2 rounded-xl border px-4 py-3">
-        <span className="bg-hot h-2 w-2 shrink-0 rounded-full" />
-        <p className="text-muted text-sm">Nothing needs you right now.</p>
+      <div className="border-edge bg-surface/40 mt-4 rounded-2xl border px-5 py-8 text-center">
+        <p className="text-lg font-semibold">Nothing needs you today.</p>
+        <p className="text-muted mt-1 text-sm">Everything else runs on its own.</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-6 flex flex-wrap gap-2">
+    <ul className="mt-4 space-y-2">
       {items.map((i) => (
-        <button
-          key={i.key}
-          onClick={() => onGo(i.tab)}
-          className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
-            i.tone === "bad"
-              ? "border-nope/40 bg-nope/10 text-nope hover:border-nope"
-              : i.tone === "warn"
-                ? "border-gold/40 bg-gold/10 text-gold hover:border-gold"
-                : "border-edge text-muted hover:border-gold hover:text-gold"
-          }`}
-        >
-          {i.count} {i.label}
-          {i.count === 1 ? "" : "s"}
-        </button>
+        <li key={i.key}>
+          <button
+            onClick={() => {
+              onGo(i.tab);
+              // After the group has rendered, open its panel and scroll to it.
+              if (i.section) window.setTimeout(() => window.dispatchEvent(new CustomEvent("admin-open-section", { detail: i.section })), 120);
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition ${
+              i.tone === "bad"
+                ? "border-nope/40 bg-nope/5 hover:border-nope"
+                : i.tone === "warn"
+                  ? "border-gold/40 bg-gold/5 hover:border-gold"
+                  : "border-edge bg-surface/40 hover:border-gold/50"
+            }`}
+          >
+            <span
+              className={`min-w-10 rounded-full px-2.5 py-1 text-center text-sm font-bold ${
+                i.tone === "bad" ? "bg-nope text-bg" : i.tone === "warn" ? "bg-gold text-bg" : "bg-surface-2 text-ink"
+              }`}
+            >
+              {i.count}
+            </span>
+            <span className="flex-1 text-sm font-semibold">{i.label}</span>
+            <span aria-hidden className="text-muted">
+              →
+            </span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

@@ -105,8 +105,16 @@ export default function PullToRefresh({
         setDistance(THRESHOLD);
         // Let the spinner paint before the thread stalls on navigation.
         window.setTimeout(() => {
-          if (onRefresh) onRefresh();
-          else window.location.reload();
+          if (onRefresh) {
+            onRefresh();
+            // No reload follows a custom refresh, so nothing else would put
+            // the pill away: it sat on "Refreshing" for good and blocked
+            // the next pull.
+            window.setTimeout(() => {
+              setRefreshing(false);
+              setDistance(0);
+            }, 700);
+          } else window.location.reload();
         }, 150);
         return;
       }
