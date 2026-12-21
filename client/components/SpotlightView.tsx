@@ -2,6 +2,7 @@
 
 import { shortGenre } from "@/lib/genres";
 import { useEffect, useState } from "react";
+import { fetchUntil, pause } from "@/lib/quietFetch";
 import Image from "next/image";
 import MotrShell from "./MotrShell";
 import { CAP_PLACES, SALE, SLOTS, saleOn } from "@/lib/spotlightBundles";
@@ -34,16 +35,29 @@ type Tile = {
  */
 export default function SpotlightView() {
   const [tiles, setTiles] = useState<Tile[] | null>(null);
-  const [error, setError] = useState(false);
   const [sheet, setSheet] = useState<Tile | null>(null);
   const [offer, setOffer] = useState(false);
   const [credits, setCredits] = useState(0);
 
+  // Tried until it answers. The shelf keeps its loading look meanwhile,
+  // never a failure message.
   useEffect(() => {
-    fetch("/api/spotlight")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setTiles(d.tiles))
-      .catch(() => setError(true));
+    let left = false;
+    void (async () => {
+      while (!left) {
+        const res = await fetchUntil("/api/spotlight", undefined, { cancelled: () => left });
+        if (!res) return;
+        const d = await res.json().catch(() => null);
+        if (d && Array.isArray(d.tiles)) {
+          if (!left) setTiles(d.tiles);
+          return;
+        }
+        await pause(3000);
+      }
+    })();
+    return () => {
+      left = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -87,17 +101,12 @@ export default function SpotlightView() {
           )}
         </div>
 
-        {error ? (
-          <p className="text-muted mt-8 text-center text-sm">
-            Couldn&apos;t load the Spotlight right now. Pull down to try again.
-          </p>
-        ) : (
-          /* Ten places. On a laptop they are five by two and the two rows
+        {/* Ten places. On a laptop they are five by two and the two rows
              divide whatever height is left, so the page does not scroll.
              On a phone ten will not fit one screen at a size worth
              looking at, so they run two across at a fixed height and the
-             list scrolls inside the page. */
-          <div className="mt-3 grid min-h-0 flex-1 auto-rows-[11.5rem] grid-cols-2 gap-2.5 overflow-y-auto pb-1 md:auto-rows-auto md:grid-cols-5 md:grid-rows-2 md:gap-3 md:overflow-visible">
+             list scrolls inside the page. */}
+        <div className="mt-3 grid min-h-0 flex-1 auto-rows-[11.5rem] grid-cols-2 gap-2.5 overflow-y-auto pb-1 md:auto-rows-auto md:grid-cols-5 md:grid-rows-2 md:gap-3 md:overflow-visible">
             {/* Placeholders rather than a spinner, so nothing moves when
                 the real tiles arrive. */}
             {(tiles ?? Array.from({ length: SLOTS }, () => null)).map((t, i) =>
@@ -107,8 +116,7 @@ export default function SpotlightView() {
                 <Skeleton key={i} />
               )
             )}
-          </div>
-        )}
+        </div>
       </div>
 
       {sheet && (

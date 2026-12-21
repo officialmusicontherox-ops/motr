@@ -2209,6 +2209,11 @@ export function companyCorrectionEmail(pageUrl: string) {
   };
 }
 
+/** A personal reply from Jerrett to one artist. Send with { replyable: true, artist: false }: no Battle Boost or Spotlight section in a reply to someone's question. */
+export function personalReplyEmail(subject: string, heading: string, bodyHtml: string) {
+  return { subject, html: branded(heading, bodyHtml, { label: "Open your artist page", url: `${APP_URL}/artist` }) };
+}
+
 /** Escaped for use inside a roundup line. */
 export const roundupText = escHtml;
 

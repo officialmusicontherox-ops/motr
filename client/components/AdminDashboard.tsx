@@ -206,6 +206,10 @@ export default function AdminDashboard({
  <button onClick={() => setView("system")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
  ⚙ System and errors
  </button>
+ {/* The sizes the phone reports, for the gap under the tab bar. */}
+ <button onClick={() => window.location.assign("/screen-check")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
+ Screen check
+ </button>
  {/* A full page load, so any zoom or scroll left over from admin is reset on the way out. */}
  <button onClick={() => window.location.assign("/")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
  ← Back to MOTR

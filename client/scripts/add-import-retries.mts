@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { ingestSubmission } from "../lib/ingest";
 import { sendSubmissionConfirmation } from "../lib/submissionConfirm";
 import { prisma } from "../lib/prisma";
+import { GENRES } from "../lib/genres";
 
 const GENRE: Record<string, string> = {};
 const put = (genre: string, tags: string[]) => tags.forEach((t) => (GENRE[t] = genre));
@@ -33,7 +34,7 @@ const tally = { added: 0, existed: 0, failed: 0 };
 for (const [spotify, link, email, tag] of lines) {
   const apple = link.includes("apple.com");
   const res = await ingestSubmission(
-    { source: apple ? "APPLE_MUSIC" : "SPOTIFY", spotifyUrl: link, artistEmail: email, genre: GENRE[tag] ?? "Pop", aiGenerated: false, deferEmail: true, adminBulk: true },
+    { source: apple ? "APPLE_MUSIC" : "SPOTIFY", spotifyUrl: link, artistEmail: email, genre: (GENRES as readonly string[]).includes(tag) ? tag : (GENRE[tag] ?? "Pop"), aiGenerated: false, deferEmail: true, adminBulk: true },
     true
   );
   const d = await res.json();

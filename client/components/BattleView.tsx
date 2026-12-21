@@ -1,6 +1,7 @@
 "use client";
 
 import { shortGenre } from "@/lib/genres";
+import { fetchRetry } from "@/lib/quietFetch";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -125,7 +126,12 @@ export default function BattleView() {
   const [heard, setHeard] = useState<Record<Letter, boolean>>({ A: false, B: false });
   const [progress, setProgress] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /**
+   * Bumped by every load, so a load still retrying in the background gives
+   * up once a newer one has started or the page has been left.
+   */
+  const loadGen = useRef(0);
+  useEffect(() => () => { loadGen.current += 1; }, []);
   const [copied, setCopied] = useState(false);
   const [reporting, setReporting] = useState(false);
   /** The side just voted for, held for a moment before the reveal. */
@@ -161,8 +167,8 @@ export default function BattleView() {
       if (!holdMs) {
         setReveal(null);
         setBattle(undefined);
-        setFailed(false);
       }
+      const gen = ++loadGen.current;
       const started = Date.now();
       const swap = async () => {
         const left = holdMs - (Date.now() - started);
@@ -184,19 +190,44 @@ export default function BattleView() {
         // Which artist's link it was, so a new listener it brings is
         // credited to them. Only ever sent with the battle it came with.
         if (asked && (side === "A" || side === "B")) q.set("s", side);
-        const res = await fetch(`/api/battles/next?${q}`);
-        if (!res.ok) throw new Error(String(res.status));
-        const d = await res.json();
+        // Never a failure message. Until a battle arrives the listener sees
+        // "Finding a battle...", and the request keeps being tried, a little
+        // further apart each time, for as long as they stay on the page.
+        let d: { battle?: Open | null; reveal?: Reveal | null; viaShare?: boolean } | null = null;
+        for (let attempt = 0; d === null; attempt++) {
+          if (gen !== loadGen.current) return;
+          if (attempt > 0) {
+            await wait(Math.min(3000 * attempt, 15000));
+            if (gen !== loadGen.current) return;
+          }
+          try {
+            const res = await fetchRetry(`/api/battles/next?${q}`);
+            // Signed out since the page opened: reloading brings back the
+            // sign-in screen instead of retrying a request that cannot work.
+            if (res.status === 401) {
+              window.location.reload();
+              return;
+            }
+            if (res.ok) d = await res.json();
+          } catch {
+            // Dropped connection or unreadable answer. Tried again.
+          }
+          if (attempt === 0 && d === null && holdMs) {
+            // The finished battle was being held on screen. It goes, and
+            // "Finding a battle..." shows while the retries carry on.
+            await swap();
+            setReveal(null);
+            setBattle(undefined);
+          }
+        }
+        if (gen !== loadGen.current) return;
         await swap();
         viaShare.current = !!d.viaShare;
-        setFailed(false);
         setReveal(d.reveal ?? null);
         setBattle(d.battle ?? null);
       } catch {
-        await swap();
-        setFailed(true);
-        setReveal(null);
-        setBattle(null);
+        // Nothing above is expected to throw. If something does, the page
+        // stays on "Finding a battle..." rather than showing an error.
       }
     },
     [stop]
@@ -259,7 +290,7 @@ export default function BattleView() {
     if (pick !== "SKIP") setChosen(pick);
     const held = wait(pick === "SKIP" ? 0 : PRESS_MS);
     try {
-      const res = await fetch("/api/battles/vote", {
+      const res = await fetchRetry("/api/battles/vote", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ticket: battle.ticket, pick, viaShare: viaShare.current }),
@@ -282,8 +313,11 @@ export default function BattleView() {
       setBattle(null);
       setReveal(d.reveal);
     } catch {
+      // The vote could not be saved even after a retry. No failure message:
+      // a fresh battle is fetched, which serves this one again if the vote
+      // never landed.
       setChosen(null);
-      setFailed(true);
+      void load();
     } finally {
       setBusy(false);
     }
@@ -391,22 +425,12 @@ export default function BattleView() {
         {battle === null && !reveal && (
           <div className="mt-10 flex flex-col items-center gap-3 text-center">
             <p className="font-display text-xl uppercase tracking-wide">
-              {failed ? "Couldn't load a battle" : "You've voted in them all"}
+              You&apos;ve voted in them all
             </p>
             <p className="text-muted max-w-xs text-sm">
-              {failed
-                ? "Give it a moment and try again."
-                : "That's every battle this week. New ones open Sunday, and the winners are settled Saturday at midnight Central."}
+              That&apos;s every battle this week. New ones open Sunday, and the winners are settled Saturday at midnight Central.
             </p>
-            {failed ? (
-              <button
-                onClick={() => void load()}
-                className="border-gold/50 text-gold mt-2 rounded-full border px-5 py-2 text-sm font-semibold"
-              >
-                Try again
-              </button>
-            ) : (
-              <>
+            <>
                 <p className="text-ink mt-3 max-w-xs text-sm">
                   Keep going in Discover, with hundreds of songs and no names attached.
                 </p>
@@ -422,8 +446,7 @@ export default function BattleView() {
                 >
                   See who&apos;s ahead
                 </Link>
-              </>
-            )}
+            </>
           </div>
         )}
 

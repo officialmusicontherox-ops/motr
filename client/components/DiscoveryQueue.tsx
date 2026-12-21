@@ -16,6 +16,7 @@ import { bumpSavedCount, savedTotal } from "@/lib/savedCount";
 import { saveMoment } from "@/lib/saveMoment";
 import { newlyEarned } from "@/lib/badgeNotices";
 import { safeLocal, safeSession } from "@/lib/storage";
+import { fetchUntil } from "@/lib/quietFetch";
 
 const AI_KEY = "motr_allow_ai";
 const GENRE_KEY = "motr:genre";
@@ -45,16 +46,18 @@ type FeedResponse = {
 async function fetchNextTrack(
   genre: string | null,
   allowAi: boolean,
-  startWith?: string | null
-): Promise<FeedResponse> {
+  startWith: string | null,
+  cancelled: () => boolean
+): Promise<FeedResponse | null> {
   // No fan id: the server reads the session cookie.
   const q = new URLSearchParams();
   if (genre) q.set("genre", genre);
   if (!allowAi) q.set("ai", "0");
   if (startWith) q.set("track", startWith);
-  const res = await fetch(`/api/discover/next?${q}`);
-  if (!res.ok) throw new Error(String(res.status));
-  return res.json();
+  // Tried until it answers, so the listener only ever sees the loading
+  // screen, never a failure message. Null once the page has moved on.
+  const res = await fetchUntil(`/api/discover/next?${q}`, undefined, { cancelled });
+  return res ? res.json() : null;
 }
 
 /** A shared link's track, from the URL or stashed by the sign-in screen. */
@@ -89,15 +92,19 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
   /** The track just kept, named while the next one loads. */
   /** A badge just earned, shown on its own timer rather than inside the gap. */
   const [unlocked, setUnlocked] = useState<string | null>(null);
-  /** Set when a swipe did not reach the server, so the card can be tried again. */
-  const [swipeFailed, setSwipeFailed] = useState(false);
   /** Spotlights this listener is holding. A swipe up spends one. */
   const [credits, setCredits] = useState(0);
   const [needCredits, setNeedCredits] = useState(false);
   /** How many were just bought, read off the URL Stripe sent them back to. */
   const [bought, setBought] = useState(0);
-  /** Set when the next track could not be loaded, so the spinner is not forever. */
-  const [loadFailed, setLoadFailed] = useState(false);
+  /** False once the feed has been left, so a swipe still retrying stops. */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [justSaved, setJustSaved] = useState<{
     title: string;
     artistName: string;
@@ -185,21 +192,18 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
     const startWith = sharedRef.current;
     sharedRef.current = null;
 
-    setLoadFailed(false);
-    fetchNextTrack(genre, allowAi, startWith)
+    fetchNextTrack(genre, allowAi, startWith, () => ignore)
       .then((res) => {
-        if (ignore) return;
+        if (ignore || !res) return;
         setTrack(res.track);
         setExhausted(
           res.genreExhausted ? { othersAvailable: res.othersAvailable ?? 0 } : null
         );
       })
-      // Without this a dropped connection left the rejection unhandled and,
-      // worse, setTrack was never called: track stayed undefined and the
-      // spinner ran for ever. The feed looked like it was still loading when
-      // nothing was coming.
+      // Only an unreadable answer gets here. A fresh load is started rather
+      // than a failure message shown.
       .catch(() => {
-        if (!ignore) setLoadFailed(true);
+        if (!ignore) setTimeout(() => setRefreshKey((k) => k + 1), 3000);
       });
     return () => {
       ignore = true;
@@ -249,7 +253,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
 
   async function handleSwipe(direction: Direction, listenMs: number) {
     if (!track) return;
-    setSwipeFailed(false);
 
     // Up is a save that also spends a Spotlight. The verdict recorded is a
     // right swipe either way: one listener, one track, one save. The money
@@ -274,33 +277,23 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
     setPending(true);
 
     /**
-     * A swipe that does not reach the server must not advance the feed.
-     *
-     * fetch rejects outright when the connection drops mid-request, which on
-     * a phone is ordinary. The throw used to escape this function, so
-     * setPending(false) never ran and the card stayed on screen disabled for
-     * ever: the feed looked frozen and reloading was the only way out. A
-     * server error was quieter and worse — the feed moved on and the verdict
-     * was lost without anyone knowing.
-     *
-     * Either way the track was not recorded, so the card stays and they can
-     * swipe it again.
+     * A swipe must reach the server before the feed moves on, or the verdict
+     * is lost. It is tried until it lands, quietly, with no failure message:
+     * the card simply stays put a moment longer. A 409 means an earlier try
+     * did land and only the answer was lost, so it counts as saved.
      */
     let data: { track?: { fanRightSwipes?: number; createdAt?: string } } | null = null;
-    try {
-      const res = await fetch("/api/discover/swipe", {
+    const res = await fetchUntil(
+      "/api/discover/swipe",
+      {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ trackId: track.id, direction: verdict, listenMs }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      data = await res.json();
-    } catch {
-      setJustSaved(null);
-      setPending(false);
-      setSwipeFailed(true);
-      return;
-    }
+      },
+      { cancelled: () => !mounted.current, accept: [409] }
+    );
+    if (!res) return;
+    if (res.ok) data = await res.json().catch(() => null);
 
     // After the swipe is safely recorded, so a Spotlight is never spent on a
     // verdict that did not land. Not awaited: it runs during the fetch for
@@ -423,19 +416,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
 
       {/* A track clearing the fan vote is the whole point of the app —
           give it a moment rather than a quiet toast. */}
-      {/* Says the verdict did not save, because the card staying put looks
-          identical to the card being stuck. Not a toast: it has to still be
-          there when they look down, not three seconds later. */}
-      {swipeFailed && (
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-5 pt-4">
-          <div className="border-nope/50 bg-surface flex items-center gap-3 rounded-2xl border px-5 py-3 shadow-2xl">
-            <p className="text-sm">
-              <span className="motr-label text-nope block">Not saved</span>
-              <span className="text-muted">That didn&apos;t reach us. Swipe it again.</span>
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* The whole screen edge, for the moment it happens. */}
       {unlocked && (
@@ -471,27 +451,11 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
         </div>
       )}
 
-      {/* A way out of a failed load. The spinner alone said "still coming"
-          when nothing was, and the only escape was reloading the app. */}
-      {loadFailed && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <p className="font-semibold">That didn&apos;t load</p>
-          <p className="text-muted max-w-xs text-sm">
-            Check your connection and try again. Nothing you have saved is lost.
-          </p>
-          <button
-            onClick={() => setRefreshKey((k) => k + 1)}
-            className="border-gold text-gold hover:bg-gold/10 rounded-full border px-6 py-2.5 text-sm font-semibold uppercase tracking-wider transition"
-          >
-            Try again
-          </button>
-        </div>
-      )}
 
       {/* Not while an ad is up. The next track loads behind the ad, and this
           placeholder took half the height, so the ad card measured half the
           room it had and asked for the smaller ad. */}
-      {!loadFailed && !showAd && !showSpot && track === undefined && (
+      {!showAd && !showSpot && track === undefined && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <Equalizer className="text-gold/30 h-10 w-10 " />
           {/* Uses time that was already being spent. Fetching the next track
