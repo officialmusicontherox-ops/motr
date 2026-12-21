@@ -96,7 +96,7 @@ export default function ScreenCheck() {
       <div ref={oldFrame} aria-hidden className="pointer-events-none invisible fixed inset-0 overflow-y-auto">
         <div ref={oldBar} className="fixed inset-x-0 bottom-0 h-1" />
       </div>
-      <div ref={newFrame} aria-hidden className="shell-fill pointer-events-none invisible fixed inset-0 overflow-y-auto">
+      <div ref={newFrame} aria-hidden className="pointer-events-none invisible fixed inset-0 overflow-y-auto">
         <div ref={newBar} className="fixed inset-x-0 bottom-0 h-1" />
       </div>
       <div ref={bar} aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 h-2 bg-red-600" />

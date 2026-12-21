@@ -144,7 +144,7 @@ export default function MotrShell({
         // came out about 120px short, with an empty band above the tab bar
         // until the app was closed: the measured height had gone wrong.
         // Edges don't depend on that measurement.
-        fill ? "shell-fill fixed inset-0 overflow-y-auto" : "min-h-screen"
+        fill ? "fixed inset-0 overflow-y-auto" : "min-h-screen"
       }`}
     >
       <MotrMenu open={menuOpen} onClose={() => setMenuOpen(false)} />

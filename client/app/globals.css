@@ -226,15 +226,15 @@ body {
 }
 
 @media (display-mode: standalone) {
-  /* The full-screen pages (Discover, Battles, Spotlight). iOS 18.7 sizes a
-   * frame pinned to all four edges to the page height, which in the
-   * home-screen app is the screen minus the status bar (879 of 926 on an
-   * iPhone 14 Plus), so the tab bar and lights inside it stopped 47px short.
-   * 100lvh measured the full 926 on the same phone, and with no browser
-   * chrome in the home-screen app it can never be taller than the screen. */
-  .shell-fill {
-    bottom: auto;
-    height: 100lvh;
+  /* The full-screen pages (Discover, Battles, Spotlight) hold everything
+   * in fixed layers, which leaves the document itself empty. iOS then
+   * treats the screen as the page height, the screen minus the status bar,
+   * and pins the tab bar and lights 47px short. Saved and Charts were right
+   * because their page is at least a screen tall (min-h-screen). The body
+   * gets that same minimum here, so every page gives iOS a full-height
+   * document, on whatever phone it is. */
+  body {
+    min-height: 100vh;
   }
 
   .pt-safe {
