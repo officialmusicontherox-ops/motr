@@ -119,8 +119,15 @@ export default function MotrShell({
    * the document, not the shell's own scroll box. Locking the body means the
    * top of the page is always the top of the page.
    */
+  //
+  // Not in the home-screen app. There iOS (seen on 18.7) lays out the page
+  // 47px shorter than the screen, the status bar's height, and with the body
+  // locked it pinned the tab bar and the lights to that short bottom,
+  // leaving an empty band under the tab bar. The screen-check page, which
+  // has no lock, put bottom: 0 at the true bottom. The shell is pinned to
+  // all four edges, so there is nothing in the document to scroll anyway.
   useEffect(() => {
-    if (!fill) return;
+    if (!fill || window.matchMedia("(display-mode: standalone)").matches) return;
     const { style } = document.body;
     const previous = style.overflow;
     style.overflow = "hidden";
