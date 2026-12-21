@@ -19,6 +19,10 @@ export default function ScreenCheck() {
   const lvh = useRef<HTMLDivElement>(null);
   const dvh = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const oldFrame = useRef<HTMLDivElement>(null);
+  const oldBar = useRef<HTMLDivElement>(null);
+  const newFrame = useRef<HTMLDivElement>(null);
+  const newBar = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
 
   useEffect(() => {
@@ -43,6 +47,10 @@ export default function ScreenCheck() {
         ["Safe area bottom", s ? s.paddingBottom : "?"],
         ["Red bar bottom edge", px(bar.current?.getBoundingClientRect().bottom)],
         ["Pixel ratio", String(devicePixelRatio)],
+        ["Old Discover frame bottom", px(oldFrame.current?.getBoundingClientRect().bottom)],
+        ["Old Discover menu bottom", px(oldBar.current?.getBoundingClientRect().bottom)],
+        ["New Discover frame bottom", px(newFrame.current?.getBoundingClientRect().bottom)],
+        ["New Discover menu bottom", px(newBar.current?.getBoundingClientRect().bottom)],
       ]);
     };
     read();
@@ -83,6 +91,14 @@ export default function ScreenCheck() {
       <div ref={svh} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 w-px" style={{ height: "100svh" }} />
       <div ref={lvh} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 w-px" style={{ height: "100lvh" }} />
       <div ref={dvh} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 w-px" style={{ height: "100dvh" }} />
+      {/* Copies of the Discover frame, before and after the fix, each with
+          a menu pinned to its bottom the way the real tab bar is. */}
+      <div ref={oldFrame} aria-hidden className="pointer-events-none invisible fixed inset-0 overflow-y-auto">
+        <div ref={oldBar} className="fixed inset-x-0 bottom-0 h-1" />
+      </div>
+      <div ref={newFrame} aria-hidden className="shell-fill pointer-events-none invisible fixed inset-0 overflow-y-auto">
+        <div ref={newBar} className="fixed inset-x-0 bottom-0 h-1" />
+      </div>
       <div ref={bar} aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 h-2 bg-red-600" />
     </div>
   );

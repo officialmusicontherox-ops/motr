@@ -226,6 +226,17 @@ body {
 }
 
 @media (display-mode: standalone) {
+  /* The full-screen pages (Discover, Battles, Spotlight). iOS 18.7 sizes a
+   * frame pinned to all four edges to the page height, which in the
+   * home-screen app is the screen minus the status bar (879 of 926 on an
+   * iPhone 14 Plus), so the tab bar and lights inside it stopped 47px short.
+   * 100lvh measured the full 926 on the same phone, and with no browser
+   * chrome in the home-screen app it can never be taller than the screen. */
+  .shell-fill {
+    bottom: auto;
+    height: 100lvh;
+  }
+
   .pt-safe {
     padding-top: env(safe-area-inset-top);
   }
