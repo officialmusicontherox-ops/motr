@@ -113,11 +113,13 @@ export default function ChartsView() {
   useRefreshOnReturn(load);
 
   return (
-    <MotrShell>
-      <div className="w-full max-w-md">
-        <header className="mb-4 text-center">
-          <h1 className="font-display text-2xl uppercase tracking-wide">Charts</h1>
-          <p className="text-muted mt-1.5 text-sm leading-relaxed">
+    // Full screen and never scrolls: all ten rows share the height left
+    // under the controls. Two columns of five once there is the width.
+    <MotrShell fill>
+      <div className="flex min-h-0 w-full max-w-md flex-1 flex-col md:max-w-2xl">
+        <header className="mb-3 shrink-0 text-center">
+          <h1 className="chart-title font-display text-2xl uppercase tracking-wide">Charts</h1>
+          <p className="chart-sub text-muted mt-1.5 text-sm leading-relaxed">
             The artists listeners backed hardest, heard with no artist name attached.
           </p>
         </header>
@@ -127,7 +129,7 @@ export default function ChartsView() {
             This week / This month buttons under it, two controls for one
             choice. The weeks are remembered from the last weekly answer, so
             the list is still there while the 30-day view is showing. */}
-        <div className="mb-3 flex justify-center">
+        <div className="mb-2.5 flex shrink-0 justify-center">
           <label className="sr-only" htmlFor="chart-period">
             Which period
           </label>
@@ -159,7 +161,7 @@ export default function ChartsView() {
 
         {/* One board at a time. Two top tens stacked is a scroll, and this
             page is screenshotted every week. */}
-        <div className="mb-3 flex justify-center gap-2">
+        <div className="mb-2.5 flex shrink-0 justify-center gap-2">
           {(
             [
               ["artists", "Artists"],
@@ -182,7 +184,7 @@ export default function ChartsView() {
         </div>
 
         {data && (
-          <p className="motr-label text-muted mb-5 text-center">
+          <p className="chart-closes motr-label text-muted mb-3 shrink-0 text-center">
             {/* The dates are already in the picker, so this line only says
                 what they don't: whether the week is still open. */}
             {data.range === "month"
@@ -204,10 +206,10 @@ export default function ChartsView() {
         )}
 
         {data && (
-          <div className="space-y-6">
-            <section hidden={board !== "artists"}>
-              <h2 className="motr-label text-gold mb-3">Top artists</h2>
-              <p className="text-muted mb-3 text-xs leading-relaxed">
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <section className={board === "artists" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <h2 className="chart-board-label motr-label text-gold mb-1.5 shrink-0">Top artists</h2>
+              <p className="chart-desc text-muted mb-2.5 shrink-0 text-xs leading-relaxed">
                 {/* Each older rule is said out loud for the weeks it decided,
                     so a look-back explains itself. */}
                 {range === "week" && (data.week ?? "") < "2026-11-15"
@@ -219,11 +221,11 @@ export default function ChartsView() {
               {data.artists.length === 0 ? (
                 <Empty />
               ) : (
-                <ol className="space-y-1.5">
+                <ol className="chart-list">
                   {data.artists.map((artist) => (
                     <li
                       key={`${artist.rank}-${artist.name}`}
-                      className="border-edge bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
+                      className="chart-row border-edge bg-surface flex items-center gap-3 rounded-xl border px-3"
                     >
                       <Rank n={artist.rank} />
                       <span className="min-w-0 flex-1 truncate font-medium">{artist.name}</span>
@@ -233,9 +235,9 @@ export default function ChartsView() {
               )}
             </section>
 
-            <section hidden={board !== "ai"}>
-              <h2 className="motr-label text-gold mb-3">AI artists</h2>
-              <p className="text-muted mb-3 text-xs leading-relaxed">
+            <section className={board === "ai" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <h2 className="chart-board-label motr-label text-gold mb-1.5 shrink-0">AI artists</h2>
+              <p className="chart-desc text-muted mb-2.5 shrink-0 text-xs leading-relaxed">
                 Songs with AI vocals, on a chart of their own so neither kind is ranked against the
                 other. Each artist&apos;s two best, added together, with its own weekly winner and
                 write-up. An artist is on one chart a week, whichever they are stronger on.
@@ -248,11 +250,11 @@ export default function ChartsView() {
               ) : (data.aiArtists ?? []).length === 0 ? (
                 <Empty />
               ) : (
-                <ol className="space-y-1.5">
+                <ol className="chart-list">
                   {(data.aiArtists ?? []).map((artist) => (
                     <li
                       key={`${artist.rank}-${artist.name}`}
-                      className="border-edge bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
+                      className="chart-row border-edge bg-surface flex items-center gap-3 rounded-xl border px-3"
                     >
                       <Rank n={artist.rank} />
                       <span className="min-w-0 flex-1 truncate font-medium">{artist.name}</span>
@@ -262,9 +264,9 @@ export default function ChartsView() {
               )}
             </section>
 
-            <section hidden={board !== "battles"}>
-              <h2 className="motr-label text-gold mb-3">Battle wins</h2>
-              <p className="text-muted mb-3 text-xs leading-relaxed">
+            <section className={board === "battles" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <h2 className="chart-board-label motr-label text-gold mb-1.5 shrink-0">Battle wins</h2>
+              <p className="chart-desc text-muted mb-2.5 shrink-0 text-xs leading-relaxed">
                 Two songs from one genre, no names, and listeners pick one. Whoever has the
                 bigger share when the week closes takes the win. This board stands alone: it has
                 no effect on either artist chart or on the weekly winners.
@@ -272,11 +274,11 @@ export default function ChartsView() {
               {(data.battles ?? []).length === 0 ? (
                 <Empty />
               ) : (
-                <ol className="space-y-1.5">
+                <ol className="chart-list">
                   {(data.battles ?? []).map((artist) => (
                     <li
                       key={`${artist.rank}-${artist.name}`}
-                      className="border-edge bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
+                      className="chart-row border-edge bg-surface flex items-center gap-3 rounded-xl border px-3"
                     >
                       <Rank n={artist.rank} />
                       <span className="min-w-0 flex-1 truncate font-medium">{artist.name}</span>
@@ -286,7 +288,7 @@ export default function ChartsView() {
               )}
             </section>
 
-            <p className="text-muted/70 pb-2 text-center text-xs leading-relaxed">
+            <p className="chart-foot text-muted/70 shrink-0 pb-1 text-center text-xs leading-relaxed">
               Updated continuously. Position is earned by listeners keeping the song, and there is
               no way to buy a place on this list.
             </p>
