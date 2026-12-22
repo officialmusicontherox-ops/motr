@@ -469,7 +469,7 @@ export default function BattleView() {
               </span>
             </p>
 
-            <div className="relative mt-2 grid min-h-0 flex-1 grid-cols-2 gap-3 md:gap-6">
+            <div className="battle-grid relative mt-2 grid min-h-0 flex-1 grid-cols-2 gap-3 md:gap-6">
               {(["A", "B"] as const).map((side) => (
                 <Panel
                   key={side}
@@ -655,7 +655,7 @@ function Panel({
           rather than shadows, because the artwork that arrives on the
           reveal would paint straight over an inset shadow. */}
       <div
-        className="flex min-h-0 flex-1 flex-col rounded-[26px] border-2 p-[3px] transition-all duration-300"
+        className="battle-rings flex min-h-0 flex-1 flex-col rounded-[26px] border-2 p-[3px] transition-all duration-300"
         style={{
           // A stage, so it is dark in both themes and the tube reads as lit.
           background: "#0c0c10",

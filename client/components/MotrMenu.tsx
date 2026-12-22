@@ -131,7 +131,7 @@ export default function MotrMenu({
         aria-label="Menu"
         // Sized off the viewport so it can never overflow a narrow phone,
         // and capped so it doesn't stretch absurdly wide on desktop.
-        className={`border-edge bg-surface fixed inset-y-0 left-0 z-50 flex w-[88vw] max-w-[20rem] flex-col overflow-x-hidden border-r transition-transform duration-300 ease-out ${
+        className={`motr-menu-panel border-edge bg-surface fixed inset-y-0 left-0 z-50 flex w-[88vw] max-w-[20rem] flex-col overflow-x-hidden border-r transition-transform duration-300 ease-out ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -159,7 +159,7 @@ export default function MotrMenu({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3">
+        <nav className="motr-menu-nav flex-1 overflow-y-auto px-3 py-3">
           <ul className="space-y-0.5">
             {LINKS.map((l) => (
               <li key={l.href}>

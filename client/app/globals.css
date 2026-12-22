@@ -597,12 +597,39 @@ html {
     height: 2.5rem;
   }
 
-  /* A battle card sizes itself from the space it is given, so it gets a
-     fixed height here: wide and short, which puts the cover beside the
-     text (see .battle-box). */
-  .battle-box {
+  /* A battle card sizes itself from the space it is given, so the card's
+     rings get a fixed height and everything inside them fills it, the way
+     it does on a phone held upright: wide and short, which puts the cover
+     beside the text (see .battle-box). The row of cards and everything
+     around it takes its natural height, so the Vote buttons and the lines
+     under them sit below the cards instead of over them. */
+  .motr-fill main div:has(.battle-grid),
+  .motr-fill main .battle-grid {
     flex: none;
-    height: 16rem;
+  }
+  .battle-rings {
+    flex: none;
+    height: 15rem;
+  }
+  .motr-fill main .battle-rings .min-h-0 {
+    min-height: 0;
+  }
+
+  /* The song card starts under the genre row. Centred, a card taller than
+     the space spilled upward behind the header. */
+  .swipe-wrap {
+    flex: none;
+    justify-content: flex-start;
+  }
+
+  /* The menu scrolls as one piece. With the sign-in and Sign out pinned to
+     the bottom, only two or three links had room. */
+  .motr-menu-panel {
+    overflow-y: auto;
+  }
+  .motr-menu-nav {
+    flex: none;
+    overflow: visible;
   }
 
   /* Spotlight tiles keep their phone height and the shelf scrolls. */

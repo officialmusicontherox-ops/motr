@@ -236,7 +236,7 @@ export default function SwipeCard({
   const countsDouble = currentTime >= 28;
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col select-none md:max-w-2xl md:justify-center">
+    <div className="swipe-wrap mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col select-none md:max-w-2xl md:justify-center">
       {/* The stack layers live in their own positioning context so they can't
           spill over the action buttons below. */}
       <div className="relative flex min-h-0 flex-1 flex-col md:max-h-[26rem] md:flex-none">
