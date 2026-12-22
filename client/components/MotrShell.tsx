@@ -132,7 +132,7 @@ export default function MotrShell({
   return (
     <PullToRefresh>
     <div
-      className={`bg-bg pt-safe flex flex-col ${
+      className={`motr-shell bg-bg pt-safe flex flex-col ${
         // dvh, not vh: on mobile the browser's own chrome makes vh taller
         // than what you can actually see, which is itself a cause of scroll.
         // Auto rather than hidden: when it all fits there is nothing to
@@ -144,7 +144,7 @@ export default function MotrShell({
         // came out about 120px short, with an empty band above the tab bar
         // until the app was closed: the measured height had gone wrong.
         // Edges don't depend on that measurement.
-        fill ? "fixed inset-0 overflow-y-auto" : "min-h-screen"
+        fill ? "motr-fill fixed inset-0 overflow-y-auto" : "min-h-screen"
       }`}
     >
       <MotrMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
@@ -154,7 +154,7 @@ export default function MotrShell({
 
       {/* Pinned: the menu button must never scroll out of reach. */}
       <header
-        className={`bg-bg/95 sticky top-0 z-30 flex shrink-0 flex-col items-center px-5 pb-1.5 pt-3 backdrop-blur ${
+        className={`motr-header bg-bg/95 sticky top-0 z-30 flex shrink-0 flex-col items-center px-5 pb-1.5 pt-3 backdrop-blur ${
           fill ? "pt-2" : ""
         }`}
       >
@@ -165,13 +165,13 @@ export default function MotrShell({
             width={1000}
             height={550}
             priority
-            className={fill ? "h-14 w-auto sm:h-16" : "h-20 w-auto"}
+            className={`motr-header-logo ${fill ? "h-14 w-auto sm:h-16" : "h-20 w-auto"}`}
           />
         </Link>
 
         {/* Desktop gets a real nav row. A fixed bottom bar is a phone idiom —
             on a laptop it strands the controls at the bottom of a big screen. */}
-        <nav className="border-edge mt-3 hidden w-full max-w-2xl items-center justify-center gap-1 border-t pt-2 md:flex">
+        <nav className="motr-header-nav border-edge mt-3 hidden w-full max-w-2xl items-center justify-center gap-1 border-t pt-2 md:flex">
           {TABS.map(({ href, label, Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
@@ -223,7 +223,7 @@ export default function MotrShell({
             const earned = clip.currentTime * 1000 >= FULL_LISTEN_MS;
 
             return (
-              <div className="mt-3 w-full max-w-sm">
+              <div className="motr-header-clip mt-3 w-full max-w-sm">
                 <p
                   className={`motr-label text-center transition-colors ${
                     earned ? "text-gold" : ""

@@ -549,3 +549,67 @@ html {
     opacity: 0.85;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   A phone turned sideways.
+
+   Short and wide: under 32rem tall in landscape. No desktop window or
+   portrait phone matches, so neither layout changes. A sideways phone is
+   wide enough to get the desktop layout, which assumes a tall screen: it
+   squeezed everything into the little height there is, until buttons and
+   covers sat on top of each other. Here the page keeps each part at its
+   natural size and scrolls instead, and the header becomes one slim row.
+   --------------------------------------------------------------------------- */
+@media (orientation: landscape) and (max-height: 32rem) {
+  /* Logo and tabs side by side, one slim row that stays at the top. */
+  .motr-header {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1rem;
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  .motr-header-logo {
+    height: 2.25rem;
+  }
+  .motr-header-nav {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    width: auto;
+    max-width: none;
+  }
+  .motr-header-nav a {
+    padding: 0.4rem 0.6rem;
+    letter-spacing: 0.08em;
+  }
+  /* The listening bar under the logo: the card's own ring shows the time. */
+  .motr-header-clip {
+    display: none;
+  }
+
+  /* Full-screen pages stop squeezing their parts to fit and scroll. Not
+     inside pop-up sheets, which scroll inside their own panel. */
+  .motr-fill main .min-h-0:not(.fixed *) {
+    min-height: auto;
+  }
+  .motr-page-logo {
+    height: 2.5rem;
+  }
+
+  /* A battle card sizes itself from the space it is given, so it gets a
+     fixed height here: wide and short, which puts the cover beside the
+     text (see .battle-box). */
+  .battle-box {
+    flex: none;
+    height: 16rem;
+  }
+
+  /* Spotlight tiles keep their phone height and the shelf scrolls. */
+  .motr-spot-grid {
+    flex: none;
+    grid-template-rows: none;
+    grid-auto-rows: 11.5rem;
+    overflow: visible;
+  }
+}

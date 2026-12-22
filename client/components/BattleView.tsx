@@ -408,7 +408,7 @@ export default function BattleView() {
           width={1000}
           height={296}
           priority
-          className="mx-auto h-16 w-auto shrink-0 md:h-16"
+          className="motr-page-logo mx-auto h-16 w-auto shrink-0 md:h-16"
         />
         <p className="text-muted mx-auto mt-1.5 max-w-md shrink-0 text-center text-xs md:text-sm">
           {reveal

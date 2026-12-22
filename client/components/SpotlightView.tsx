@@ -106,7 +106,7 @@ export default function SpotlightView() {
              On a phone ten will not fit one screen at a size worth
              looking at, so they run two across at a fixed height and the
              list scrolls inside the page. */}
-        <div className="mt-3 grid min-h-0 flex-1 auto-rows-[11.5rem] grid-cols-2 gap-2.5 overflow-y-auto pb-1 md:auto-rows-auto md:grid-cols-5 md:grid-rows-2 md:gap-3 md:overflow-visible">
+        <div className="motr-spot-grid mt-3 grid min-h-0 flex-1 auto-rows-[11.5rem] grid-cols-2 gap-2.5 overflow-y-auto pb-1 md:auto-rows-auto md:grid-cols-5 md:grid-rows-2 md:gap-3 md:overflow-visible">
             {/* Placeholders rather than a spinner, so nothing moves when
                 the real tiles arrive. */}
             {(tiles ?? Array.from({ length: SLOTS }, () => null)).map((t, i) =>
