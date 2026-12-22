@@ -348,6 +348,19 @@ html {
 }
 
 /*
+ * On a phone the VS sits at a fixed share of the battle area's height, so on
+ * taller screens it hangs below the covers and over the song titles. The
+ * title block steps down by about as far as the VS reaches past the cover:
+ * nothing on a short screen, up to 3rem on a tall one. The VS itself stays
+ * put. Desktop is unchanged.
+ */
+@media (width < 48rem) {
+  .battle-text > div:first-child {
+    padding-top: clamp(0px, calc(38svh - 18rem), 3rem);
+  }
+}
+
+/*
  * Battle covers are softened until the vote. Some covers have the artist's
  * name printed on them, which gave the blind vote away. Light enough that
  * the colours and mood still come through, heavy enough that printed text
