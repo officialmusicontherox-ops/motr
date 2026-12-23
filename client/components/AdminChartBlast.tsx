@@ -115,8 +115,8 @@ export default function AdminChartBlast({
       title={midweek ? "Wednesday: midweek charts email" : "Saturday: weekly charts email"}
       description={
         midweek
-          ? "To all listeners and artists. Where the charts stand midweek, plus a nudge to vote in Battles. Once a day."
-          : "To all listeners and artists. Top Artists and AI Artists charts before the week closes, plus a nudge to vote in Battles. Once a day."
+          ? "Where the charts stand midweek. Goes to all listeners and artists, with a nudge to vote in Battles. Once a day at most."
+          : "The charts before the week closes. Goes to all listeners and artists, with Top Artists, AI Artists and a nudge to vote in Battles. Once a day at most."
       }
     >
       <div className="flex flex-wrap items-center gap-2">

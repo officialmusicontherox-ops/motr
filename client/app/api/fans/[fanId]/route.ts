@@ -90,7 +90,7 @@ export async function PATCH(req: NextRequest) {
    *
    * Taking it from the URL was an account takeover: attach your own address
    * to somebody else's listener id, then sign in with Google, which resolves
-   * an account by email, and their saves and badges are yours. Knowing an id
+   * an account by email, and their saves are yours. Knowing an id
    * was enough to do it.
    */
   const fanId = await getFanSession();

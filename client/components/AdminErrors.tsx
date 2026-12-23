@@ -73,7 +73,7 @@ export default function AdminErrors() {
   return (
     <AdminSection
       title="Errors"
-      description="Problems the app hit, on the server or in someone's browser."
+      description="Problems the app ran into."
       defaultOpen={false}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+/** The tallest unit asked for, and the shortest worth showing. */
+const TALLEST = 600;
+const SHORTEST = 250;
+
 declare global {
   interface Window {
     adsbygoogle?: unknown[];
@@ -47,9 +51,31 @@ export default function SideRail({
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  /**
+   * Where the ad sits and how tall it is, from the room under the header.
+   *
+   * It was centred on the window at a fixed 600, which on a laptop slid its
+   * top, and the "Sponsored" label with it, underneath the header. Measured
+   * once: the header only ever gets shorter afterwards (the sale banner being
+   * closed), and an ad must not change size after it has loaded.
+   */
+  const [box, setBox] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    if (!wide || box) return;
+    const id = window.requestAnimationFrame(() => {
+      const header = document.querySelector(".motr-header");
+      const top = Math.round(header?.getBoundingClientRect().bottom ?? 160) + 12;
+      // 24 for the label, 20 so it never touches the bottom of the window.
+      const height = Math.min(TALLEST, window.innerHeight - top - 44);
+      setBox({ top, height });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [wide, box]);
+  const fits = box !== null && box.height >= SHORTEST;
+
   useEffect(() => {
     // Never push into something that is not on screen with a real width.
-    if (!client || !slot || !wide) return;
+    if (!client || !slot || !wide || !fits) return;
     // Strict mode mounts twice in development; pushing the same slot twice
     // makes AdSense log "already have ads in them" and render nothing.
     if (pushed.current) return;
@@ -59,14 +85,15 @@ export default function SideRail({
     } catch {
       // A blocked or failed ad must never break the page.
     }
-  }, [client, slot, wide]);
+  }, [client, slot, wide, fits]);
 
-  if (!client || !slot || !wide) return null;
+  if (!client || !slot || !wide || !fits || !box) return null;
 
   return (
     <aside
       aria-label="Advertisement"
-      className={`pointer-events-auto fixed top-1/2 z-10 block -translate-y-1/2 ${
+      style={{ top: box.top }}
+      className={`pointer-events-auto fixed z-10 block ${
         side === "left" ? "left-6 2xl:left-10" : "right-6 2xl:right-10"
       }`}
     >
@@ -74,18 +101,18 @@ export default function SideRail({
           around 600px on a normal desktop, so the wider unit fits with room
           to spare and is worth appreciably more than a skyscraper. One
           responsive unit rather than two fixed ones, so the page makes a
-          single ad request either way. */}
-      <div className="border-edge bg-surface w-40 overflow-hidden rounded-xl border 2xl:w-[300px]">
+          single ad request either way. The 2px over each size is the border:
+          without it the unit had 158 to work with, too narrow for a 160 ad,
+          so Google sent 120s with a white strip beside them. */}
+      <div className="border-edge bg-surface w-[162px] overflow-hidden rounded-xl border 2xl:w-[302px]">
         <p className="motr-label text-muted/70 px-2 pb-1 pt-1.5 text-center text-[0.6rem]">
           Sponsored
         </p>
         <ins
           className="adsbygoogle block"
-          style={{ display: "block", width: "100%", height: 600 }}
+          style={{ display: "block", width: "100%", height: box.height }}
           data-ad-client={client}
           data-ad-slot={slot}
-          data-ad-format="vertical"
-          data-full-width-responsive="false"
         />
       </div>
     </aside>

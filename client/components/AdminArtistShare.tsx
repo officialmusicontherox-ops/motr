@@ -74,7 +74,7 @@ export default function AdminArtistShare() {
   return (
     <AdminSection
       title="Artist sharing report"
-      description="Not a send. Who is sending their own listeners over. Each new song's share card emails itself."
+      description="Which artists bring in their own listeners. This sends no email: each new song's share card goes out by itself."
       defaultOpen={false}
       badge={
         data && data.totals.untold > 0 ? (

@@ -13,6 +13,9 @@
   --motr-gold: #8a6d3a;
   --motr-gold-dim: #a1834d;
 
+  /* Neon is for music and voting; gold is for buttons and rewards. */
+  --motr-neon: #7a2fc0;
+
   --motr-green: #2f8f2a;
   --motr-red: #c02138;
 
@@ -38,6 +41,8 @@
   --motr-gold: #dcb55f;
   --motr-gold-dim: #a1834d;
 
+  --motr-neon: #c084ff;
+
   --motr-green: #47ca41;
   --motr-red: #d33249;
 
@@ -55,6 +60,7 @@
   --color-edge: var(--motr-border);
   --color-gold: var(--motr-gold);
   --color-gold-dim: var(--motr-gold-dim);
+  --color-neon: var(--motr-neon);
   --color-hot: var(--motr-green);
   --color-nope: var(--motr-red);
   --color-muted: var(--motr-muted);
@@ -219,6 +225,12 @@ body {
 .pb-nav-tall {
   padding-bottom: 9rem;
 }
+/* No tab bar on a laptop, so no room kept for one. The md: padding on the
+   page never won against the rules above, which left a dead band there. */
+@media (width >= 48rem) {
+  .pb-nav { padding-bottom: 1.5rem; }
+  .pb-nav-tall { padding-bottom: 4rem; }
+}
 
 .py-safe-6 {
   padding-top: 1.5rem;
@@ -290,20 +302,20 @@ html {
   }
 }
 
-/* ---------------------------------------------------------------------------
-   The gold edge that marks a badge being earned.
-   Around the viewport rather than around the card: by the time a badge
-   resolves the card that earned it has already left, so glowing "the card"
-   would decorate the next track instead, which earned nothing. */
-@keyframes motr-unlock-edge {
-  0%   { opacity: 0; }
-  7%   { opacity: 1; }
-  26%  { opacity: 0.45; }
-  40%  { opacity: 1; }
-  78%  { opacity: 0.92; }
-  100% { opacity: 0; }
-}
 
+/*
+ * The Discover card's edge: one line of neon in the logo's own colours, with
+ * a soft glow. One line and not the three rings a battle card wears, so the
+ * two screens belong together and Battles stays the loud one. A drag sets its
+ * own border and glow on the element, which take over from these.
+ */
+.neon-card {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--motr-surface), var(--motr-surface)) padding-box,
+    linear-gradient(135deg, #ff3d9a, #b45cff 50%, #38c6f4) border-box;
+  box-shadow: 0 0 20px rgba(180, 92, 255, 0.26);
+}
 
 /*
  * The battle panel, laid out by its own shape rather than the screen's.
@@ -358,6 +370,50 @@ html {
   .battle-text > div:first-child {
     padding-top: clamp(0px, calc(38svh - 18rem), 3rem);
   }
+}
+
+/* After a vote, a short screen had two rows of buttons and a link under the
+   cards, which crushed the cards to a strip. The link goes (Discover is in
+   the menu bar anyway) and the reveal gets its room. */
+@media (min-height: 32.01rem) and (max-height: 44rem) {
+  .battle-more { display: none; }
+}
+
+/* Two lines of title, a gap, two lines of note. */
+.battle-names {
+  min-height: 4.75rem;
+}
+/* A small phone, or a short laptop window. The note steps aside, since the
+   line at the top of the page already says it, and the button comes down a
+   size, so nothing lands on top of anything else. */
+@container (max-aspect-ratio: 1/1) and (min-height: 19.01rem) {
+  /* Before the vote only: room under the cover for the names, the play
+     button and the listening bar. The reveal has less to say. */
+  button.battle-cover {
+    width: min(100cqw, max(0px, calc(100cqh - 188px)));
+    height: min(100cqw, max(0px, calc(100cqh - 188px)));
+  }
+}
+@container (max-aspect-ratio: 1/1) and (min-width: 14rem) {
+  /* Wide enough for the note to take one line. */
+  .battle-names { min-height: 3.8rem; }
+}
+@container (max-aspect-ratio: 1/1) and (max-height: 19rem) {
+  /* The VS reaches into the right-hand card at this size. */
+  .battle-stage:not(.from-right) .battle-names { padding-left: 0.9rem; }
+  /* The same after the vote, on both cards, so the VS clears both titles. */
+  .battle-stage:not(.from-right) .battle-text > div:first-child:not(:has(.battle-names)) { padding-left: 0.9rem; }
+  .battle-stage.from-right .battle-text > div:first-child:not(:has(.battle-names)) { padding-right: 0.9rem; }
+  .battle-note { display: none; }
+  .battle-names { min-height: 2.5rem; }
+  .battle-play { width: 2.5rem; height: 2.5rem; }
+  .battle-listen { font-size: 0.6rem; letter-spacing: 0; }
+}
+@container (min-aspect-ratio: 1/1) and (max-height: 11.5rem) {
+  .battle-note { display: none; }
+  .battle-names { min-height: 0; }
+  .battle-names > p { -webkit-line-clamp: 1; }
+  .battle-play { width: 2.75rem; height: 2.75rem; }
 }
 
 /*
@@ -480,89 +536,6 @@ html {
   }
 }
 
-/*
- * Holiday lights around the screen edge: see components/HolidayLights.tsx.
- * Never takes a tap or a swipe, and sits under the menu and sheets. Kept to
- * the outer few pixels, clear of the notch and the home bar.
- */
-.holiday-lights {
-  position: fixed;
-  inset: 0;
-  z-index: 45;
-  pointer-events: none;
-  overflow: hidden;
-}
-.holiday-wire {
-  position: absolute;
-  background: rgba(46, 90, 52, 0.75);
-}
-.holiday-wire-top {
-  top: env(safe-area-inset-top);
-  left: 0;
-  right: 0;
-  height: 1px;
-}
-.holiday-wire-bottom {
-  bottom: env(safe-area-inset-bottom);
-  left: 0;
-  right: 0;
-  height: 1px;
-}
-.holiday-wire-left {
-  top: 0;
-  bottom: 0;
-  left: env(safe-area-inset-left);
-  width: 1px;
-}
-.holiday-wire-right {
-  top: 0;
-  bottom: 0;
-  right: env(safe-area-inset-right);
-  width: 1px;
-}
-.holiday-bulb {
-  position: absolute;
-  width: 5px;
-  height: 7px;
-  border-radius: 50% 50% 45% 45%;
-  animation-name: holiday-twinkle;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in-out;
-  animation-direction: alternate;
-  will-change: opacity;
-}
-/* Each bulb hangs inward off its wire, a few pixels at most. */
-.holiday-bulb-top {
-  top: 1px;
-  transform: translateX(-50%);
-}
-.holiday-bulb-bottom {
-  bottom: 1px;
-  transform: translateX(-50%) rotate(180deg);
-}
-.holiday-bulb-left {
-  left: 1px;
-  transform: translateY(-50%) rotate(-90deg);
-}
-.holiday-bulb-right {
-  right: 1px;
-  transform: translateY(-50%) rotate(90deg);
-}
-@keyframes holiday-twinkle {
-  from {
-    opacity: 0.3;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .holiday-bulb {
-    animation: none;
-    opacity: 0.85;
-  }
-}
-
 /* The chart's top ten, sized to the screen so the page never scrolls.
  * The rows share the height left under the controls, capped so they don't
  * balloon on a tall screen. A phone has one column of ten; from 48rem wide
@@ -609,6 +582,18 @@ html {
   }
   .chart-row { font-size: 0.875rem; }
   .motr-fill .motr-header-logo { height: 2.75rem; }
+}
+
+/*
+ * A page wider than the song card, kept clear of the ads in the gutters.
+ * Each side holds the ad (162px, 302px from 96rem), its margin to the window
+ * edge, and 24px of air so nobody reaching for a tile presses an ad.
+ */
+@media (width >= 80rem) {
+  .motr-between-rails { max-width: min(64rem, calc(100vw - 26.25rem)); }
+}
+@media (width >= 96rem) {
+  .motr-between-rails { max-width: min(64rem, calc(100vw - 45.75rem)); }
 }
 
 /* ---------------------------------------------------------------------------

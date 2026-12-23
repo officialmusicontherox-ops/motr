@@ -64,7 +64,7 @@ export default function AdminArtistNudges() {
   return (
     <AdminSection
       title="As needed: send more music email"
-      description="To artists who have not submitted in a while. Asks for their newest release."
+      description="Asks quiet artists for a new song. Goes to artists who have not submitted in a while."
       defaultOpen={false}
       badge={
         preview && preview.eligible > 0 ? (

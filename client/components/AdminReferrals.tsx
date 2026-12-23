@@ -86,7 +86,7 @@ export default function AdminReferrals() {
   return (
     <AdminSection
       title="Who is sending listeners"
-      description="Which artist's share card brought people in, and where those people came from."
+      description="Whose share card brought people in. Also shows where those people came from."
       defaultOpen={false}
     >
       <div className="flex flex-wrap gap-2">

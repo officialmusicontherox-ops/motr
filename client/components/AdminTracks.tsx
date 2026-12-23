@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import AdminSection, { Pager } from "./AdminSection";
+import { Chevron, Pause, Play } from "./icons";
 import { GENRES } from "@/lib/genres";
 
 type Track = {
@@ -55,6 +56,8 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
   const [confirming, setConfirming] = useState<Track | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
   const [linkDraft, setLinkDraft] = useState("");
+  /** The one row showing its controls. */
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -181,7 +184,7 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
     if (!res.ok) return;
     setFlash(
       action === "PULL"
-        ? `"${t.title}" pulled — fans won't be shown it again.`
+        ? `"${t.title}" pulled. Listeners won't be shown it again.`
         : `"${t.title}" is back in rotation.`
     );
     load();
@@ -191,7 +194,7 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
   return (
     <AdminSection
       title="Tracks"
-      description="Everything on the platform. Pull anything that shouldn't be playing."
+      description="Every song on MOTR. Tap one for its genre, AI vocals, stats and fixes. Pull anything that should not be playing."
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -211,7 +214,7 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search title or artist"
-            className="w-56 rounded-full border border-edge bg-surface px-4 py-2 text-sm outline-none transition focus:border-gold placeholder:text-neutral-600"
+            className="w-56 lg:w-80 rounded-full border border-edge bg-surface px-4 py-2 text-sm outline-none transition focus:border-gold placeholder:text-neutral-600"
           />
         </div>
       </div>
@@ -269,7 +272,7 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
           {q ? `Nothing matching "${q}".` : "Nothing here."}
         </p>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="border-edge divide-edge mt-4 divide-y overflow-hidden rounded-xl border">
           {tracks.map((t) => {
             // The gate runs on weighted votes, so progress has to be shown in
             // the same currency — otherwise a track reads as "40 of 75" while
@@ -277,53 +280,94 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
             const votes = t.weightedTotalVotes;
             const rate = votes ? t.weightedRightVotes / votes : 0;
             const people = t.fanRightSwipes + t.fanLeftSwipes;
+            const open = openRow === t.id;
+            const pull = t.status === "REJECTED" ? (
+                  <button
+                    disabled={busy === t.id}
+                    onClick={() => act(t, "RESTORE", "")}
+                    className="shrink-0 rounded-full bg-hot px-3 py-1 text-xs font-bold text-bg disabled:opacity-40"
+                  >
+                    Put back
+                  </button>
+                ) : (
+                  <button
+                    disabled={busy === t.id}
+                    onClick={() => setConfirming(t)}
+                    className="shrink-0 rounded-full border border-nope/40 px-3 py-1 text-xs font-medium text-nope transition hover:bg-nope/10 disabled:opacity-40"
+                  >
+                    Pull
+                  </button>
+                );
             return (
-              <li
-                key={t.id}
-                className="rounded-xl border border-edge bg-surface p-3 md:flex md:flex-wrap md:items-center md:gap-3"
-              >
-                <div className="flex min-w-0 items-start gap-3 md:contents">
+              <li key={t.id} className={`bg-surface px-3 py-2.5 ${open ? "" : "hover:bg-surface-2/50"}`}>
+                <div className="flex items-center gap-3">
                 <button
                   onClick={() => preview(t)}
-                  title="Listen — check the audio is right before pulling it"
-                  className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2"
+                  aria-label={playing === t.id ? `Pause ${t.title}` : `Play ${t.title}`}
+                  title="Listen before pulling it"
+                  className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-surface-2"
                 >
                   {t.artworkUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={t.artworkUrl} alt="" className="h-full w-full object-cover" />
                   )}
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-xs text-ink">
-                    {playing === t.id ? "❚❚" : "▶"}
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white">
+                    {playing === t.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   </span>
                 </button>
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{t.title}</p>
-                  <p className="flex flex-wrap items-center gap-2 truncate text-sm text-muted">
-                    {t.artistName}
-                    <span
-                      title={
-                        t.previewExpires
-                          ? "Deezer links expire after about a day — worth replacing with an iTunes one"
-                          : "iTunes links don't expire"
-                      }
-                      className={`rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold ${
-                        t.previewExpires
-                          ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                          : "border-edge text-muted"
-                      }`}
-                    >
-                      {t.previewSource}
-                      {t.previewExpires && " · expires"}
+                {/* One line each for the song and who made it. Everything you
+                    can change is one tap away, so a page of songs is a page
+                    of songs and not a page of menus. */}
+                <button
+                  onClick={() => setOpenRow(open ? null : t.id)}
+                  aria-expanded={open}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{t.title}</span>
+                    <span className="block truncate text-xs text-muted">{t.artistName}</span>
+                  </span>
+                  <span className="hidden w-40 shrink-0 truncate text-xs text-muted lg:block">
+                    {t.genre ?? "no genre set"}
+                  </span>
+                  <span className="flex shrink-0 justify-center lg:w-8">
+                  {t.aiGenerated === true && (
+                    <span className="border-gold/50 text-gold shrink-0 rounded-full border px-1.5 py-px text-[0.6rem] font-bold">
+                      AI
                     </span>
-                  </p>
-                  <label className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                  )}
+                  </span>
+                  {(t.genre === null || t.previewExpires) && (
+                    <span className="bg-nope h-2 w-2 shrink-0 rounded-full" title="Needs a look" />
+                  )}
+                  <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted lg:w-28">
+                    {votes === 0 ? (
+                      "--"
+                    ) : (
+                      <>
+                        <span className="text-ink font-semibold">{Math.round(rate * 100)}%</span>
+                        <span className="hidden lg:inline"> of {votes} vote{votes === 1 ? "" : "s"}</span>
+                      </>
+                    )}
+                  </span>
+                  <Chevron className={`text-muted h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+                </button>
+
+                {/* On a phone Pull is inside the row, so a scrolling thumb can't hit it. */}
+                <span className="hidden lg:block">{pull}</span>
+                </div>
+
+                {open && (
+                <div className="mt-3 space-y-3 border-t border-edge pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-xs text-muted">
                     <span className="sr-only">Genre for {t.title}</span>
                     <select
                       value={t.genre ?? ""}
                       disabled={busy === t.id}
                       onChange={(e) => setGenre(t, e.target.value)}
-                      className="rounded-md border border-edge bg-bg px-2 py-1 text-xs outline-none transition focus:border-gold disabled:opacity-40"
+                      className="rounded-md border border-edge bg-bg px-2 py-1.5 text-xs outline-none transition focus:border-gold disabled:opacity-40"
                     >
                       <option value="" disabled>
                         no genre set
@@ -341,7 +385,7 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
                       it. The first version was a button that cycled through
                       the three states, and it read as a status label rather
                       than a control — nobody would think to click it. */}
-                  <label className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
+                  <label className="flex items-center gap-1.5 text-xs text-muted">
                     <span className="sr-only">AI vocals for {t.title}</span>
                     <select
                       value={t.aiGenerated === null ? "" : t.aiGenerated ? "yes" : "no"}
@@ -352,7 +396,7 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
                           e.target.value === "yes" ? true : e.target.value === "no" ? false : null
                         )
                       }
-                      className={`rounded-md border bg-bg px-2 py-1 text-xs outline-none transition focus:border-gold disabled:opacity-40 ${
+                      className={`rounded-md border bg-bg px-2 py-1.5 text-xs outline-none transition focus:border-gold disabled:opacity-40 ${
                         t.aiGenerated === true ? "border-gold/50 text-gold" : "border-edge"
                       }`}
                     >
@@ -361,22 +405,19 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
                       <option value="no">AI vocals: no</option>
                     </select>
                   </label>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Added {new Date(t.addedAt).toLocaleDateString()} ·{" "}
-                    {t.submittedBy ? (
-                      <span className="text-gold">
-                        Submitted by {t.submittedBy.name} ({t.submittedBy.email})
-                      </span>
-                    ) : (
-                      "Catalog: no artist attached, so it exists to keep the feed full"
-                    )}
-                  </p>
-                </div>
-                </div>
+                <button
+                  onClick={() => {
+                    setFixing(fixing === t.id ? null : t.id);
+                    setLinkDraft("");
+                  }}
+                  className="shrink-0 rounded-full border border-edge px-3 py-1.5 text-xs text-muted transition hover:border-gold hover:text-gold"
+                >
+                  {fixing === t.id ? "Cancel" : "Fix track"}
+                </button>
+                <span className="lg:hidden">{pull}</span>
 
-                {/* Full width and left-aligned on a phone; a right-hand
-                    column only once the row is wide enough to hold one. */}
-                <div className="mt-3 text-xs text-muted md:mt-0 md:shrink-0 md:text-right">
+                </div>
+                <div className="space-y-0.5 text-xs text-muted">
                   <p className="tabular-nums">
                     {votes === 0
                       ? "no votes yet"
@@ -411,40 +452,39 @@ export default function AdminTracks({ onChanged }: { onChanged: () => void }) {
                   ) : (
                     <p className="text-muted/70 italic">no listen data yet</p>
                   )}
-                  {t.votesThisWeek > 0 && <p>{t.votesThisWeek} vote(s) this week</p>}
+                  {t.votesThisWeek > 0 && <p>{t.votesThisWeek} vote{t.votesThisWeek === 1 ? "" : "s"} this week</p>}
                 </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-0 md:contents">
-                <button
-                  onClick={() => {
-                    setFixing(fixing === t.id ? null : t.id);
-                    setLinkDraft("");
-                  }}
-                  className="shrink-0 rounded-full border border-edge px-3 py-1.5 text-xs text-muted transition hover:border-gold hover:text-gold"
-                >
-                  {fixing === t.id ? "Cancel" : "Fix track"}
-                </button>
-
-                {t.status === "REJECTED" ? (
-                  <button
-                    disabled={busy === t.id}
-                    onClick={() => act(t, "RESTORE", "")}
-                    className="shrink-0 rounded-full bg-hot px-4 py-1.5 text-sm font-bold text-bg disabled:opacity-40"
-                  >
-                    Put back
-                  </button>
-                ) : (
-                  <button
-                    disabled={busy === t.id}
-                    onClick={() => setConfirming(t)}
-                    className="shrink-0 rounded-full border border-nope/40 px-4 py-1.5 text-sm font-medium text-nope transition hover:bg-nope/10 disabled:opacity-40"
-                  >
-                    Pull
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs text-muted">
+                    Added {new Date(t.addedAt).toLocaleDateString()} ·{" "}
+                    {t.submittedBy ? (
+                      <span className="text-gold">
+                        Submitted by {t.submittedBy.name} ({t.submittedBy.email})
+                      </span>
+                    ) : (
+                      "Catalog: no artist attached, so it exists to keep the feed full"
+                    )}
+                  </p>
+                    <span
+                      title={
+                        t.previewExpires
+                          ? "Deezer links expire after about a day — worth replacing with an iTunes one"
+                          : "iTunes links don't expire"
+                      }
+                      className={`rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold ${
+                        t.previewExpires
+                          ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                          : "border-edge text-muted"
+                      }`}
+                    >
+                      {t.previewSource}
+                      {t.previewExpires && " · expires"}
+                    </span>
+                </div>
+                </div>
                 )}
-                </div>
-                {fixing === t.id && (
-                  <div className="w-full border-t border-edge pt-3">
+                {open && fixing === t.id && (
+                  <div className="mt-3 w-full border-t border-edge pt-3">
                     <label className="block text-xs text-muted">
                       <strong className="text-ink">Spotify link</strong> — fixes a track
                       matched to the wrong recording: re-reads title, artist, artwork and

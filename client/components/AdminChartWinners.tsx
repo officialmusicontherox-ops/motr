@@ -127,7 +127,7 @@ export default function AdminChartWinners() {
   return (
     <AdminSection
       title="Sunday: weekly winners and article links"
-      description="Two winners a week from 22 November, Top Artists and AI Artists, each with a write-up on Music On The Rox. The email goes out once both links are in."
+      description="Paste this week's two write-up links. There are two winners a week, Top Artists and AI Artists, each with a write-up on Music On The Rox. The email goes out once both links are in."
       defaultOpen={false}
       badge={
         pending > 0 ? (

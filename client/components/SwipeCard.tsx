@@ -287,7 +287,7 @@ export default function SwipeCard({
               }
             : {}),
         }}
-        className="border-edge bg-surface relative flex min-h-0 flex-1 cursor-grab flex-col overflow-hidden rounded-[28px] border shadow-2xl active:cursor-grabbing"
+        className="neon-card relative flex min-h-0 flex-1 cursor-grab flex-col overflow-hidden rounded-[28px] active:cursor-grabbing"
       >
         {/* Inner wash, from the edge the card is heading toward. Sits above
             the artwork but below the stamps and controls, and never takes a
@@ -356,7 +356,7 @@ export default function SwipeCard({
             card, and pushes the Nope/Like buttons off the bottom of the
             screen where nothing can scroll them back. A hard ceiling in svh
             means the controls always have room, whatever the phone. */}
-        <div className="bg-bg relative flex max-h-[34svh] min-h-0 flex-1 justify-center overflow-hidden sm:max-h-[40svh] md:max-h-none md:w-1/2 md:flex-none">
+        <div className="bg-bg relative flex max-h-[34svh] min-h-0 flex-1 grow-[99] justify-center md:grow-0 overflow-hidden sm:max-h-[40svh] md:max-h-none md:w-1/2 md:flex-none">
           {/* The same cover, blurred and enlarged, behind the real one, so a
               square picture in a wider box sits on its own colours instead of
               two black bars. The wide layout fills the box already. */}
@@ -395,7 +395,9 @@ export default function SwipeCard({
         {/* min-w-0 is load-bearing: a flex item will not shrink below its
             content width without it, so the truncate on the title below never
             fired and a long title ran under the card's overflow-hidden edge. */}
-        <div className="min-w-0 shrink-0 px-5 pb-3 pt-2 md:flex md:flex-1 md:flex-col md:justify-center md:px-7">
+        {/* Takes whatever height the capped artwork leaves, so the play button
+            sits in the middle of that room instead of above a gap. */}
+        <div className="flex min-w-0 shrink-0 grow flex-col px-5 pb-3 pt-2 md:flex-1 md:justify-center md:px-7">
           {/* The title is the only thing a listener is given, so on the wide
               layout it wraps to two lines rather than being cut: there is
               vertical room there and no reason to spend the title on it.
@@ -425,28 +427,28 @@ export default function SwipeCard({
 
           {track.genre && (
             <div className="mt-2 flex flex-wrap gap-2">
-              <span className="border-gold/50 text-gold rounded-full border px-2.5 py-0.5 text-[0.65rem] font-medium">
+              <span className="border-neon/50 text-neon rounded-full border px-2.5 py-0.5 text-[0.65rem] font-medium">
                 {track.genre}
               </span>
             </div>
           )}
 
-          {/* Play control with the gold progress ring from the comp. */}
-          <div className="mt-3 flex justify-center">
+          {/* Play control, its ring filling in neon as the clip runs. */}
+          <div className="mt-3 flex grow items-center justify-center md:grow-0">
             <button
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? "Pause" : "Play"}
-              className="relative flex h-16 w-16 items-center justify-center"
+              className="relative flex size-[clamp(4rem,calc(14svh-2rem),6rem)] items-center justify-center md:size-20"
             >
               <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-                <circle cx="50" cy="50" r="46" fill="none" stroke="#2a2a2a" strokeWidth="4" />
+                <circle cx="50" cy="50" r="46" fill="none" stroke="var(--motr-border)" strokeWidth="4" />
                 <circle
                   cx="50"
                   cy="50"
                   r="46"
                   fill="none"
-                  stroke="var(--motr-gold)"
+                  stroke="var(--motr-neon)"
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray={2 * Math.PI * 46}
@@ -454,7 +456,7 @@ export default function SwipeCard({
                 />
               </svg>
               <span className="flex flex-col items-center leading-none">
-                {isPlaying ? <Pause /> : <Play />}
+                {isPlaying ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7" />}
                 <span className="text-muted mt-1.5 text-[11px] tabular-nums">
                   {fmt(currentTime)}
                 </span>

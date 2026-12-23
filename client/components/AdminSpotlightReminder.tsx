@@ -84,7 +84,7 @@ export default function AdminSpotlightReminder() {
   return (
     <AdminSection
       title="As needed: Spotlights left email"
-      description="To listeners holding Spotlights, saying how many they have left."
+      description="Tells listeners how many they have left."
     >
       {error && <p className="text-nope mb-3 text-sm">{error}</p>}
 

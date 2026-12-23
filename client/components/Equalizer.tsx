@@ -27,7 +27,7 @@ export default function Equalizer({
       {Array.from({ length: bars }).map((_, i) => (
         <span
           key={i}
-          className="bg-gold w-[0.16em] flex-1 origin-bottom rounded-full"
+          className="bg-neon w-[0.16em] flex-1 origin-bottom rounded-full"
           style={{
             height: "100%",
             animation: `motr-bar ${timings[i % timings.length]}ms ease-in-out ${i * 110}ms infinite`,

@@ -1,5 +1,4 @@
 import PageNav from "@/components/PageNav";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowOut, Disc, Note } from "@/components/icons";
 
@@ -23,16 +22,7 @@ export default function ContactPage() {
       <PageNav />
 
       <header className="border-edge border-b px-6 py-8 text-center">
-        <Link href="/" aria-label="MOTR home" className="inline-block">
-          <Image
-            src="/motr-logo.png"
-            alt="MOTR"
-            width={1000}
-            height={550}
-            className="mx-auto h-16 w-auto"
-          />
-        </Link>
-        <h1 className="font-display mt-6 text-4xl uppercase tracking-wide">Get in touch</h1>
+        <h1 className="font-display text-4xl uppercase tracking-wide">Get in touch</h1>
         <p className="text-muted mx-auto mt-2 max-w-md text-sm leading-relaxed">
           One inbox, read by a real person. Artists and listeners both welcome.
         </p>

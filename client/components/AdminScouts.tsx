@@ -91,7 +91,7 @@ export default function AdminScouts() {
   return (
     <AdminSection
       title="A&amp;R access"
-      description="Labels and scouts who can see how tracks perform blind. Invite-only, and revocable at any time."
+      description="Who can see how songs do blind. Labels and scouts, by invite only. You can remove anyone at any time."
       defaultOpen={false}
       badge={
         active > 0 ? (

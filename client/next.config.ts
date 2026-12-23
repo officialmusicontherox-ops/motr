@@ -37,7 +37,13 @@ const nextConfig: NextConfig = {
   // /artist, and the two were constantly confused. It is /submit now; the
   // old address forwards, query and all, so every link already sent works.
   async redirects() {
-    return [{ source: "/artists", destination: "/submit", permanent: true }];
+    return [
+      { source: "/artists", destination: "/submit", permanent: true },
+      // Listener badges were removed on 22 Dec 2026. Links people had already
+      // shared or saved land on Discover instead of an error page.
+      { source: "/badges", destination: "/", permanent: true },
+      { source: "/b/:path*", destination: "/", permanent: true },
+    ];
   },
   async headers() {
     return [

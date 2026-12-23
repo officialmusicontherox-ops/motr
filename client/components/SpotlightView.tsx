@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { fetchUntil, pause } from "@/lib/quietFetch";
 import Image from "next/image";
 import MotrShell from "./MotrShell";
-import { CAP_PLACES, SALE, SLOTS, saleOn } from "@/lib/spotlightBundles";
+import { CAP_PLACES, SLOTS } from "@/lib/spotlightBundles";
 import ArtistSheet from "./ArtistSheet";
 import SpotlightOffer from "./SpotlightOffer";
 
@@ -69,7 +69,7 @@ export default function SpotlightView() {
 
   return (
     <MotrShell fill>
-      <div className="flex min-h-0 w-full max-w-5xl flex-1 flex-col">
+      <div className="flex min-h-0 w-full max-w-5xl flex-1 motr-between-rails flex-col">
         <h1 className="font-display shrink-0 text-center text-xl uppercase tracking-wide md:text-2xl">
           Spotlight
         </h1>
@@ -90,15 +90,6 @@ export default function SpotlightView() {
               ? `You have ${credits} Spotlight${credits === 1 ? "" : "s"}`
               : "Get Spotlights"}
           </button>
-          {/* One line, so the grid of tiles below keeps its room. */}
-          {saleOn() && (
-            <button
-              onClick={() => setOffer(true)}
-              className="text-gold text-[0.7rem] font-semibold"
-            >
-              {SALE.name}: {SALE.offer} through {SALE.endsLabel}
-            </button>
-          )}
         </div>
 
         {/* Ten places. On a laptop they are five by two and the two rows

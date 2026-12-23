@@ -162,7 +162,7 @@ export default function AdminBulkSubmit() {
   return (
     <AdminSection
       title="Add songs in bulk"
-      description="Works like the submit page, with no hourly limit. Songs already on MOTR and anyone who unsubscribed are skipped. Leave an email blank to use the one above."
+      description="Submit many songs at once. Works like the submit page, with no hourly limit. Songs already on MOTR and anyone who unsubscribed are skipped. Leave an email blank to use the one above."
     >
       <div className="space-y-2">
         {rows.map((r, i) => {

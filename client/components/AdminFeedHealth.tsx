@@ -185,7 +185,7 @@ export default function AdminFeedHealth() {
   return (
     <AdminSection
       title="Feed health"
-      description="Checks every track still has audio — and that the audio is the right recording."
+      description="Checks every song still plays. Also checks the audio is the right recording."
       defaultOpen={false}
       badge={
         report ? (

@@ -45,7 +45,7 @@ export default function AdminSecurity() {
   return (
     <AdminSection
       title="Security"
-      description="Sign-in attempts on this dashboard. Five failures from one address locks it for 15 minutes."
+      description="Who tried to sign in here. Five failures from one address locks it for 15 minutes."
       defaultOpen={false}
       badge={
         failed > 0 ? (

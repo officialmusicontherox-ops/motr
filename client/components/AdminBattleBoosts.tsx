@@ -89,7 +89,7 @@ export default function AdminBattleBoosts() {
   return (
     <AdminSection
       title="Battle Boosts"
-      description="Give a song a free extra battle, and see every boost that is waiting or matched. Matched Sunday to Wednesday with an artist still waiting, any genre, AI only against AI"
+      description="Give a song a free extra battle. Also shows every boost waiting or matched. They are matched Sunday to Wednesday with an artist still waiting, in any genre, and AI only against AI."
     >
       <form onSubmit={search} className="flex gap-2">
         <input

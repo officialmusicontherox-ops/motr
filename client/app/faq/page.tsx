@@ -1,6 +1,5 @@
 import PageNav from "@/components/PageNav";
 import { BUNDLES, CAP_PLACES, SLOTS, SPOTLIGHT_SPAN, price } from "@/lib/spotlightBundles";
-import Image from "next/image";
 import Link from "next/link";
 import { Disc } from "@/components/icons";
 
@@ -35,7 +34,7 @@ const STEPS = [
 const FAQS = [
   {
     q: "Do I need an account to listen?",
-    a: "Yes. Like any music app, MOTR asks you to sign in once on each device, and it's free. Continue with Google, or if you don't use Google, enter your email and we'll send you a sign-in link. There's no password to remember. If someone sent you a song or a battle, you'll go straight to it once you're signed in. Your saves, votes and badges follow you to any device you sign in on.",
+    a: "Yes. Like any music app, MOTR asks you to sign in once on each device, and it's free. Continue with Google, or if you don't use Google, enter your email and we'll send you a sign-in link. There's no password to remember. If someone sent you a song or a battle, you'll go straight to it once you're signed in. Your saves and votes follow you to any device you sign in on.",
   },
   {
     q: "Does it cost anything?",
@@ -105,10 +104,7 @@ export default function FaqPage() {
     <main className="bg-bg min-h-screen pb-24">
       <PageNav />
       <header className="border-edge border-b px-6 py-8 text-center">
-        <Link href="/" aria-label="MOTR home" className="inline-block">
-          <Image src="/motr-logo.png" alt="MOTR" width={1000} height={550} className="mx-auto h-16 w-auto" />
-        </Link>
-        <h1 className="font-display mt-6 text-4xl uppercase tracking-wide">How it works</h1>
+        <h1 className="font-display text-4xl uppercase tracking-wide">How it works</h1>
         <p className="text-muted mx-auto mt-2 max-w-md text-sm">
           Good songs lose to good marketing every day. This is an attempt to flip that.
         </p>

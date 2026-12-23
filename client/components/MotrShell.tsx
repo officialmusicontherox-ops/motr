@@ -5,7 +5,6 @@ import { FULL_LISTEN_MS } from "@/lib/economics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import HolidayLights from "./HolidayLights";
 import MotrMenu from "./MotrMenu";
 import InstallApp from "./InstallApp";
 import SaleBanner from "./SaleBanner";
@@ -13,7 +12,6 @@ import { Bolt, Bookmark, Disc, Menu, Waveform, Note } from "./icons";
 import PullToRefresh from "./PullToRefresh";
 import SideRail from "./SideRail";
 import { useUnseenSaves } from "@/lib/savedCount";
-import { useUnseenBadges } from "@/lib/badgeNotices";
 
 /**
  * Ad slots for the desktop gutters.
@@ -86,11 +84,9 @@ export default function MotrShell({
 }: {
   children: React.ReactNode;
   /**
-   * False on a page that carries its own lettering, to leave the logo off
-   * on a phone. Battles has the BATTLES mark in the same neon, and on a
-   * phone the two stack directly on top of each other, which was one piece
-   * of neon too many. On a laptop the nav row sits between them and the
-   * logo stays.
+   * False on a page that carries its own lettering. Battles has the BATTLES
+   * mark in the same neon, and the two stacked one above the other was one
+   * piece of neon too many. Discover, first in the nav, is the way home.
    */
   logo?: boolean;
   clip?: { currentTime: number; duration: number } | null;
@@ -105,7 +101,6 @@ export default function MotrShell({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const savedCount = useUnseenSaves();
-  const badgeCount = useUnseenBadges();
   const pct = clip
     ? Math.min(100, (clip.currentTime / (clip.duration || 30)) * 100)
     : 0;
@@ -148,7 +143,6 @@ export default function MotrShell({
       }`}
     >
       <MotrMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
-      <HolidayLights />
       <InstallApp />
       <SaleBanner />
 
@@ -158,7 +152,7 @@ export default function MotrShell({
           fill ? "pt-2" : ""
         }`}
       >
-        <Link href="/" aria-label="MOTR home" className={logo ? "" : "hidden md:block"}>
+        <Link href="/" aria-label="MOTR home" className={logo ? "" : "hidden"}>
           <Image
             src="/motr-logo.png"
             alt="MOTR"
@@ -171,7 +165,9 @@ export default function MotrShell({
 
         {/* Desktop gets a real nav row. A fixed bottom bar is a phone idiom —
             on a laptop it strands the controls at the bottom of a big screen. */}
-        <nav className="motr-header-nav border-edge mt-3 hidden w-full max-w-2xl items-center justify-center gap-1 border-t pt-2 md:flex">
+        <nav className={`motr-header-nav border-edge hidden w-full max-w-2xl items-center justify-center gap-1 md:flex ${
+            logo ? "mt-3 border-t pt-2" : ""
+          }`}>
           {TABS.map(({ href, label, Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
@@ -200,12 +196,8 @@ export default function MotrShell({
               menuOpen ? "bg-surface-2 text-gold" : "text-muted hover:text-ink"
             }`}
           >
-            {/* Badges moved into the menu, so its unread count moves with
-                it. Without this a new badge would unlock silently. Pinned to
-                the icon like Saved's, or it floats to the bar's corner. */}
             <span className="relative flex items-center">
               <Menu className="h-4 w-4" />
-              {badgeCount > 0 && <SavedBadge count={badgeCount} />}
             </span>
             Menu
           </button>
@@ -324,7 +316,6 @@ export default function MotrShell({
             >
               <span className="relative flex items-center">
                 <Menu className="h-[18px] w-[18px]" />
-                {badgeCount > 0 && <SavedBadge count={badgeCount} />}
               </span>
               Menu
               <span

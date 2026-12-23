@@ -77,7 +77,7 @@ export default function AdminBattleReports() {
   const newestFirst = report ? [...report.series].reverse() : [];
 
   return (
-    <AdminSection title="Battle statistics" description="How battles are moving, by day, week, month or year.">
+    <AdminSection title="Battle statistics" description="Battle votes by day, week, month or year.">
       <div className="flex flex-wrap items-center gap-2">
         {PERIODS.map((p) => (
           <button

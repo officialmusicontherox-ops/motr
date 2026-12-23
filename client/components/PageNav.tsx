@@ -21,7 +21,7 @@ export default function PageNav() {
       </Link>
 
       <Link href="/" aria-label="MOTR home" className="shrink-0">
-        <Image src="/motr-logo.png" alt="MOTR" width={1000} height={550} className="h-11 w-auto" />
+        <Image src="/motr-logo-small.png" alt="MOTR" width={400} height={218} className="h-11 w-auto" />
       </Link>
     </div>
   );

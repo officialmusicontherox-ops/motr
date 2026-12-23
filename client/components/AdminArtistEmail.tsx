@@ -29,7 +29,7 @@ export default function AdminArtistEmail() {
   }
 
   return (
-    <AdminSection title="Change an artist's email address" description="Not a send. Search an artist and correct the address on file.">
+    <AdminSection title="Change an artist's email address" description="Correct the address on file. Search for the artist, then type the new one. This sends no email.">
       <form onSubmit={search} className="flex gap-2">
         <input
           value={q}

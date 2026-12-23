@@ -62,7 +62,7 @@ export default function AdminTraffic() {
   return (
     <AdminSection
       title="Traffic"
-      description="Everyone who loaded a page, including the ones who never pressed anything. Counting started when this was switched on, so it is not backdated."
+      description="Everyone who opened a page. That includes people who never pressed anything. Counting started when this was switched on, so earlier visits are not in it."
     >
       {err && <p className="text-nope mt-2 text-sm">{err}</p>}
       {!d && !err && <p className="text-muted mt-2 text-sm">Loading...</p>}

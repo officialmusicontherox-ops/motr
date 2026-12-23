@@ -9,12 +9,11 @@ import { GENRES, shortGenre } from "@/lib/genres";
 import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
 import SaveEmailPrompt, { savePromptDismissed } from "./SaveEmailPrompt";
 import GenrePicker from "./GenrePicker";
-import { Disc, Note, Seal } from "./icons";
+import { Disc, Note } from "./icons";
 import Equalizer from "./Equalizer";
 import type { Fan, Track } from "@/lib/types";
 import { bumpSavedCount, savedTotal } from "@/lib/savedCount";
 import { saveMoment } from "@/lib/saveMoment";
-import { newlyEarned } from "@/lib/badgeNotices";
 import { safeLocal, safeSession } from "@/lib/storage";
 import { fetchUntil } from "@/lib/quietFetch";
 
@@ -90,8 +89,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
   const [track, setTrack] = useState<Track | null | undefined>(undefined);
   const [pending, setPending] = useState(false);
   /** The track just kept, named while the next one loads. */
-  /** A badge just earned, shown on its own timer rather than inside the gap. */
-  const [unlocked, setUnlocked] = useState<string | null>(null);
   /** Spotlights this listener is holding. A swipe up spends one. */
   const [credits, setCredits] = useState(0);
   const [needCredits, setNeedCredits] = useState(false);
@@ -110,8 +107,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
     artistName: string;
     /** Filled in once the server says where they landed. */
     note?: string | null;
-    /** A badge that this save just earned, announced once. */
-    unlocked?: string | null;
   } | null>(null);
   const [savedCount, setSavedCount] = useState(0);
   // Asked after the first save, never before, and never twice.
@@ -219,14 +214,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       .catch(() => {});
   }, [fan.id, refreshKey]);
 
-  // Held long enough to read, and independent of whether the next track has
-  // arrived. Tying it to the loading gap meant it was a race against the feed,
-  // and the feed won every time.
-  useEffect(() => {
-    if (!unlocked) return;
-    const t = setTimeout(() => setUnlocked(null), 3600);
-    return () => clearTimeout(t);
-  }, [unlocked]);
 
   /**
    * Coming back from checkout.
@@ -327,20 +314,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       });
       setJustSaved((prev) => (prev ? { ...prev, note } : prev));
 
-      // Deliberately not awaited. It runs alongside the fetch for the next
-      // track, so the notice lands inside a gap that already exists rather
-      // than adding one, and a failure here never holds up a swipe.
-      void fetch(`/api/fans/achievements`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((a) => {
-          if (!a?.badges) return;
-          const earned = a.badges.filter((b: { earned: boolean }) => b.earned);
-          const fresh = newlyEarned(earned.map((b: { id: string }) => b.id));
-          if (!fresh.length) return;
-          const name = earned.find((b: { id: string }) => b.id === fresh[0])?.name;
-          if (name) setUnlocked(name);
-        })
-        .catch(() => {});
       setSavedCount((c) => {
         const next = c + 1;
         // The moment they have something worth keeping. Not on arrival,
@@ -416,40 +389,6 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
 
       {/* A track clearing the fan vote is the whole point of the app —
           give it a moment rather than a quiet toast. */}
-
-      {/* The whole screen edge, for the moment it happens. */}
-      {unlocked && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0 z-30"
-          style={{
-            // Deep enough to be seen rather than noticed afterwards. The
-            // first version was a 3px ring with a 60px glow, which on a phone
-            // is a hairline: it read as a rendering artefact, not an event.
-            animation: "motr-unlock-edge 3400ms ease-out forwards",
-            boxShadow: [
-              "inset 0 0 0 7px var(--color-gold)",
-              "inset 0 0 44px 2px var(--color-gold)",
-              "inset 0 0 190px -28px var(--color-gold)",
-            ].join(", "),
-          }}
-        />
-      )}
-
-      {/* Over the feed, not inside it, so it survives the next card arriving. */}
-      {unlocked && (
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-5 pt-4">
-          <div className="border-gold bg-surface flex items-center gap-3 rounded-2xl border px-5 py-3 shadow-2xl">
-            <span className="bg-gold/15 text-gold flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-              <Seal className="h-5 w-5" />
-            </span>
-            <p className="text-sm">
-              <span className="motr-label text-gold block">Badge unlocked</span>
-              <span className="font-semibold">{unlocked}</span>
-            </p>
-          </div>
-        </div>
-      )}
 
 
       {/* Not while an ad is up. The next track loads behind the ad, and this

@@ -14,27 +14,6 @@ type IconProps = { className?: string };
  * Replaced a crown, which said nothing about music and read as a badge or a
  * ranking. A record is unmistakable at any size and doesn't imply hierarchy.
  */
-/**
- * The badge mark.
- *
- * A struck seal rather than a crown. A crown says someone was awarded
- * something by somebody above them, which is the opposite of what these are:
- * they are earned by listening, and nobody hands them out.
- */
-export function Seal({ className = "h-5 w-5" }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M12 2.4 20.3 7.2v9.6L12 21.6 3.7 16.8V7.2L12 2.4Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="3.1" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function Disc({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
@@ -350,5 +329,64 @@ export function Flag({ className = "h-4 w-4" }: IconProps) {
     <Stroke className={className}>
       <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
     </Stroke>
+  );
+}
+
+/** Two people: artists, or everyone. */
+export function Users({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.6 2.9-5.8 6.5-5.8s6.5 2.2 6.5 5.8M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.7 3.5 2.6 3.5 5.4" />
+    </Stroke>
+  );
+}
+
+/** A calendar: today. */
+export function Calendar({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </Stroke>
+  );
+}
+
+/** A dollar in a coin: money. */
+export function Dollar({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15 9.2c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2.1 0 3 6 1.4 6 4.4 0 1.3-1.3 2.1-3 2.1-1.5 0-2.7-.6-3.1-1.7M12 6v12" />
+    </Stroke>
+  );
+}
+
+/** A turning arrow: load again. */
+export function Refresh({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5" />
+    </Stroke>
+  );
+}
+
+/** Points down; turn it for the other ways. */
+export function Chevron({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Stroke>
+  );
+}
+
+/** Three dots: more. */
+export function More({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <circle cx="5" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="19" cy="12" r="1.8" />
+    </svg>
   );
 }

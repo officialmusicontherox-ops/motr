@@ -1,5 +1,4 @@
 import PageNav from "@/components/PageNav";
-import Image from "next/image";
 import Link from "next/link";
 
 export const metadata = {
@@ -300,16 +299,7 @@ export default function PrivacyPage() {
       <PageNav />
 
       <header className="border-edge border-b px-6 py-10 text-center">
-        <Link href="/" aria-label="MOTR home" className="inline-block">
-          <Image
-            src="/motr-logo.png"
-            alt="MOTR"
-            width={1000}
-            height={550}
-            className="mx-auto h-16 w-auto"
-          />
-        </Link>
-        <h1 className="font-display mt-6 text-4xl uppercase tracking-wide">Privacy Policy</h1>
+        <h1 className="font-display text-4xl uppercase tracking-wide">Privacy Policy</h1>
         <p className="text-muted mt-2 text-xs uppercase tracking-widest">
           Last updated {UPDATED}
         </p>

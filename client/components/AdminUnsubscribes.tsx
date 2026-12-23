@@ -102,7 +102,7 @@ export default function AdminUnsubscribes() {
   return (
     <AdminSection
       title={`Unsubscribes${data?.fresh ? ` (${data.fresh} new)` : ""}`}
-      description="Artists who have come off the email list, and taking someone off who asked by reply instead of using the link."
+      description="Artists who left the email list. You can also take off someone who asked by reply instead of using the link."
       defaultOpen={false}
     >
       <p className="border-nope/40 bg-nope/5 text-muted mb-4 rounded-xl border p-3 text-sm leading-relaxed">

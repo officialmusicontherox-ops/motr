@@ -69,7 +69,7 @@ export default function AdminArtistUpdates() {
   return (
     <AdminSection
       title="As needed: save milestone email"
-      description="To artists whose song passed a milestone. Asks them to send their own fans over. No numbers in the email."
+      description="To artists whose song passed a milestone. Asks them to send their own fans over. There are no numbers in the email."
       defaultOpen={false}
       badge={
         preview && preview.artists > 0 ? (

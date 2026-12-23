@@ -459,7 +459,7 @@ export default function BattleView() {
           >
             {/* The same pill the Discover card carries. */}
             <p className="mt-2 flex shrink-0 justify-center">
-              <span className="border-gold/40 text-gold rounded-full border px-3 py-0.5 text-[0.68rem] font-semibold uppercase tracking-widest">
+              <span className="border-neon/50 text-neon rounded-full border px-3 py-0.5 text-[0.68rem] font-semibold uppercase tracking-widest">
                 {(() => {
                   const g = battle?.genre ?? reveal?.genre;
                   const gB = battle ? battle.genreB : reveal?.genreB;
@@ -547,7 +547,7 @@ export default function BattleView() {
                 {/* On a two-genre boost battle, the genre of the song they picked. */}
                 {(reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre) && (
                   <>
-                    <div className="mt-5 flex w-full items-center gap-3" aria-hidden>
+                    <div className="battle-more mt-5 flex w-full items-center gap-3" aria-hidden>
                       <span className="bg-edge h-px flex-1" />
                       <span className="text-muted text-[0.65rem] uppercase tracking-widest">or</span>
                       <span className="bg-edge h-px flex-1" />
@@ -556,7 +556,7 @@ export default function BattleView() {
                       href={`/?genre=${encodeURIComponent(
                         reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre
                       )}`}
-                      className="border-edge text-ink hover:border-gold hover:text-gold mt-4 flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold transition"
+                      className="battle-more border-edge text-ink hover:border-gold hover:text-gold mt-4 flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold transition"
                     >
                       Hear more {shortGenre(reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre)} in Discover
                       <span aria-hidden>&rarr;</span>
@@ -758,10 +758,14 @@ function Panel({
                 </button>
                 <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 px-3 py-2.5 text-white battle-text">
                   <div className="min-w-0">
+                    {/* Holds two lines of title and two of note whatever the
+                        song is called, so both play buttons line up. */}
+                    <div className="battle-names">
                     <p className="line-clamp-2 text-sm font-semibold leading-snug">{open?.title}</p>
                     {/* Said out loud, as on Discover, because a missing name
                         otherwise reads as something broken. */}
-                    <p className="mt-1 text-[0.68rem] text-neutral-500">Artist shown after you vote</p>
+                    <p className="battle-note mt-1 text-xs leading-snug text-neutral-300">Artist shown after you vote</p>
+                    </div>
                   </div>
 
                   {/* The play button, in the room between the title and the
@@ -773,7 +777,7 @@ function Panel({
                       aria-label={
                         playing ? `Pause ${open?.title ?? "song"}` : `Play ${open?.title ?? "song"}`
                       }
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 bg-black/60 text-white transition active:scale-95 md:h-14 md:w-14"
+                      className="battle-play flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 bg-black/60 text-white transition active:scale-95 md:h-14 md:w-14"
                       style={{ borderColor: tube.edge, boxShadow: `0 0 14px rgba(${tube.glow}, 0.6)` }}
                     >
                       {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
@@ -796,8 +800,8 @@ function Panel({
                       />
                     </div>
                     <p
-                      className="mt-1.5 text-[0.62rem] font-semibold uppercase tracking-widest"
-                      style={{ color: playing || heard ? tube.edge : "#737373" }}
+                      className="battle-listen mt-1.5 whitespace-nowrap text-[0.68rem] font-semibold uppercase tracking-wide"
+                      style={{ color: playing || heard ? tube.edge : "#c4c4c4" }}
                     >
                       {playing ? "Playing" : heard ? "Played ✓" : "Tap play to listen"}
                     </p>

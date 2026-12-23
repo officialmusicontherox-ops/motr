@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Chevron } from "./icons";
 
 /**
  * One panel of the admin dashboard.
@@ -59,7 +60,9 @@ export default function AdminSection({
   const hasMore = Boolean(description && short !== description.trim());
 
   return (
-    <section ref={box} className="border-edge bg-surface/40 mt-4 scroll-mt-[calc(4rem+env(safe-area-inset-top))] rounded-2xl border">
+    <section ref={box} className={`border-edge bg-surface/40 mt-4 min-w-0 scroll-mt-[calc(4rem+env(safe-area-inset-top))] rounded-2xl border ${
+        open ? "lg:col-span-2" : ""
+      }`}>
       <div
         className={`bg-bg/95 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 flex items-start gap-2 rounded-t-2xl px-4 py-3.5 backdrop-blur ${
           open ? "border-edge border-b" : "rounded-b-2xl"
@@ -75,11 +78,9 @@ export default function AdminSection({
               <span className="text-base font-semibold">{title}</span>
               {badge}
             </span>
-            {short && <span className="text-muted mt-0.5 block truncate text-sm">{short}</span>}
+            {short && <span className="text-muted mt-0.5 block text-sm leading-snug">{short}</span>}
           </span>
-          <span aria-hidden className={`text-muted mt-1 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}>
-            ▾
-          </span>
+          <Chevron className={`text-muted mt-1 h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
         {hasMore && (
           <button

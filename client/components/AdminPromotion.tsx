@@ -60,7 +60,7 @@ export default function AdminPromotion() {
   return (
     <AdminSection
       title="Who brings an audience"
-      description="Artists ranked by listeners they bring in themselves, not by how their record tests. The two are different signals and an A&R desk wants both."
+      description="Artists ranked by listeners they bring in. This is separate from how their songs do on MOTR, and labels want to see both."
       defaultOpen={false}
     >
       <div className="flex flex-wrap gap-2">

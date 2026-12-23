@@ -3,20 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowOut, Disc, Doc, Info, Mail, Plus, Seal, Shield, User } from "./icons";
+import { ArrowOut, Disc, Doc, Info, Mail, Plus, Shield, User } from "./icons";
 import InstallApp from "./InstallApp";
 import { canVibrate, feedbackEnabled, setFeedbackEnabled, swipeFeedback } from "@/lib/feedback";
 import { safeLocal } from "@/lib/storage";
 
 const LINKS = [
-  // Moved out of the tab bar on 10 Nov 2026 to make room for Spotlight: five
-  // labelled tabs is too many on a phone. Its unread count now rides on the
-  // menu button, so an unlocked badge is still noticed.
   // First, so the menu is always a way back to the main screen from
   // anywhere, including pages reached from the menu itself.
   // Each with its own icon, so the list can be scanned rather than read.
   { href: "/", label: "Home", note: "Back to Discover", Icon: Disc },
-  { href: "/badges", label: "Your badges", note: "What you have unlocked so far", Icon: Seal },
   { href: "/submit", label: "Submit your song", note: "Free. Spotify or Apple Music link", Icon: Plus },
   { href: "/artist", label: "Your artist page", note: "Your songs, stats and battle", Icon: User },
   { href: "/faq", label: "How it works", note: "Thirty seconds, no names, your call", Icon: Info },
@@ -142,10 +138,10 @@ export default function MotrMenu({
           style={{ paddingTop: "max(0.75rem, calc(env(safe-area-inset-top) + 0.5rem))" }}
         >
           <Image
-            src="/motr-logo.png"
+            src="/motr-logo-small.png"
             alt="MOTR"
-            width={1000}
-            height={550}
+            width={400}
+            height={218}
             className="h-8 w-auto shrink-0"
           />
           <button

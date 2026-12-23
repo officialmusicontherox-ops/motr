@@ -100,7 +100,7 @@ export default function AdminReports() {
   return (
     <AdminSection
       title="Reports"
-      description="How everything is moving, by day, week, month or year."
+      description="All activity by day, week, month or year."
       defaultOpen={false}
     >
       {/* Controls sit in one row above the chart and are hidden when printing. */}

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
  * Signed session for a listener.
  *
  * Before this, a fan id was the credential: anything holding one could read
- * that person's saved tracks and badges by naming them in a query string.
+ * that person's saved tracks by naming them in a query string.
  * Ids are not secrets — they travelled in the Google sign-in redirect and so
  * into browser history, in every fetch URL and so into any log along the way,
  * and for one afternoon in links people were encouraged to post publicly.
@@ -20,7 +20,7 @@ import { cookies } from "next/headers";
  */
 
 const COOKIE_NAME = "fan_session";
-// A listener who loses this loses their saves and their badges, which is the
+// A listener who loses this loses their saves, which is the
 // whole reason they stay. Long, and refreshed whenever they return.
 const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000; // 180 days
 

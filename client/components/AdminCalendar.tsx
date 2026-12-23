@@ -103,7 +103,7 @@ export default function AdminCalendar({ onGo }: { onGo: (tab: string) => void })
   return (
     <AdminSection
       title="Email calendar"
-      description="Every email and write-up by the day it goes out, Central time. Gold means you press send; the rest happens on its own."
+      description="What goes out each day, Central time. Covers every email and write-up. Gold means you press send. The rest happens on its own."
     >
     <div className="space-y-4">
 

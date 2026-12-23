@@ -63,7 +63,7 @@ export default function AdminBattleSearch() {
   }
 
   return (
-    <AdminSection title="Find an artist's battle" description="Search by artist name to see their battle this week, the score, and cancel or forfeit it">
+    <AdminSection title="Find an artist's battle" description="See, cancel or forfeit one battle. Search by artist name to see their battle this week and the score.">
       <form onSubmit={search} className="flex gap-2">
         <input
           value={q}

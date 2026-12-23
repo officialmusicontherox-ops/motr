@@ -118,7 +118,7 @@ export default function AdminRefused({ onChanged }: { onChanged: () => void }) {
   return (
     <AdminSection
       title="Failed submissions"
-      description="Tracks we refused rather than risk attaching the wrong audio. Their details are kept so you can add them without the artist resubmitting."
+      description="Songs we could not match to the right audio. Their details are kept, so you can add them without the artist submitting again."
       defaultOpen={false}
       badge={
         pendingCount > 0 ? (

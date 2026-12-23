@@ -34,7 +34,7 @@ export default function AdminEarnings() {
     <AdminSection
       title="Earnings"
       defaultOpen
-      description="What Spotlights and Battle Boosts have earned, read from Stripe each time you open this tab. Only MOTR's own checkouts are counted, not the submission fees on musicontherox.com. Balance and payouts are for the whole Stripe account, so those do include the website's fees."
+      description="What Spotlights and Battle Boosts earned. Read from Stripe each time you open this tab. Only MOTR's own checkouts are counted, not the submission fees on musicontherox.com. Balance and payouts are for the whole Stripe account, so those do include the website's fees."
     >
       {error ? (
         <p className="text-nope text-sm">Couldn&apos;t load earnings: {error}</p>

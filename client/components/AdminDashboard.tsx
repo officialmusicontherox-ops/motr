@@ -41,6 +41,7 @@ import PullToRefresh from "./PullToRefresh";
 import AdminAiTracks from "./AdminAiTracks";
 import AdminTrackChanges from "./AdminTrackChanges";
 import AdminEmailProblems from "./AdminEmailProblems";
+import { Bolt, Calendar, Dollar, More, Note, Refresh, Sliders, Users } from "./icons";
 
 type Stats = {
  counts: {
@@ -65,18 +66,22 @@ const TABS = ["tracks", "artists"] as const;
  * with Today first: only what needs you, and a way straight to it. Ten tabs in
  * a sideways strip meant half of them were off screen and it was hard to tell
  * which one you were on. System lives behind the menu.
+ *
+ * On a laptop the same groups run down the left side, System included, and
+ * the panels use the width beside them.
  */
 const VIEWS = [
-  { key: "today", label: "Today", icon: "◉" },
-  { key: "music", label: "Music", icon: "♪" },
-  { key: "people", label: "People", icon: "☺" },
-  { key: "battles", label: "Battles", icon: "⚔" },
-  { key: "money", label: "Money & Email", short: "Money", icon: "$" },
-  { key: "system", label: "System", icon: "⚙" },
+  { key: "today", label: "Today", Icon: Calendar },
+  { key: "music", label: "Music", Icon: Note },
+  { key: "people", label: "People", Icon: Users },
+  { key: "battles", label: "Battles", Icon: Bolt },
+  { key: "money", label: "Money & Email", short: "Money", Icon: Dollar },
+  { key: "system", label: "System", Icon: Sliders },
 ] as const;
 const BOTTOM = VIEWS.filter((v) => v.key !== "system");
 type View = (typeof VIEWS)[number]["key"];
 type Tab = (typeof TABS)[number];
+type Today = { visitors: number; votes: number; earnedCents: number | null };
 
 export default function AdminDashboard({
  admin,
@@ -86,6 +91,7 @@ export default function AdminDashboard({
  onLogout: () => void;
 }) {
  const [stats, setStats] = useState<Stats | null>(null);
+ const [today, setToday] = useState<Today | null>(null);
  /**
   * Bumped to refetch everything.
   *
@@ -131,6 +137,11 @@ export default function AdminDashboard({
  if (res.ok) setStats(await res.json());
  }, []);
 
+ const loadToday = useCallback(async () => {
+ const res = await fetch("/api/admin/today", { cache: "no-store" }).catch(() => null);
+ if (res?.ok) setToday(await res.json());
+ }, []);
+
  const loadRecords = useCallback(async (kind: Tab) => {
  setRecords(null);
  setRecordsError(null);
@@ -151,6 +162,12 @@ export default function AdminDashboard({
  useEffect(() => {
  queueMicrotask(() => loadStats());
  }, [loadStats, refreshKey]);
+
+ // Only while Today is showing: it asks Stripe, so no other tab pays for it.
+ useEffect(() => {
+ if (view !== "today") return;
+ queueMicrotask(() => loadToday());
+ }, [view, loadToday, refreshKey]);
 
  // Reopening the app is the moment you expect current numbers.
  useRefreshOnReturn(() => {
@@ -175,10 +192,10 @@ export default function AdminDashboard({
  <PullToRefresh onRefresh={refreshAll}>
  {/* Clear of the phone's clock and battery when installed to the home screen. */}
  <header
- className="border-edge bg-bg/95 sticky top-0 z-20 border-b backdrop-blur"
+ className="border-edge bg-bg/95 sticky top-0 z-20 border-b backdrop-blur lg:pl-56"
  style={{ paddingTop: "env(safe-area-inset-top)" }}
  >
- <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
+ <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4 lg:max-w-6xl lg:px-8">
  <h1 className="flex-1 truncate text-lg font-semibold">
  <span className="text-muted">Admin · </span>
  {current.label}
@@ -187,24 +204,24 @@ export default function AdminDashboard({
  onClick={refreshAll}
  disabled={refreshing}
  aria-label="Refresh"
- className="border-edge hover:border-gold hover:text-gold h-9 w-9 rounded-full border text-base transition disabled:opacity-40"
+ className="border-edge hover:border-gold hover:text-gold flex h-9 w-9 items-center justify-center rounded-full border transition disabled:opacity-40"
  >
- <span className={`inline-block ${refreshing ? "animate-spin" : ""}`}>↻</span>
+ <Refresh className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
  </button>
  <div className="relative">
  <button
  onClick={() => setMenu((m) => !m)}
  aria-label="Menu"
  aria-expanded={menu}
- className="border-edge hover:border-gold hover:text-gold h-9 w-9 rounded-full border text-base transition"
+ className="border-edge hover:border-gold hover:text-gold flex h-9 w-9 items-center justify-center rounded-full border transition"
  >
- ⋯
+ <More className="h-4 w-4" />
  </button>
  {menu && (
  <div className="border-edge bg-surface absolute right-0 top-11 w-60 overflow-hidden rounded-2xl border shadow-xl">
  <p className="text-muted border-edge truncate border-b px-4 py-3 text-xs">{admin.email}</p>
  <button onClick={() => setView("system")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
- ⚙ System and errors
+ System and errors
  </button>
  {/* The sizes the phone reports, for the gap under the tab bar. */}
  <button onClick={() => window.location.assign("/screen-check")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
@@ -212,7 +229,7 @@ export default function AdminDashboard({
  </button>
  {/* A full page load, so any zoom or scroll left over from admin is reset on the way out. */}
  <button onClick={() => window.location.assign("/")} className="hover:bg-surface-2 block w-full px-4 py-3 text-left text-sm">
- ← Back to MOTR
+ Back to MOTR
  </button>
  <button onClick={logout} className="hover:bg-surface-2 text-nope block w-full px-4 py-3 text-left text-sm">
  Sign out
@@ -223,10 +240,33 @@ export default function AdminDashboard({
  </div>
  </header>
 
- <main className="mx-auto min-h-screen max-w-3xl px-4 pb-28 pt-4">
- <div key={`${view}-${refreshKey}`}>
+ <main className="mx-auto min-h-screen max-w-3xl px-4 pb-28 pt-4 lg:max-w-none lg:pb-16 lg:pl-56">
+ {/* Two panels side by side on a laptop. An open one takes the full row. */}
+ <div
+ key={`${view}-${refreshKey}`}
+ className="lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:px-8"
+ >
  {view === "today" && (
  <>
+ <div className="lg:col-span-2">
+ <h2 className="text-sm font-semibold uppercase tracking-widest text-muted">Today so far</h2>
+ <section className="mt-3 grid grid-cols-3 gap-2">
+ <Big label="Visitors" value={today ? today.visitors.toLocaleString() : "…"} />
+ <Big label="Battle votes" value={today ? today.votes.toLocaleString() : "…"} />
+ <Big
+ label="Earned"
+ value={
+ !today
+ ? "…"
+ : today.earnedCents === null
+ ? "--"
+ : (today.earnedCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })
+ }
+ />
+ </section>
+ <h2 className="mt-6 text-sm font-semibold uppercase tracking-widest text-muted">Needs you</h2>
+ <AdminAttention view={view} onGo={setView} />
+ <h2 className="mb-3 mt-6 text-sm font-semibold uppercase tracking-widest text-muted">On MOTR</h2>
  {stats ? (
  <section className="grid grid-cols-4 gap-2">
  <Stat label="Artists" value={stats.counts.artists} />
@@ -237,8 +277,7 @@ export default function AdminDashboard({
  ) : (
  <p className="text-muted text-sm">Loading...</p>
  )}
- <h2 className="mt-6 text-sm font-semibold uppercase tracking-widest text-muted">Needs you</h2>
- <AdminAttention view={view} onGo={setView} />
+ </div>
  </>
  )}
 
@@ -393,7 +432,7 @@ export default function AdminDashboard({
  </main>
 
  <nav
- className="border-edge bg-bg/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur"
+ className="border-edge bg-bg/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur lg:hidden"
  style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
  >
  <div className="mx-auto grid max-w-3xl grid-cols-5">
@@ -406,11 +445,32 @@ export default function AdminDashboard({
  view === v.key ? "text-gold" : "text-muted hover:text-ink"
  }`}
  >
- <span className="text-lg leading-none">{v.icon}</span>
+ <v.Icon className="h-5 w-5" />
  <span className="max-w-full truncate">{"short" in v ? v.short : v.label}</span>
  </button>
  ))}
  </div>
+ </nav>
+
+ <nav
+ aria-label="Admin"
+ className="border-edge bg-bg fixed inset-y-0 left-0 z-30 hidden w-56 flex-col gap-1 border-r px-3 py-4 lg:flex"
+ >
+ {/* eslint-disable-next-line @next/next/no-img-element */}
+ <img src="/motr-logo-small.png" alt="MOTR" className="mb-4 ml-2 h-12 w-auto self-start" />
+ {VIEWS.map((v) => (
+ <button
+ key={v.key}
+ onClick={() => setView(v.key)}
+ aria-current={view === v.key ? "page" : undefined}
+ className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+ view === v.key ? "bg-surface-2 text-gold" : "text-muted hover:bg-surface hover:text-ink"
+ }`}
+ >
+ <v.Icon className="h-5 w-5" />
+ {v.label}
+ </button>
+ ))}
  </nav>
  </PullToRefresh>
  );
@@ -425,7 +485,17 @@ function Stat({ label, value }: { label: string; value: number }) {
  );
 }
 
+/** One of today's three figures. */
+function Big({ label, value }: { label: string; value: string }) {
+ return (
+ <div className="border-gold/30 bg-gold/5 rounded-2xl border px-2 py-4 text-center">
+ <p className="text-gold text-2xl font-semibold leading-tight tabular-nums lg:text-3xl">{value}</p>
+ <p className="text-muted mt-1 text-xs">{label}</p>
+ </div>
+ );
+}
+
 /** A quiet label between the panels of a group. */
 function Group({ children }: { children: React.ReactNode }) {
- return <h2 className="text-muted mt-7 text-xs font-semibold uppercase tracking-widest first:mt-2">{children}</h2>;
+ return <h2 className="text-muted mt-7 text-xs font-semibold uppercase tracking-widest first:mt-2 lg:col-span-2">{children}</h2>;
 }

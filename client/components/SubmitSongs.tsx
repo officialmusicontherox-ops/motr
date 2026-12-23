@@ -1,7 +1,6 @@
 "use client";
 
 import PageNav from "@/components/PageNav";
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Disc } from "@/components/icons";
@@ -376,16 +375,7 @@ export default function SubmitSongs({
     <Frame embedded={embedded} className="bg-bg min-h-screen pb-20">
       {!embedded && (
       <header className="border-edge border-b px-6 py-8 text-center">
-        <Link href="/" aria-label="MOTR home" className="inline-block">
-          <Image
-            src="/motr-logo.png"
-            alt="MOTR"
-            width={1000}
-            height={550}
-            className="mx-auto h-16 w-auto"
-          />
-        </Link>
-        <h1 className="font-display mt-6 text-4xl uppercase tracking-wide">Submit your song</h1>
+        <h1 className="font-display text-4xl uppercase tracking-wide">Submit your song</h1>
         <p className="text-muted mx-auto mt-2 max-w-md text-sm leading-relaxed">
           Free to submit, and free to stay in the feed. Paste your Spotify or Apple
           Music link and listeners start hearing it.
@@ -407,21 +397,16 @@ export default function SubmitSongs({
         /* Asked once, at the top, and it covers every song below it. */
         <label className="block">
           <span className="motr-label block">Your email</span>
-          <span className="text-muted mb-2 mt-1 block text-xs">
-            Asked once. Every song you add below goes under this address.
-          </span>
           {/* Artists come back months later and type a different address,
               which starts them a second, empty account that none of their
               earlier songs belong to. Said at the field rather than in the
               confirmation, which is too late to act on. */}
-          <span className="text-muted mb-2 block text-xs">
-            Submitted before? Use the same address, or{" "}
+          <span className="text-muted mb-2 mt-1 block text-xs leading-relaxed">
+            Every song below goes under this address. Submitted before? Use the same one, or{" "}
             <a href="/contact" className="text-gold underline underline-offset-2">
               contact us
             </a>{" "}
-            to change it. It has to be an address that works: everything about your music goes
-            there, and if we cannot reach you we may take your tracks out of the feed until you
-            give us one that does.
+            to change it. If we can&apos;t reach you there, your songs may come out of the feed.
           </span>
           <input
             type="email"
