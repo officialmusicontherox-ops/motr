@@ -36,7 +36,6 @@ export async function GET() {
       views: bigint; viewers: bigint; from_share: bigint; landed: bigint;
       v1: bigint; v7: bigint; v30: bigint;
       p1: bigint; p7: bigint; p30: bigint; first_at: Date | null;
-      countries: bigint; countries7: bigint;
     }[]
   >`
     SELECT COUNT(*)::bigint AS views,
@@ -49,9 +48,7 @@ export async function GET() {
            COUNT(DISTINCT "visitorId") FILTER (WHERE "createdAt" >= ${d1})::bigint AS p1,
            COUNT(DISTINCT "visitorId") FILTER (WHERE "createdAt" >= ${d7})::bigint AS p7,
            COUNT(DISTINCT "visitorId") FILTER (WHERE "createdAt" >= ${d30})::bigint AS p30,
-           MIN("createdAt") AS first_at,
-           COUNT(DISTINCT "country")::bigint AS countries,
-           COUNT(DISTINCT "country") FILTER (WHERE "createdAt" >= ${d7})::bigint AS countries7
+           MIN("createdAt") AS first_at
     FROM "Visit"
   `;
   const n = (v: bigint | null) => Number(v ?? 0);
@@ -77,13 +74,24 @@ export async function GET() {
         orderBy: { _count: { referrer: "desc" } },
         take: 8,
       }),
-      prisma.visit.groupBy({
-        by: ["country"],
-        where: { NOT: { country: null } },
-        _count: { country: true },
-        orderBy: { _count: { country: "desc" } },
-        // Every country, not the top eight: the list is paged on the page.
-      }),
+      // Every country MOTR has reached, whichever way somebody turned up:
+      // opening a page, swiping, or voting in a Battle. Visits alone missed
+      // anyone who swiped before visits were being recorded.
+      prisma.$queryRaw<{ country: string; total: bigint; votes: bigint; recent: boolean }[]>`
+        SELECT country,
+               COUNT(*)::bigint AS total,
+               COUNT(*) FILTER (WHERE src = 'battle')::bigint AS votes,
+               BOOL_OR(at >= ${d7}) AS recent
+        FROM (
+          SELECT UPPER("country") AS country, "createdAt" AS at, 'visit' AS src FROM "Visit" WHERE "country" IS NOT NULL
+          UNION ALL
+          SELECT UPPER("countryCode"), "createdAt", 'swipe' FROM "FanSwipe" WHERE "countryCode" IS NOT NULL
+          UNION ALL
+          SELECT UPPER("countryCode"), "createdAt", 'battle' FROM "BattleVote" WHERE "countryCode" IS NOT NULL
+        ) seen
+        GROUP BY country
+        ORDER BY total DESC, country
+      `,
 
     ]);
 
@@ -92,7 +100,9 @@ export async function GET() {
   return NextResponse.json({
     totals: {
       views: n(tot?.views ?? null), viewers: n(tot?.viewers ?? null), fromShare: n(tot?.from_share ?? null),
-      countries: n(tot?.countries ?? null), countries7: n(tot?.countries7 ?? null),
+      countries: countries.length,
+      countries7: countries.filter((c) => c.recent).length,
+      countriesBattles: countries.filter((c) => c.votes > BigInt(0)).length,
     },
     windows: {
       day: { views: n(tot?.v1 ?? null), viewers: n(tot?.p1 ?? null) },
@@ -102,6 +112,6 @@ export async function GET() {
     funnel: { landed, started, rate: landed ? Math.round((started / landed) * 100) : null },
     paths: paths.map((p) => ({ path: p.path, views: p._count.path })),
     referrers: referrers.map((r) => ({ host: r.referrer, views: r._count.referrer })),
-    countries: countries.map((c) => ({ country: c.country, views: c._count.country })),
+    countries: countries.map((c) => ({ country: c.country, views: n(c.total) })),
   });
 }

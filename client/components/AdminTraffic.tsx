@@ -5,7 +5,7 @@ import AdminSection, { Pager, usePager } from "./AdminSection";
 
 type Row = { views: number; viewers: number };
 type Data = {
-  totals: { views: number; viewers: number; fromShare: number; countries: number; countries7: number };
+  totals: { views: number; viewers: number; fromShare: number; countries: number; countries7: number; countriesBattles: number };
   windows: { day: Row; week: Row; month: Row };
   funnel: { landed: number; started: number; rate: number | null };
   paths: { path: string; views: number }[];
@@ -80,7 +80,7 @@ export default function AdminTraffic() {
             <Tile
               label="countries, all time"
               value={d.totals.countries.toLocaleString()}
-              sub={`${d.totals.countries7.toLocaleString()} in the last 7 days`}
+              sub={`from visits, swipes and Battles. ${d.totals.countries7.toLocaleString()} in the last 7 days, ${d.totals.countriesBattles.toLocaleString()} voting in Battles`}
             />
             <Tile
               label="landed, then started listening"
