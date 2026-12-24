@@ -1,4 +1,6 @@
+import crypto from "node:crypto";
 import { Resend } from "resend";
+import { prisma } from "./prisma";
 import { CARD_VERSION } from "./shareCard";
 import { APP_URL as CANONICAL_APP_URL } from "./appUrl";
 import { isSuppressed } from "./suppression";
@@ -2282,4 +2284,94 @@ export async function sendEmail(
     toArtist ? artistExtras(style) : ""
   );
   return send(to, template.subject, html, template.attachments, opts.scheduledAt, opts.replyable === true);
+}
+
+/** What became of one email in a group. "retry" was certainly not sent. */
+export type GroupOutcome = "sent" | "skipped" | "failed" | "retry";
+
+/** The most Resend takes in one request. */
+export const EMAIL_GROUP_MAX = 100;
+
+/**
+ * Up to 100 different artist emails in one request.
+ *
+ * One at a time, with a pause and five lookups each, a scheduled run got
+ * through about eleven before its time was up: the Wednesday reminder of 23
+ * Dec 2026 reached 100 of 1,688 songs. The checks are the same ones
+ * sendEmail makes, asked once for the whole group.
+ */
+export async function sendArtistGroup(
+  items: { to: string; template: { subject: string; html: string } }[]
+): Promise<GroupOutcome[]> {
+  if (items.length > EMAIL_GROUP_MAX) throw new Error(`At most ${EMAIL_GROUP_MAX} emails in a group`);
+  const out: GroupOutcome[] = items.map(() => "retry");
+  if (items.length === 0) return out;
+  // Nothing real goes out from the local test database: see send().
+  if (!resend || /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) return out;
+  const problem = senderProblem();
+  if (problem) {
+    console.error(`[email refused] ${problem}. group of ${items.length}`);
+    return out;
+  }
+
+  const low = (v: string | null) => (v ?? "").trim().toLowerCase();
+  const email = { in: [...new Set(items.map((i) => i.to.trim()))], mode: "insensitive" as const };
+  const lists = await Promise.all([
+    prisma.artist.findMany({ where: { email, emailOptOut: true }, select: { email: true } }),
+    prisma.fan.findMany({ where: { email, emailOptOut: true }, select: { email: true } }),
+    prisma.suppressedEmail.findMany({ where: { email }, select: { email: true } }),
+    prisma.emailProblem.findMany({
+      where: { email, kind: { in: ["bounced", "complained", "suppressed"] } },
+      select: { email: true },
+    }),
+    // Companies get their Sunday roundup instead.
+    prisma.companyEmail.findMany({ where: { email }, select: { email: true } }),
+  ]);
+  const held = new Set(lists.flat().map((r) => low(r.email)));
+
+  const going: number[] = [];
+  items.forEach((item, i) => {
+    if (isBlockedEmail(item.to) || held.has(low(item.to))) out[i] = "skipped";
+    else going.push(i);
+  });
+  if (going.length === 0) return out;
+
+  const payload = going.map((i) => {
+    const html = items[i].template.html.replace(/<!--artist-extras:(dark|light|letter)-->/g, (_, style) => artistExtras(style));
+    return { from: NO_REPLY_FROM, to: items[i].to, subject: items[i].template.subject, html, text: toPlainText(html) };
+  });
+  // The same group asked for twice is sent once, so a dropped connection can
+  // be tried again without anybody getting two.
+  const idempotencyKey = crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 1000));
+    try {
+      const { data, error } = await resend.batch.send(payload, { idempotencyKey, batchValidation: "permissive" });
+      if (error) {
+        console.error(`[email group refused] ${going.length}: ${error.message}`);
+        if (/too many requests|rate limit/i.test(error.message)) continue;
+        // The SDK reports a lost connection as an error too, and then nobody
+        // knows whether it went. Asked again under the same key.
+        if (/unable to fetch|internal/i.test(error.message)) {
+          for (const i of going) out[i] = "failed";
+          continue;
+        }
+        for (const i of going) out[i] = "retry";
+        return out;
+      }
+      for (const i of going) out[i] = "sent";
+      for (const bad of data?.errors ?? []) {
+        const i = going[bad.index];
+        if (i === undefined) continue;
+        out[i] = "failed";
+        await recordEmailProblem({ email: items[i].to, kind: "refused", reason: bad.message, subject: items[i].template.subject });
+      }
+      return out;
+    } catch (e) {
+      console.error(`[email group threw] ${going.length}: ${e instanceof Error ? e.message : "unknown error"}`);
+      for (const i of going) out[i] = "failed";
+    }
+  }
+  return out;
 }

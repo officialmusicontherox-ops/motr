@@ -98,6 +98,11 @@ async function toTile(a: ArtistRow, paid: boolean, trackId?: string | null): Pro
   const profileIsTheirs =
     profileId !== null && (profileId === track?.appleArtistId || (theyAreOnIt && profileId === ownId));
 
+  // A company account carries the company's name, even with one artist on it,
+  // so the account's name is shown only when a song is credited to it.
+  const onOwnSongs = songs.some((t) => same(t.artistName) || same(t.appleArtistName) || t.artistName.split(",").some(same));
+  const useSongName = several ? !(theyAreOnIt && profileId === ownId) : !onOwnSongs;
+
   if (track && several && !profileIsTheirs) {
     return {
       artistId: a.id,
@@ -119,7 +124,7 @@ async function toTile(a: ArtistRow, paid: boolean, trackId?: string | null): Pro
   return {
     artistId: a.id,
     trackId: track?.id ?? null,
-    name: several && track && !(theyAreOnIt && profileId === ownId) ? track.artistName : a.name,
+    name: track && useSongName ? track.artistName : a.name,
     genre: track?.genre ?? null,
     image: a.photoUrl ?? track?.artworkUrl ?? null,
     monthlyListeners:
