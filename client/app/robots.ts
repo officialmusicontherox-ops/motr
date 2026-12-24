@@ -7,7 +7,8 @@ import type { MetadataRoute } from "next";
  * ranking either one earns.
  *
  * So: only the real domain is crawlable. The Vercel address is blocked
- * outright, and every page also carries a canonical URL pointing home.
+ * outright, and every page also carries its own canonical URL on the real
+ * domain.
  */
 export default function robots(): MetadataRoute.Robots {
   const host = process.env.VERCEL_ENV === "production" ? process.env.VERCEL_URL : undefined;

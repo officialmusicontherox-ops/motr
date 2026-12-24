@@ -53,9 +53,10 @@ export const metadata: Metadata = {
     ],
   },
 
-  // Points every page at the real domain, so the Vercel hostname can never
-  // compete with it in search results.
-  alternates: { canonical: "/" },
+  // Each page names its own address on the real domain. "./" means "this
+  // page"; "/" would tell Google every page is a copy of the home page, and
+  // it would leave the rest out of search.
+  alternates: { canonical: "./" },
 
   // Proves ownership of app.musicontherox.com to Search Console, which is
   // how we'd learn if Google ever flagged the domain — the thing that would
