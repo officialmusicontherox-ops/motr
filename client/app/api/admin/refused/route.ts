@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { knownAppleArtist } from "@/lib/appleArtist";
+import { newAccountName } from "@/lib/companyAccounts";
+import { existingAccountOf } from "@/lib/ingest";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
 import {
@@ -146,11 +148,17 @@ async function addResolvedTrack(
   // Lower-cased for the same reason as at submission: this is the key, and a
   // stray capital makes a second artist rather than finding the first.
   const email = refused.artistEmail.trim().toLowerCase();
-  const artist = await prisma.artist.upsert({
-    where: { email },
-    update: {},
-    create: { email, name: resolved.artistName.split(/[,&]/)[0].trim() },
+  // One artist, one account: an artist already here under another address
+  // keeps that account.
+  const filedUnder = await existingAccountOf(resolved.artistName, null, email);
+  const theirs = await prisma.artist.findFirst({
+    where: filedUnder ? { id: filedUnder.id } : { email: { equals: email, mode: "insensitive" } },
   });
+  const artist =
+    theirs ??
+    (await prisma.artist.create({
+      data: { email, name: await newAccountName(email, resolved.artistName.split(/[,&]/)[0].trim()) },
+    }));
 
   // No Apple artist comes back from this lookup, so file the song under the
   // one this name already has. Without it the same artist counts as two on

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { adoptAppleArtist, knownAppleArtist } from "./appleArtist";
 import { isEmailAddress } from "./emailAddress";
 import { isBlockedEmail } from "./blockedEmails";
+import { newAccountName } from "./companyAccounts";
 import { resetArtistNudges } from "./artistNudges";
 import { sendSubmissionConfirmation } from "./submissionConfirm";
 import { prisma } from "./prisma";
@@ -355,8 +356,9 @@ export async function ingestSubmission(body: any, isAdmin: boolean): Promise<Nex
       // address is never blocked, so returning is always possible.
       if (found.emailOptOut) await optInArtist(found.id);
     } else {
+      const name = await newAccountName(String(artistEmail), normalized.artistName);
       artistId = await prisma.artist
-        .create({ data: { email: artistEmail, name: normalized.artistName }, select: { id: true } })
+        .create({ data: { email: artistEmail, name }, select: { id: true } })
         .then((a) => a.id)
         .catch(async () => {
           // Two submissions in the same moment can both miss the lookup and
