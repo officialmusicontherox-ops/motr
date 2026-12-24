@@ -10,11 +10,11 @@ import { artistCard } from "@/lib/spotlight";
  * behind it did not.
  */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const card = await artistCard(id);
+  const card = await artistCard(id, req.nextUrl.searchParams.get("track"));
   if (!card) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ artist: card });
 }

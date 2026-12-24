@@ -41,7 +41,7 @@ export type FetchedProfile = {
  * Never throws. A tile renders without a photo or a listener count; it must
  * not fail to render because a third-party page changed shape.
  */
-export async function fetchProfile(artistId: string): Promise<FetchedProfile> {
+export async function fetchProfile(artistId: string, forTrackId?: string | null): Promise<FetchedProfile> {
   const empty: FetchedProfile = {
     spotifyArtistId: null,
     photoUrl: null,
@@ -53,9 +53,10 @@ export async function fetchProfile(artistId: string): Promise<FetchedProfile> {
   // at submission and a release that predates that has none, so reading only
   // the latest track left ten artists with no Apple link while their own
   // back catalogue carried the id.
-  const tracks = await prisma.track.findMany({
+  const all = await prisma.track.findMany({
     where: { artistId, status: { not: "REJECTED" } },
     select: {
+      id: true,
       externalId: true,
       source: true,
       title: true,
@@ -65,6 +66,12 @@ export async function fetchProfile(artistId: string): Promise<FetchedProfile> {
     },
     orderBy: { createdAt: "desc" },
   });
+  // One artist's songs only. A PR firm's account holds many artists, and
+  // reading its newest song put one artist's photo and Spotify page beside
+  // another's Apple link. The song asked about decides whose; else the newest.
+  const key = (t: (typeof all)[number]) => t.appleArtistId ?? `name:${t.artistName}`;
+  const about = all.find((t) => t.id === forTrackId) ?? all[0];
+  const tracks = about ? all.filter((t) => key(t) === key(about)) : all;
   const track = tracks.find((t) => t.source === "SPOTIFY");
 
   // Nothing of theirs came in from Spotify, so there is no Spotify page to
@@ -196,8 +203,8 @@ async function appleLink(tracks: AppleSource[]): Promise<string | null> {
  * otherwise wipe a good photo or listener count off a tile and leave it
  * blank until the next refresh happened to go better.
  */
-export async function refreshProfile(artistId: string) {
-  const p = await fetchProfile(artistId);
+export async function refreshProfile(artistId: string, forTrackId?: string | null) {
+  const p = await fetchProfile(artistId, forTrackId);
   const data: Record<string, unknown> = { profileFetchedAt: new Date() };
   for (const [k, v] of Object.entries(p)) if (v !== null) data[k] = v;
   await prisma.artist.update({ where: { id: artistId }, data });

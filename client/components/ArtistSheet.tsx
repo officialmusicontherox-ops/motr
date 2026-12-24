@@ -32,10 +32,13 @@ function listeners(n: number) {
  */
 export default function ArtistSheet({
   artistId,
+  trackId,
   fallbackName,
   onClose,
 }: {
   artistId: string;
+  /** The song it was opened from. One account can hold several artists. */
+  trackId?: string | null;
   fallbackName: string;
   onClose: () => void;
 }) {
@@ -48,14 +51,14 @@ export default function ArtistSheet({
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/spotlight/artist/${artistId}`)
+    fetch(`/api/spotlight/artist/${artistId}${trackId ? `?track=${trackId}` : ""}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => live && setCard(d.artist))
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [artistId]);
+  }, [artistId, trackId]);
 
   useEffect(() => {
     fetch("/api/spotlight/spend")
@@ -81,7 +84,7 @@ export default function ArtistSheet({
       const res = await fetch("/api/spotlight/spend", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ artistId }),
+        body: JSON.stringify({ artistId, trackId }),
       });
       const d = await res.json().catch(() => null);
       if (res.status === 402) {

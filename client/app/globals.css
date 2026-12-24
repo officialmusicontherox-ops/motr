@@ -276,6 +276,46 @@ body {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   The phone toolbar: a rounded pill lifted off the bottom, see-through with a
+   blur, so the page shows behind it while the icons stay readable. It is 60px
+   tall and its top edge sits inside the room .pb-nav already keeps, so no
+   page moved when it replaced the full-width bar. */
+.motr-tabbar-wrap {
+  bottom: 0.625rem;
+}
+@media (display-mode: standalone) {
+  /* Clear of the iPhone's home line without floating too high above it. */
+  .motr-tabbar-wrap {
+    bottom: max(0.625rem, calc(env(safe-area-inset-bottom) - 0.5rem));
+  }
+}
+.motr-tabbar {
+  background: var(--motr-surface);
+  border: 1px solid color-mix(in srgb, var(--motr-text) 16%, transparent);
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+}
+/* Solid above for a browser that cannot blur: see-through without the blur
+   would leave the labels fighting the text behind them. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .motr-tabbar {
+    background: color-mix(in srgb, var(--motr-surface) var(--tabbar-tint, 78%), transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+  }
+}
+/* Dark needs less tint: light mode over a black cover turned the bar grey
+   and the gold on it hard to read. */
+[data-theme="dark"] .motr-tabbar { --tabbar-tint: 58%; }
+.motr-tab-on {
+  /* Gold, pushed toward the text colour so it holds up over any cover. */
+  color: color-mix(in srgb, var(--motr-gold) 72%, var(--motr-text));
+  background: color-mix(in srgb, var(--motr-text) 13%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent);
+}
+
 /* No rubber-band bounce revealing the page edges on a fixed layout. */
 html {
   overscroll-behavior-y: none;

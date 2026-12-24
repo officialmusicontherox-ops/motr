@@ -70,6 +70,24 @@ async function cover(url: string | null | undefined): Promise<string | null> {
   }
 }
 
+/**
+ * Text the picture can draw.
+ *
+ * The renderer throws on Arabic lettering, and the whole card with it: Billy
+ * Zain's "A Beautiful Lie - الكذبة الجميلة" gave an empty picture on 23 Dec
+ * 2026. That part is left off, along with the dash or brackets around it.
+ * Every other alphabet tried draws. The full title shows everywhere else.
+ */
+export function cardText(text: string, instead = ""): string {
+  if (!/\p{Script=Arabic}/u.test(text)) return text;
+  const kept = text
+    .replace(/[\p{Script=Arabic}\u060C\u061B\u061F\u0640\u064B-\u065F]+/gu, " ")
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s\-–—|/:,]+|[\s\-–—|/:,]+$/g, "");
+  return /[\p{L}\p{N}]/u.test(kept) ? kept : instead;
+}
+
 export async function renderShareCard(params: {
   title: string;
   artistName: string;
@@ -77,7 +95,8 @@ export async function renderShareCard(params: {
   artworkUrl?: string | null;
   square: boolean;
 }) {
-  const { artistName, trackId, square } = params;
+  const { trackId, square } = params;
+  const artistName = cardText(params.artistName);
 
   const link = `app.musicontherox.com/?track=${trackId}`;
   const [qr, art, font] = await Promise.all([
@@ -91,7 +110,7 @@ export async function renderShareCard(params: {
   ]);
 
   const display = font ? "Anton" : "sans-serif";
-  const title = params.title.toUpperCase();
+  const title = cardText(params.title, "New song").toUpperCase();
 
   const W = 1080;
   const H = square ? 1080 : 1920;

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { battleForCard } from "@/lib/battles";
+import { cardText } from "@/lib/shareCard";
 
 /**
  * The image somebody posts when they share a battle.
@@ -135,10 +136,10 @@ export async function GET(req: NextRequest) {
           justifyContent: "center",
         }}
       >
-        {clip(s.title, 22)}
+        {clip(cardText(s.title, "New song"), 22)}
       </div>
       <div style={{ display: "flex", marginTop: 8, fontSize: story ? 30 : 26, color: "#b9b9c0", justifyContent: "center" }}>
-        {clip(s.artistName, 26)}
+        {clip(cardText(s.artistName), 26)}
       </div>
       {pct !== null && (
         <div style={{ display: "flex", marginTop: 10, fontFamily: display, fontSize: story ? 84 : 64, color }}>

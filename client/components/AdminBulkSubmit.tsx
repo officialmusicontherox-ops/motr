@@ -118,8 +118,13 @@ export default function AdminBulkSubmit() {
         else if (data.alreadyExisted) result = { kind: "skipped", text: "This song is already on MOTR." };
         else if (!res.ok) result = { kind: "failed", text: data.error ?? "Couldn't add that one." };
         else {
-          result = { kind: "added", text: `${data.track.title} by ${data.track.artistName}` };
-          addedByEmail.set(r.email, [...(addedByEmail.get(r.email) ?? []), data.track.id]);
+          // Filed under the account the artist already had, if they had one.
+          const to: string = data.filedUnder ?? r.email;
+          result = {
+            kind: "added",
+            text: `${data.track.title} by ${data.track.artistName}${data.filedUnder ? `. Added to their existing account, ${data.filedUnder}` : ""}`,
+          };
+          addedByEmail.set(to, [...(addedByEmail.get(to) ?? []), data.track.id]);
         }
       } catch {
         result = { kind: "failed", text: "Network problem. Try that one again." };

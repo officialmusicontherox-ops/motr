@@ -325,7 +325,14 @@ export async function ingestSubmission(body: any, isAdmin: boolean): Promise<Nex
   // An artist record is what a fee request/payment later attaches to, so
   // resolve (or create) one whenever we're given an email for the track.
   let artistId: string | null = null;
-  if (artistEmail) {
+  // One artist, one account. An admin adding songs for someone uses whatever
+  // address is on the list, so an artist already here under another address
+  // keeps the account they have. The 20 Dec 2026 import skipped this and left
+  // 62 artists on two or three accounts.
+  const filedUnder = adminBulk && artistEmail ? await existingAccountOf(normalized.artistName, normalized.appleArtistId, String(artistEmail)) : null;
+  if (filedUnder) {
+    artistId = filedUnder.id;
+  } else if (artistEmail) {
     // Looked up case-insensitively, and deliberately not an upsert.
     //
     // upsert matched on `email` exactly, but the table also carries a unique
@@ -431,11 +438,47 @@ export async function ingestSubmission(body: any, isAdmin: boolean): Promise<Nex
     // The graphic rides along with the confirmation, while the artist is still
     // sitting there having just submitted. That is the moment they are most
     // likely to post it, and a separate email days later catches nobody.
-    await sendSubmissionConfirmation(String(artistEmail), [track]);
+    await sendSubmissionConfirmation(filedUnder?.email ?? String(artistEmail), [track]);
   }
 
   // No email to the operator per song: the day's submissions go out
   // together in the daily submissions email (lib/dailySubmissions.ts).
 
-  return NextResponse.json({ track, alreadyExisted: false }, { status: 201 });
+  return NextResponse.json(
+    { track, alreadyExisted: false, ...(filedUnder ? { filedUnder: filedUnder.email } : {}) },
+    { status: 201 }
+  );
+}
+
+/**
+ * The account an artist's live songs are already on, when it is not the one
+ * this address belongs to. Matched the way the charts and Battles group an
+ * artist: Apple's profile id, or the credited name where there is none. The
+ * account with most of their songs, if they are somehow on several.
+ */
+export async function existingAccountOf(
+  artistName: string,
+  knownId: string | null | undefined,
+  email: string
+): Promise<{ id: string; email: string } | null> {
+  const appleArtistId = knownId ?? (await knownAppleArtist(artistName))?.appleArtistId ?? null;
+  const theirs = await prisma.track.findMany({
+    where: {
+      artistId: { not: null },
+      status: { not: "REJECTED" },
+      ...(appleArtistId ? { appleArtistId } : { artistName: { equals: artistName, mode: "insensitive" as const } }),
+    },
+    select: { artist: { select: { id: true, email: true } } },
+  });
+  const songs = new Map<string, { id: string; email: string; n: number }>();
+  for (const { artist } of theirs) {
+    if (!artist) continue;
+    // Already on this address's own account: nothing to redirect.
+    if (artist.email.trim().toLowerCase() === email.trim().toLowerCase()) return null;
+    const cur = songs.get(artist.id) ?? { ...artist, n: 0 };
+    cur.n += 1;
+    songs.set(artist.id, cur);
+  }
+  const [most] = [...songs.values()].sort((a, b) => b.n - a.n);
+  return most ? { id: most.id, email: most.email } : null;
 }

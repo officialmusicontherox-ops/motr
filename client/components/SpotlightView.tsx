@@ -11,6 +11,7 @@ import SpotlightOffer from "./SpotlightOffer";
 
 type Tile = {
   artistId: string;
+  trackId: string | null;
   name: string;
   genre: string | null;
   image: string | null;
@@ -102,7 +103,7 @@ export default function SpotlightView() {
                 the real tiles arrive. */}
             {(tiles ?? Array.from({ length: SLOTS }, () => null)).map((t, i) =>
               t ? (
-                <TileCard key={t.artistId} t={t} onOpen={() => setSheet(t)} />
+                <TileCard key={`${t.artistId}-${i}`} t={t} onOpen={() => setSheet(t)} />
               ) : (
                 <Skeleton key={i} />
               )
@@ -113,6 +114,7 @@ export default function SpotlightView() {
       {sheet && (
         <ArtistSheet
           artistId={sheet.artistId}
+          trackId={sheet.trackId}
           fallbackName={sheet.name}
           onClose={() => setSheet(null)}
         />

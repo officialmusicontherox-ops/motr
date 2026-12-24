@@ -34,6 +34,8 @@ export const LISTENER_THRESHOLD = 1500;
 
 export type Tile = {
   artistId: string;
+  /** The song the tile stands for, so opening it shows the same artist. */
+  trackId: string | null;
   name: string;
   genre: string | null;
   /** The artist's own photo, or the track artwork where there is none. */
@@ -55,18 +57,69 @@ type ArtistRow = {
   appleArtistUrl: string | null;
 };
 
-async function toTile(a: ArtistRow, paid: boolean): Promise<Tile> {
-  // The fallback is the artwork of their newest live track, which is always
-  // present, so a tile never renders as an empty box.
-  const track = await prisma.track.findFirst({
+/**
+ * The tile for one account, or for one song on it.
+ *
+ * An account is not an artist. A PR firm's holds dozens, under whichever name
+ * arrived first, with one saved photo and one set of links between them. On
+ * 24 Dec 2026 a Spotlight bought for 2LOT showed Ava Della Pietra's name over
+ * Conor Maynard's photo and links that way. So the song decides who is shown,
+ * and the saved profile is used only when it belongs to that song's artist.
+ * Otherwise the tile is the song's own credit, cover and links, which cannot
+ * be anybody else's.
+ */
+async function toTile(a: ArtistRow, paid: boolean, trackId?: string | null): Promise<Tile> {
+  const songs = await prisma.track.findMany({
     where: { artistId: a.id, status: { not: "REJECTED" } },
-    select: { artworkUrl: true, genre: true, source: true, externalId: true, appleTrackId: true },
+    select: {
+      id: true,
+      artistName: true,
+      appleArtistId: true,
+      appleArtistName: true,
+      artworkUrl: true,
+      genre: true,
+      source: true,
+      externalId: true,
+      appleTrackId: true,
+    },
     orderBy: { createdAt: "desc" },
   });
+  const same = (x: string | null) => x?.trim().toLowerCase() === a.name.trim().toLowerCase();
+  const track =
+    songs.find((t) => t.id === trackId) ??
+    songs.find((t) => same(t.artistName) || same(t.appleArtistName)) ??
+    songs[0];
+
+  const several = new Set(songs.map((t) => t.appleArtistId ?? `name:${t.artistName}`)).size > 1;
+  const profileId = a.appleArtistUrl?.match(/\/(\d+)(?:\?|$)/)?.[1] ?? null;
+  // An artist's own account, on a song where they are the guest: still them.
+  const ownId = songs.find((t) => same(t.artistName))?.appleArtistId ?? null;
+  const theyAreOnIt = Boolean(ownId) && Boolean(track?.artistName.split(",").some(same));
+  const profileIsTheirs =
+    profileId !== null && (profileId === track?.appleArtistId || (theyAreOnIt && profileId === ownId));
+
+  if (track && several && !profileIsTheirs) {
+    return {
+      artistId: a.id,
+      trackId: track.id,
+      name: track.artistName,
+      genre: track.genre,
+      image: track.artworkUrl,
+      monthlyListeners: null,
+      spotifyUrl: track.source === "SPOTIFY" ? `https://open.spotify.com/track/${track.externalId}` : null,
+      appleUrl: track.appleArtistId
+        ? `https://music.apple.com/us/artist/${track.appleArtistId}`
+        : track.appleTrackId
+          ? `https://music.apple.com/us/song/${track.appleTrackId}`
+          : null,
+      paid,
+    };
+  }
 
   return {
     artistId: a.id,
-    name: a.name,
+    trackId: track?.id ?? null,
+    name: several && track && !(theyAreOnIt && profileId === ownId) ? track.artistName : a.name,
     genre: track?.genre ?? null,
     image: a.photoUrl ?? track?.artworkUrl ?? null,
     monthlyListeners:
@@ -103,10 +156,10 @@ const SELECT = {
  * whatever was last fetched; nothing is read live, because this runs while
  * somebody is waiting on a tap.
  */
-export async function artistCard(artistId: string): Promise<Tile | null> {
+export async function artistCard(artistId: string, trackId?: string | null): Promise<Tile | null> {
   const a = await prisma.artist.findUnique({ where: { id: artistId }, select: SELECT });
   if (!a) return null;
-  return toTile(a, false);
+  return toTile(a, false, trackId);
 }
 
 export async function spotlightTiles(): Promise<Tile[]> {
@@ -120,7 +173,7 @@ export async function spotlightTiles(): Promise<Tile[]> {
     where: { startsAt: { lte: now }, endsAt: { gt: now } },
     orderBy: { startsAt: "asc" },
     take: SLOTS,
-    select: { artist: { select: SELECT } },
+    select: { trackId: true, artist: { select: SELECT } },
   });
 
   const tiles: Tile[] = [];
@@ -130,7 +183,7 @@ export async function spotlightTiles(): Promise<Tile[]> {
     // No dedupe on purpose. Spending two Spotlights on one artist is a
     // choice the buyer paid for, and a tile is three days, so it corrects
     // itself. The backfill below still skips anyone already up.
-    tiles.push(await toTile(s.artist, true));
+    tiles.push(await toTile(s.artist, true, s.trackId));
     taken.add(s.artist.id);
   }
 
@@ -235,7 +288,7 @@ export async function createSpotlight(
 
   // Never let a profile read cost somebody their purchase. The tile falls
   // back to track artwork, which is always present.
-  await refreshProfile(artistId).catch(() => {});
+  await refreshProfile(artistId, trackId).catch(() => {});
 
   return { spotlight: row, queued: starts === null };
 }

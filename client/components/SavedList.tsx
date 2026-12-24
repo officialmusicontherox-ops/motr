@@ -36,7 +36,7 @@ export default function SavedList({ fan }: { fan: Fan }) {
   const [shared, setShared] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<{ id: string; name: string } | null>(null);
+  const [sheet, setSheet] = useState<{ id: string; trackId: string; name: string } | null>(null);
 
   useEffect(() => {
     fetch(`/api/fans/saved`)
@@ -212,7 +212,7 @@ export default function SavedList({ fan }: { fan: Fan }) {
                       somebody is thinking about them rather than the song. */}
                   {t.artistId ? (
                     <button
-                      onClick={() => setSheet({ id: t.artistId!, name: t.artistName })}
+                      onClick={() => setSheet({ id: t.artistId!, trackId: t.id, name: t.artistName })}
                       className="text-gold block max-w-full truncate text-left text-sm underline decoration-transparent underline-offset-2 transition hover:decoration-inherit"
                     >
                       {t.artistName}
@@ -334,6 +334,7 @@ export default function SavedList({ fan }: { fan: Fan }) {
       {sheet && (
         <ArtistSheet
           artistId={sheet.id}
+          trackId={sheet.trackId}
           fallbackName={sheet.name}
           onClose={() => setSheet(null)}
         />

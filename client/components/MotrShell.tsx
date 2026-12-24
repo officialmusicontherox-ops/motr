@@ -72,9 +72,15 @@ function SavedBadge({ count }: { count: number }) {
   );
 }
 
+/** One tab in the phone toolbar. The current one sits on a soft highlight. */
+const tabClass = (active: boolean) =>
+  `flex h-[50px] w-full flex-col items-center justify-center gap-1 rounded-full text-[0.625rem] leading-none font-semibold transition-colors ${
+    active ? "motr-tab-on" : "text-ink/90 hover:text-ink"
+  }`;
+
 /**
- * App chrome: brand header, an optional clip scrubber, and a fixed bottom
- * tab bar. Content scrolls between them.
+ * App chrome: brand header, an optional clip scrubber, and a tab bar
+ * floating over the bottom of the page on phones.
  */
 export default function MotrShell({
   children,
@@ -275,54 +281,36 @@ export default function MotrShell({
         {children}
       </main>
 
-      <nav className="border-edge bg-bg/95 pb-safe fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur md:hidden">
-        <ul className="mx-auto flex max-w-md">
+      {/* A pill floating over the page: see .motr-tabbar in globals.css. The
+          strip around it lets taps through to whatever is behind. */}
+      <nav aria-label="Main" className="motr-tabbar-wrap pointer-events-none fixed inset-x-0 z-20 flex justify-center px-3 md:hidden">
+        <ul className="motr-tabbar pointer-events-auto flex w-full max-w-md items-stretch rounded-full p-1">
           {TABS.map(({ href, label, Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
-              <li key={href} className="flex-1">
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1.5 py-3 text-[0.56rem] font-semibold uppercase tracking-[0.06em] transition ${
-                    active ? "text-gold" : "text-muted hover:text-ink"
-                  }`}
-                >
+              <li key={href} className="min-w-0 flex-1">
+                <Link href={href} aria-current={active ? "page" : undefined} className={tabClass(active)}>
                   <span className="relative flex items-center">
-                    <Icon className="h-[18px] w-[18px]" />
+                    <Icon className="h-5 w-5" />
                     {href === "/saved" && <SavedBadge count={savedCount} />}
                   </span>
                   {label}
-                  <span
-                    className={`bg-gold h-0.5 w-6 rounded-full transition-opacity ${
-                      active ? "opacity-100" : "opacity-0"
-                    }`}
-                  />
                 </Link>
               </li>
             );
           })}
 
           {/* Sits with the other destinations rather than off on its own. */}
-          <li className="flex-1">
+          <li className="min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
               aria-expanded={menuOpen}
-              className={`flex w-full flex-col items-center gap-1.5 py-3 text-[0.56rem] font-semibold uppercase tracking-[0.06em] transition ${
-                menuOpen ? "text-gold" : "text-muted hover:text-ink"
-              }`}
+              className={tabClass(menuOpen)}
             >
-              <span className="relative flex items-center">
-                <Menu className="h-[18px] w-[18px]" />
-              </span>
+              <Menu className="h-5 w-5" />
               Menu
-              <span
-                className={`bg-gold h-0.5 w-6 rounded-full transition-opacity ${
-                  menuOpen ? "opacity-100" : "opacity-0"
-                }`}
-              />
             </button>
           </li>
         </ul>
