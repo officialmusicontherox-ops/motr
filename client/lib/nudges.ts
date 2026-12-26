@@ -1,3 +1,4 @@
+import { holidayHidden, isHolidaySong } from "./genres";
 import crypto from "crypto";
 import { prisma } from "./prisma";
 import { comeBackEmail, sendEmail } from "./email";
@@ -125,9 +126,12 @@ export async function sendComeBackEmails(appUrl: string): Promise<NudgeResult> {
           track: { select: { title: true, artistName: true, weightedTotalVotes: true } },
         },
       }),
-      prisma.track.count({
-        where: { status: "DISCOVERY", createdAt: { gt: lastSwipe } },
-      }),
+      prisma.track
+        .findMany({
+          where: { status: "DISCOVERY", createdAt: { gt: lastSwipe } },
+          select: { genre: true, title: true, albumName: true },
+        })
+        .then((ts) => ts.filter((t) => !(holidayHidden() && isHolidaySong(t))).length),
     ]);
 
     const mail = await sendEmail(

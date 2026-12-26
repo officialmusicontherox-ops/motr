@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getFanSession } from "@/lib/fanAuth";
+import { inSeason } from "@/lib/holiday";
 
 /**
  * How many unheard tracks this fan has left in each genre.
@@ -21,6 +22,7 @@ export async function GET() {
     SELECT t."genre" AS genre, COUNT(*)::bigint AS n
     FROM "Track" t
     WHERE t."status" = 'DISCOVERY'::"TrackStatus"
+      ${inSeason("t")}
       AND NOT EXISTS (
         SELECT 1 FROM "FanSwipe" s
         WHERE s."trackId" = t."id" AND s."fanId" = ${fanId}

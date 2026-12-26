@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
-import { boostsMatchNow, matchBoosts } from "./battles";
+import { battleWeek, boostsMatchNow, matchBoosts } from "./battles";
+import { holidayHidden, isHolidaySong } from "./genres";
 
 /**
  * Battle Boost: an artist pays for one extra battle for a song they choose.
@@ -20,12 +21,22 @@ export function boostLandsThisWeek(now = new Date()) {
   return boostsMatchNow(now);
 }
 
-/** A song an artist can boost: theirs, and in rotation. */
+/**
+ * Whether this song can still get a boost battle. A holiday song cannot once
+ * the week its battle would run in is past the season, so nobody pays for a
+ * Christmas battle that lands in January.
+ */
+export function boostInSeason(t: { genre: string | null; title: string; albumName: string | null }, now = new Date()) {
+  return !(isHolidaySong(t) && holidayHidden(boostsMatchNow(now) ? now : battleWeek(now).end));
+}
+
+/** A song an artist can boost: theirs, in rotation and in season. */
 export async function boostableTrack(artistId: string, trackId: string) {
-  return prisma.track.findFirst({
+  const t = await prisma.track.findFirst({
     where: { id: trackId, artistId, status: "DISCOVERY", genre: { not: null } },
-    select: { id: true, title: true },
+    select: { id: true, title: true, genre: true, albumName: true },
   });
+  return t && boostInSeason(t) ? t : null;
 }
 
 /** Record a boost, then try to match it straight away. */

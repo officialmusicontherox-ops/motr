@@ -26,12 +26,43 @@ export const GENRES = [
   // it would be found on arrival, which made it read as the thing MOTR was
   // pushing rather than one genre among sixteen.
   //
-  // After Christmas: drop this entry and retire the seeded tracks with
-  //   UPDATE "Track" SET status='REJECTED' WHERE genre='Holiday' AND "artistId" IS NULL;
+  // Out of season it is hidden, never removed: see holidayHidden below.
   "Holiday",
 ] as const;
 
 export type Genre = (typeof GENRES)[number];
+
+/**
+ * When holiday music goes away: midnight Central as Saturday 26 December 2026
+ * ends, the moment that week's battles close, so none of them is cut short.
+ *
+ * Hidden means out of the Discover feed, the genre menus and new battles.
+ * The songs and their artists stay exactly as they are: results, saves,
+ * charts, share links and the artist's own page all still work. To bring the
+ * music back next season, set this to the end of that season.
+ */
+export const HOLIDAY_HIDDEN_FROM = new Date("2026-12-27T06:00:00Z");
+
+export function holidayHidden(now: Date = new Date()): boolean {
+  return now.getTime() >= HOLIDAY_HIDDEN_FROM.getTime();
+}
+
+/**
+ * Words that make a song a holiday song whatever genre it was filed under.
+ * About twenty Christmas songs sit in Pop, Country and others. Plain words
+ * only, because lib/holiday.ts hands the same list to Postgres.
+ */
+export const HOLIDAY_WORDS = "christmas|xmas|holidays|dear santa|santa claus";
+const HOLIDAY_RE = new RegExp(`\\b(${HOLIDAY_WORDS})\\b`, "i");
+
+export function isHolidaySong(t: { genre: string | null; title: string; albumName?: string | null }): boolean {
+  return t.genre === "Holiday" || HOLIDAY_RE.test(t.title) || HOLIDAY_RE.test(t.albumName ?? "");
+}
+
+/** The genres to offer right now. */
+export function genresNow(now: Date = new Date()): readonly Genre[] {
+  return holidayHidden(now) ? GENRES.filter((g) => g !== "Holiday") : GENRES;
+}
 
 /**
  * A genre short enough for a chip or pill on a phone. Mostly the first part

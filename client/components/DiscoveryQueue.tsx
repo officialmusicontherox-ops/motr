@@ -5,7 +5,7 @@ import MotrShell from "./MotrShell";
 import SwipeCard, { type Direction } from "./SwipeCard";
 import SpotlightOffer from "./SpotlightOffer";
 import SponsoredCard from "./SponsoredCard";
-import { GENRES, shortGenre } from "@/lib/genres";
+import { genresNow, shortGenre } from "@/lib/genres";
 import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
 import SaveEmailPrompt, { savePromptDismissed } from "./SaveEmailPrompt";
 import GenrePicker from "./GenrePicker";
@@ -132,7 +132,7 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       // Arriving from Battles' "Hear more ... in Discover": that genre wins
       // over whatever was saved, and is remembered like a chosen filter.
       const asked = new URLSearchParams(window.location.search).get("genre");
-      if (asked && (GENRES as readonly string[]).includes(asked)) {
+      if (asked && (genresNow() as readonly string[]).includes(asked)) {
         setGenre(asked);
         safeLocal.setItem(GENRE_KEY, asked);
         safeLocal.setItem(GENRE_AT_KEY, String(Date.now()));
@@ -145,7 +145,7 @@ export default function DiscoveryQueue({ fan }: { fan: Fan }) {
       // is older than the rule and goes.
       // A genre that has since been merged or renamed is dropped, so the
       // filter never shows one that no longer exists.
-      if (saved && at && Date.now() - at < GENRE_TTL_MS && (GENRES as readonly string[]).includes(saved)) {
+      if (saved && at && Date.now() - at < GENRE_TTL_MS && (genresNow() as readonly string[]).includes(saved)) {
         setGenre(saved);
       } else if (saved) {
         safeLocal.removeItem(GENRE_KEY);

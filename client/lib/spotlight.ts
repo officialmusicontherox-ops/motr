@@ -1,3 +1,6 @@
+import { Prisma } from "@prisma/client";
+import { holidayHidden, isHolidaySong } from "./genres";
+import { inSeason } from "./holiday";
 import { prisma } from "./prisma";
 import { leadersBetween } from "./scoutData";
 import { weekOf } from "./weekWindow";
@@ -81,14 +84,19 @@ async function toTile(a: ArtistRow, paid: boolean, trackId?: string | null): Pro
       source: true,
       externalId: true,
       appleTrackId: true,
+      title: true,
+      albumName: true,
     },
     orderBy: { createdAt: "desc" },
   });
   const same = (x: string | null) => x?.trim().toLowerCase() === a.name.trim().toLowerCase();
+  // Where no song was chosen, one that is in season if there is one.
+  const season = holidayHidden() ? songs.filter((t) => !isHolidaySong(t)) : songs;
+  const pool = season.length > 0 ? season : songs;
   const track =
     songs.find((t) => t.id === trackId) ??
-    songs.find((t) => same(t.artistName) || same(t.appleArtistName)) ??
-    songs[0];
+    pool.find((t) => same(t.artistName) || same(t.appleArtistName)) ??
+    pool[0];
 
   const several = new Set(songs.map((t) => t.appleArtistId ?? `name:${t.artistName}`)).size > 1;
   const profileId = a.appleArtistUrl?.match(/\/(\d+)(?:\?|$)/)?.[1] ?? null;
@@ -193,6 +201,19 @@ export async function spotlightTiles(): Promise<Tile[]> {
   }
 
   if (tiles.length >= SLOTS) return tiles;
+
+  // Out of season, an artist with nothing but holiday songs does not fill a
+  // free place. A place somebody bought is never affected.
+  if (holidayHidden()) {
+    const outOfSeason = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT a."id" FROM "Artist" a
+      WHERE EXISTS (SELECT 1 FROM "Track" t WHERE t."artistId" = a."id")
+        AND NOT EXISTS (
+          SELECT 1 FROM "Track" t
+          WHERE t."artistId" = a."id" AND t."status" <> 'REJECTED'::"TrackStatus" ${inSeason("t")}
+        )`);
+    for (const r of outOfSeason) taken.add(r.id);
+  }
 
   // Fill the rest from the week's Top Artists chart. An artist who is already in a paid
   // slot is skipped rather than shown twice.

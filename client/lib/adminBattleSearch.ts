@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { holidayHidden, isHolidaySong } from "./genres";
 import { battleHousekeeping, battleWeek, matchBoosts, pairThisWeek, recordResults } from "./battles";
 
 /**
@@ -62,9 +63,9 @@ export async function searchBattles(q: string): Promise<{ weekLabel: string; res
   const results: SearchResult[] = [];
   for (const a of artists) {
     const tracks = await prisma.$queryRaw<
-      { id: string; status: string; genre: string | null; ai: boolean; battles: number }[]
+      { id: string; status: string; genre: string | null; title: string; albumName: string | null; ai: boolean; battles: number }[]
     >(Prisma.sql`
-      SELECT t."id", t."status"::text AS status, t."genre", COALESCE(t."aiGenerated", false) AS ai, t."battles"
+      SELECT t."id", t."status"::text AS status, t."genre", t."title", t."albumName", COALESCE(t."aiGenerated", false) AS ai, t."battles"
       FROM "Track" t
       WHERE t."artistId" IS NOT NULL AND ${KEY("t")} = ${a.key}
     `);
@@ -122,7 +123,7 @@ export async function searchBattles(q: string): Promise<{ weekLabel: string; res
 
     // Not in a battle: the song pairing would enter for them is the one in
     // rotation with the fewest battles, so its genre is the group they wait in.
-    const live = tracks.filter((t) => t.status === "DISCOVERY" && t.genre);
+    const live = tracks.filter((t) => t.status === "DISCOVERY" && t.genre && !(holidayHidden() && isHolidaySong(t)));
     live.sort((x, y) => x.battles - y.battles);
     const pick = live[0];
     results.push({

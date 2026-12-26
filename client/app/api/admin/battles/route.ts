@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/adminAuth";
+import { holidayHidden, isHolidaySong } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 import { battleHousekeeping, battleLeadersBetween, battleTotals, battleWeek } from "@/lib/battles";
 
@@ -59,9 +60,11 @@ export async function GET() {
   // waits when they are alone in their group or their group came out odd.
   // Read the same way pairing reads it, so this answers "why isn't my song
   // in a battle?" before the email arrives.
-  const eligible = await prisma.track.findMany({
+  const eligible = (await prisma.track.findMany({
     where: { status: "DISCOVERY", artistId: { not: null }, genre: { not: null } },
     select: {
+      title: true,
+      albumName: true,
       artistName: true,
       appleArtistId: true,
       appleArtistName: true,
@@ -70,7 +73,7 @@ export async function GET() {
       battles: true,
       artist: { select: { email: true } },
     },
-  });
+  })).filter((t) => !(holidayHidden() && isHolidaySong(t)));
   const keyOf = (t: { appleArtistId: string | null; artistName: string }) =>
     t.appleArtistId ?? `name:${t.artistName}`;
   const chosen = new Map<string, (typeof eligible)[number]>();

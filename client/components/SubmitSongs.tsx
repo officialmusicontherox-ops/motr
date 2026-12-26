@@ -2,9 +2,9 @@
 
 import PageNav from "@/components/PageNav";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Disc } from "@/components/icons";
-import { GENRES } from "@/lib/genres";
+import { GENRES, holidayHidden } from "@/lib/genres";
 import { isEmailAddress } from "@/lib/emailAddress";
 
 /** Songs per submission. Past this they start a fresh batch. */
@@ -56,6 +56,10 @@ export default function SubmitSongs({
   fixedEmail?: string;
   onSubmitted?: () => void;
 } = {}) {
+  // The page may be prebuilt while Holiday was still offered, so the clock is
+  // read in the browser, after the first paint has matched.
+  const noHoliday = useSyncExternalStore(() => () => {}, () => holidayHidden(), () => false);
+  const genres = noHoliday ? GENRES.filter((g) => g !== "Holiday") : GENRES;
   const [artistEmail, setArtistEmail] = useState(fixedEmail ?? "");
   // Typed twice, because a mistyped address is an artist nobody can reach:
   // results, battle links and the weekly recap all go to it. Compared without
@@ -510,7 +514,7 @@ export default function SubmitSongs({
               Genre. Decides which listeners it goes out to.
             </span>
             <div className="flex flex-wrap gap-2">
-              {GENRES.map((g) => (
+              {genres.map((g) => (
                 <button
                   type="button"
                   key={g}

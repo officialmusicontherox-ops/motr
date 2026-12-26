@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getFanSession } from "@/lib/fanAuth";
-import { GENRES } from "@/lib/genres";
+import { genresNow } from "@/lib/genres";
+import { inSeason } from "@/lib/holiday";
 import { recordArrival } from "@/lib/arrival";
 
 /**
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
   // Optional mood filter. Anything not in the fixed list is ignored rather
   // than rejected, so a stale bookmark degrades to the full feed.
   const requested = req.nextUrl.searchParams.get("genre");
-  const genre = requested && (GENRES as readonly string[]).includes(requested) ? requested : null;
+  const genre = requested && (genresNow() as readonly string[]).includes(requested) ? requested : null;
 
   const genreClause = genre ? Prisma.sql`AND t."genre" = ${genre}` : Prisma.empty;
 
@@ -133,6 +134,7 @@ export async function GET(req: NextRequest) {
         FROM "Track" t
         WHERE t."status" = 'DISCOVERY'::"TrackStatus"
           AND t."artistId" IS NOT NULL
+          ${inSeason("t")}
           AND t."createdAt" > NOW() - MAKE_INTERVAL(days => ${WINDOW_DAYS})
           ${aiClause}
           AND NOT EXISTS (
@@ -160,6 +162,7 @@ export async function GET(req: NextRequest) {
     FROM "Track" t
     WHERE t."status" = 'DISCOVERY'::"TrackStatus"
       ${genreClause}
+      ${inSeason("t")}
       ${aiClause}
       AND NOT EXISTS (
         SELECT 1 FROM "FanSwipe" s
@@ -176,6 +179,7 @@ export async function GET(req: NextRequest) {
       SELECT COUNT(*)::bigint AS n
       FROM "Track" t
       WHERE t."status" = 'DISCOVERY'::"TrackStatus"
+        ${inSeason("t")}
         ${aiClause}
         AND NOT EXISTS (
           SELECT 1 FROM "FanSwipe" s

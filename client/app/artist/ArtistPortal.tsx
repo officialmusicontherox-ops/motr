@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GENRES } from "@/lib/genres";
+import { GENRES, genresNow } from "@/lib/genres";
 import MotrShell from "@/components/MotrShell";
 import SubmitSongs from "@/components/SubmitSongs";
 
@@ -13,6 +13,8 @@ type Track = {
   counting: boolean;
   ai: boolean;
   genre: string | null;
+  outOfSeason: boolean;
+  boostable: boolean;
   aiGenerated: boolean | null;
   pending: { genre: string | null; aiGenerated: boolean | null } | null;
   addedAt: string;
@@ -394,7 +396,7 @@ function TrackCard({ track }: { track: Track }) {
           )}
         </span>
         <span className="border-edge text-muted shrink-0 rounded-full border px-2 py-0.5 text-[0.68rem]">
-          {track.status === "DISCOVERY" ? "In rotation" : track.status.toLowerCase()}
+          {track.outOfSeason ? "Back next season" : track.status === "DISCOVERY" ? "In rotation" : track.status.toLowerCase()}
         </span>
       </div>
 
@@ -434,7 +436,7 @@ function TrackCard({ track }: { track: Track }) {
               className="border-edge bg-bg text-ink w-full rounded-lg border px-2 py-2 text-sm outline-none focus:border-gold"
             >
               {!track.genre && <option value="">Choose a genre</option>}
-              {GENRES.map((g) => (
+              {GENRES.filter((g) => genresNow().includes(g) || g === track.genre).map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>
@@ -695,7 +697,7 @@ function BattleSection({ me, roster = false }: { me: Me; roster?: boolean }) {
  * chosen here, before checkout, so every payment is tied to a song.
  */
 function BoostCard({ me }: { me: Me }) {
-  const songs = me.tracks.filter((t) => t.status === "DISCOVERY" && t.genre);
+  const songs = me.tracks.filter((t) => t.status === "DISCOVERY" && t.genre && t.boostable);
   const [trackId, setTrackId] = useState(songs[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

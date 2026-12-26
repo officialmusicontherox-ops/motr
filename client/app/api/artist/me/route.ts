@@ -4,7 +4,8 @@ import { requireArtist } from "@/lib/artistAuth";
 import { artistTotalsSql, leadersBetween, splitsAiChart, SONGS_PER_ARTIST } from "@/lib/scoutData";
 import { weekOf } from "@/lib/weekWindow";
 import { battleWeek } from "@/lib/battles";
-import { boostLandsThisWeek } from "@/lib/battleBoost";
+import { boostInSeason, boostLandsThisWeek } from "@/lib/battleBoost";
+import { holidayHidden, isHolidaySong } from "@/lib/genres";
 import { stripe } from "@/lib/stripe";
 import { isCompanyEmail } from "@/lib/companyAccounts";
 
@@ -42,6 +43,7 @@ export async function GET() {
       status: true,
       aiGenerated: true,
       genre: true,
+      albumName: true,
       battleWins: true,
       createdAt: true,
     },
@@ -214,6 +216,9 @@ export async function GET() {
       counting: counting.has(t.id),
       ai: t.aiGenerated === true,
       genre: t.genre,
+      // Holiday music after the holidays: kept, just not being played.
+      outOfSeason: holidayHidden() && isHolidaySong(t),
+      boostable: boostInSeason(t),
       aiGenerated: t.aiGenerated,
       // A change they asked for that is waiting on the admin.
       pending: pendingBy.has(t.id)

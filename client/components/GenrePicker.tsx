@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GENRES, shortGenre } from "@/lib/genres";
+import { genresNow, shortGenre } from "@/lib/genres";
 
 /**
  * Horizontal genre strip above the card. What someone wants to hear changes
@@ -34,8 +34,8 @@ export default function GenrePicker({
   const [atEnd, setAtEnd] = useState(true);
 
   const available = counts
-    ? GENRES.filter((g) => (counts[g] ?? 0) > 0 || g === value)
-    : GENRES;
+    ? genresNow().filter((g) => (counts[g] ?? 0) > 0 || g === value)
+    : genresNow();
 
   const measure = useCallback(() => {
     const el = scroller.current;

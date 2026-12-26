@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { inSeason } from "./holiday";
 import { listenLinksFor } from "./spotifyLink";
 import { weekOf } from "./weekWindow";
 
@@ -149,7 +150,7 @@ function shuffle<T>(xs: T[]): T[] {
  * week's battle. Being the other side does: that is the waiting artist's
  * battle for the week.
  */
-const unpairedSql = (weekStart: Date) => Prisma.sql`
+const unpairedSql = (weekStart: Date, now: Date) => Prisma.sql`
     SELECT t."id", t."genre", ${KEY("t")} AS key,
            COALESCE(t."aiGenerated", false) AS ai,
            t."battles",
@@ -158,6 +159,7 @@ const unpairedSql = (weekStart: Date) => Prisma.sql`
     WHERE t."status" = 'DISCOVERY'::"TrackStatus"
       AND t."artistId" IS NOT NULL
       AND t."genre" IS NOT NULL
+      ${inSeason("t", now)}
       AND NOT EXISTS (
         SELECT 1 FROM "Battle" b
         JOIN "Track" bt ON bt."id" IN (b."trackAId", b."trackBId")
@@ -179,7 +181,7 @@ function onePerArtist(rows: Candidate[]): Candidate[] {
 
 export async function pairThisWeek(now = new Date()): Promise<number> {
   const week = battleWeek(now);
-  const unpaired = () => unpairedSql(week.start);
+  const unpaired = () => unpairedSql(week.start, now);
 
   const plan = (rows: Candidate[]) => {
     const groups = new Map<string, Candidate[]>();
@@ -264,7 +266,7 @@ export async function matchBoosts(now = new Date()): Promise<number> {
       where: { matchedAt: null },
       orderBy: { createdAt: "asc" },
     });
-    let pool = onePerArtist(await tx.$queryRaw<Candidate[]>(unpairedSql(week.start)));
+    let pool = onePerArtist(await tx.$queryRaw<Candidate[]>(unpairedSql(week.start, now)));
     let made = 0;
     for (const boost of boosts) {
       const [t] = await tx.$queryRaw<Array<{ id: string; genre: string | null; key: string; ai: boolean; status: string }>>(Prisma.sql`

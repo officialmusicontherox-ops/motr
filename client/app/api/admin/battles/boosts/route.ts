@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/adminAuth";
-import { addBoost, listBoosts } from "@/lib/battleBoost";
+import { addBoost, boostInSeason, listBoosts } from "@/lib/battleBoost";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +26,10 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { artistName: "asc" },
       take: 25,
-      select: { id: true, title: true, artistName: true, appleArtistName: true, genre: true, aiGenerated: true },
+      select: { id: true, title: true, artistName: true, appleArtistName: true, genre: true, albumName: true, aiGenerated: true },
     });
     return NextResponse.json({
-      songs: songs.map((s) => ({
+      songs: songs.filter((s) => boostInSeason(s)).map((s) => ({
         id: s.id,
         title: s.title,
         artistName: s.appleArtistName ?? s.artistName,
@@ -47,9 +47,9 @@ export async function POST(req: NextRequest) {
   if (typeof trackId !== "string") return NextResponse.json({ error: "trackId is required" }, { status: 400 });
   const track = await prisma.track.findFirst({
     where: { id: trackId, status: "DISCOVERY", artistId: { not: null }, genre: { not: null } },
-    select: { id: true, artistId: true },
+    select: { id: true, artistId: true, genre: true, title: true, albumName: true },
   });
-  if (!track?.artistId) return NextResponse.json({ error: "That song can't be boosted" }, { status: 400 });
+  if (!track?.artistId || !boostInSeason(track)) return NextResponse.json({ error: "That song can't be boosted" }, { status: 400 });
   const boost = await addBoost({ trackId: track.id, artistId: track.artistId, source: "admin" });
   return NextResponse.json({ ok: true, matched: !!(await prisma.battleBoost.findUnique({ where: { id: boost.id } }))?.matchedAt });
 }
