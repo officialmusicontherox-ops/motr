@@ -58,8 +58,9 @@ export async function winnerForWeek(weekStart: Date, kind: ChartKind = "regular"
   const weekEnd = weekEndOf(weekStart);
   if (kind === "ai" && !splitsAiChart(weekEnd)) return null;
 
-  // The same count as the chart, so the winner is always the artist the
-  // chart shows at number one. Best two songs each from BEST_TWO_FROM.
+  // The same count and the same order as the chart, ties included from
+  // TIES_FROM, so the winner is the artist the chart shows at number one.
+  // Best two songs each from BEST_TWO_FROM.
   const rows = await prisma.$queryRaw<
     { artistId: string; name: string; saves: bigint; tracks: bigint }[]
   >(

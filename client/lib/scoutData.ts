@@ -298,6 +298,23 @@ export function splitsAiChart(until?: Date): boolean {
   return !until || until.getTime() > AI_CHART_FROM.getTime();
 }
 
+/**
+ * The first chart week where the chart and the weekly winner settle ties the
+ * same way: Sunday 20 December 2026, midnight Central.
+ *
+ * Level on score goes to the artist more listeners judged, then to whoever
+ * got there first. The winner used to prefer the smaller catalogue instead,
+ * and that week it named an artist the chart did not have at number one.
+ *
+ * Earlier weeks keep the rules they were decided on. Their winners were
+ * announced and written up.
+ */
+export const TIES_FROM = new Date("2026-12-20T06:00:00Z");
+
+function settlesTies(until?: Date): boolean {
+  return !until || until.getTime() > TIES_FROM.getTime();
+}
+
 /** Which artist chart: Top Artists, or AI Artists. */
 export type ChartKind = "regular" | "ai";
 
@@ -317,7 +334,7 @@ export function artistTotalsSql(opts: {
   limit: number;
   /** The weekly winner needs at least one save to count at all. */
   needSave?: boolean;
-  /** "chart" breaks ties on listens, "winner" on the smaller catalogue. */
+  /** Only matters before TIES_FROM, when the winner had a tie rule of its own. */
   order?: "chart" | "winner";
   /**
    * Which chart's songs to count. Left out, or for a window before
@@ -329,10 +346,13 @@ export function artistTotalsSql(opts: {
   const upper = until ? Prisma.sql`AND s."createdAt" < ${until}` : Prisma.empty;
   const perArtist = countsBestTwo(until) ? SONGS_PER_ARTIST : 100000;
   const having = opts.needSave ? Prisma.sql`HAVING SUM(saves) > 0` : Prisma.empty;
-  const order =
-    opts.order === "winner"
+  const order = settlesTies(until)
+    ? Prisma.sql`ORDER BY score DESC, verdicts DESC, reached ASC NULLS LAST, name ASC`
+    : opts.order === "winner"
       ? Prisma.sql`ORDER BY score DESC, tracks ASC`
       : Prisma.sql`ORDER BY score DESC, verdicts DESC`;
+  // Which of an artist's own level songs count, settled the same way.
+  const songTie = settlesTies(until) ? Prisma.sql`, reached ASC NULLS LAST, "id"` : Prisma.empty;
 
   const per = Prisma.sql`
       SELECT t."id", t."artistId",
@@ -341,7 +361,8 @@ export function artistTotalsSql(opts: {
         COALESCE(t."aiGenerated", false) AS ai,
         COUNT(*) FILTER (WHERE s."direction" = 'RIGHT') AS saves,
         COALESCE(SUM(s."weight") FILTER (WHERE s."direction" = 'RIGHT'), 0) AS score,
-        COUNT(s."id") AS verdicts
+        COUNT(s."id") AS verdicts,
+        MAX(s."createdAt") FILTER (WHERE s."direction" = 'RIGHT') AS reached
       FROM "Track" t
       JOIN "FanSwipe" s ON s."trackId" = t."id"
       WHERE t."artistId" IS NOT NULL
@@ -357,14 +378,15 @@ export function artistTotalsSql(opts: {
     WITH per AS (${per}),
     ranked AS (
       SELECT per.*,
-        ROW_NUMBER() OVER (PARTITION BY k, name ORDER BY score DESC, verdicts DESC) AS r
+        ROW_NUMBER() OVER (PARTITION BY k, name ORDER BY score DESC, verdicts DESC${songTie}) AS r
       FROM per
     )
     SELECT MIN("artistId") AS "artistId", name,
       SUM(saves)::bigint AS saves,
       SUM(score)::bigint AS score,
       SUM(verdicts)::bigint AS verdicts,
-      COUNT(*)::bigint AS tracks
+      COUNT(*)::bigint AS tracks,
+      MAX(reached) AS reached
     FROM ranked
     WHERE r <= ${perArtist}
     GROUP BY k, name
@@ -387,12 +409,13 @@ export function artistTotalsSql(opts: {
     WITH per AS (${per}),
     ranked AS (
       SELECT per.*,
-        ROW_NUMBER() OVER (PARTITION BY k, name, ai ORDER BY score DESC, verdicts DESC) AS r
+        ROW_NUMBER() OVER (PARTITION BY k, name, ai ORDER BY score DESC, verdicts DESC${songTie}) AS r
       FROM per
     ),
     sides AS (
       SELECT k, name, ai, MIN("artistId") AS "artistId",
-        SUM(saves) AS saves, SUM(score) AS score, SUM(verdicts) AS verdicts, COUNT(*) AS tracks
+        SUM(saves) AS saves, SUM(score) AS score, SUM(verdicts) AS verdicts, COUNT(*) AS tracks,
+        MAX(reached) AS reached
       FROM ranked
       WHERE r <= ${perArtist}
       GROUP BY k, name, ai
@@ -406,7 +429,8 @@ export function artistTotalsSql(opts: {
       SUM(saves)::bigint AS saves,
       SUM(score)::bigint AS score,
       SUM(verdicts)::bigint AS verdicts,
-      SUM(tracks)::bigint AS tracks
+      SUM(tracks)::bigint AS tracks,
+      MAX(reached) AS reached
     FROM chosen
     WHERE pick = 1 AND ai = ${opts.kind === "ai"}
     GROUP BY k, name, "artistId"
