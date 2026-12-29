@@ -1034,13 +1034,10 @@ export function artistSharePageEmail(params: {
 /**
  * The week's winner, and the article about them.
  *
- * Sent to everyone once the write-up is published, for two reasons: the
- * winner gets the thing they were promised in front of an audience, and
- * everyone else sees that it was real. The article link is the point of the
- * email, so it is the button.
+ * Sent to the week's winners only, once their write-ups are published. The
+ * article link is the point of the email, so it is the button.
  *
- * No save counts. The number that won is interesting to the person running
- * the platform and noise to everyone receiving this.
+ * No save counts.
  */
 export function chartWinnerEmail(params: {
   /**
@@ -2246,7 +2243,7 @@ export async function sendEmail(
     /**
      * Going to an artist: adds the Battle Boost and Spotlight section. Also
      * assumed for any email carrying an artist unsubscribe link, so the
-     * mixed lists (charts, winners) add it for their artists only. Pass
+     * mixed lists (charts) add it for their artists only. Pass
      * false to leave it off, as for sign-in links.
      */
     artist?: boolean;

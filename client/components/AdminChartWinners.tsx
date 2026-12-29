@@ -93,11 +93,8 @@ export default function AdminChartWinners() {
   }
 
   /**
-   * Announce the winner, straight after the link is saved.
-   *
-   * Driven from the browser rather than the server because the mailing is
-   * far longer than the ten seconds the function gets, so it has to be asked
-   * for a batch at a time. The server refuses a second announcement for the
+   * Email the week's winners, and only them, straight after the last link is
+   * saved. The server refuses a second announcement for the
    * same week, so correcting the link later re-saves it without mailing
    * anybody twice.
    */
@@ -127,7 +124,7 @@ export default function AdminChartWinners() {
   return (
     <AdminSection
       title="Sunday: weekly winners and article links"
-      description="Paste this week's two write-up links. There are two winners a week, Top Artists and AI Artists, each with a write-up on Music On The Rox. The email goes out once both links are in."
+      description="Paste this week's two write-up links. There are two winners a week, Top Artists and AI Artists, each with a write-up on Music On The Rox. Once both links are in, the two winners are emailed, and nobody else."
       defaultOpen={false}
       badge={
         pending > 0 ? (
@@ -291,7 +288,7 @@ export default function AdminChartWinners() {
                 )}
                 {slots.some(([, x]) => x.recorded) && slots.some(([, x]) => x.recorded && !x.recorded.writeUpUrl) && w.ai && (
                   <p className="text-muted/70 mt-2 text-xs">
-                    The winners email goes out to everyone once both write-up links are saved.
+                    Only the two winners are emailed, once both write-up links are saved.
                   </p>
                 )}
               </li>

@@ -27,7 +27,7 @@ const DAYS: { day: string; items: Item[] }[] = [
       { title: "Weekly chart placing email", who: "auto", to: "Artists who placed", note: "10 am Central." },
       { title: "Winner write-ups on Music On The Rox", who: "claude", to: "WordPress drafts, both winners", note: "Drafted with the Yoast keyphrase and meta description. You review and publish." },
       { title: "Sunday: weekly winners and article links", who: "you", to: "Paste both published article links", tab: "charts" },
-      { title: "Sunday: winner announcement email", who: "you", to: "All listeners and artists", tab: "email", note: "Opens once both article links are in." },
+      { title: "Sunday: winner announcement email", who: "you", to: "The week's two winners only", tab: "email", note: "Opens once both article links are in." },
     ],
   },
   { day: "Monday", items: [] },

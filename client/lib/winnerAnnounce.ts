@@ -1,18 +1,17 @@
 import { prisma } from "./prisma";
 import { CHART_TZ, weekOf } from "./weekWindow";
 import { sendEmail, chartWinnerEmail } from "./email";
-import { recipients } from "./chartBlast";
+import type { Recipient } from "./chartBlast";
+import { artistUnsubscribeUrl } from "./nudges";
 
 /**
- * Telling everyone who won, once the write-up exists.
+ * Telling the week's winners they won, once their write-ups exist.
  *
- * Deliberately not fired by pasting the URL. A paste is how a typo gets
- * corrected, and a mailing to every address on the platform must not be the
- * side effect of fixing a link. The paste records the article; this sends it,
- * on a press, with the same preview and confirm as every other mailing here.
+ * The winners and nobody else: one email each, at most two a week. It used to
+ * go to every listener and artist on the platform, until 28 December 2026.
  *
- * Batched for the same reason the chart blast is: the function gets about
- * ten seconds and the list is far longer than that.
+ * Goes out once a week. The claim row is what stops a corrected link, or a
+ * second press, from mailing them again.
  */
 
 const BATCH_MAX = 10;
@@ -91,6 +90,25 @@ async function pending() {
   return { winners: null, claimed: null };
 }
 
+/**
+ * The winners' own addresses. An account that won both charts gets one copy,
+ * and a winner who unsubscribed gets none.
+ */
+async function winnerRecipients(ws: Winner[], appUrl: string): Promise<Recipient[]> {
+  const ids = [...new Set(ws.flatMap((w) => (w.artistId ? [w.artistId] : [])))];
+  const accounts = await prisma.artist.findMany({
+    where: { id: { in: ids }, emailOptOut: false },
+    select: { id: true, email: true, name: true },
+  });
+  return accounts
+    .filter((a) => a.email.trim())
+    .map((a) => ({
+      email: a.email.trim(),
+      name: a.name,
+      unsubscribe: artistUnsubscribeUrl(a.id, appUrl),
+    }));
+}
+
 /** "Name" or "Name and Name". */
 function names(ws: { artistName: string }[]) {
   return ws.map((w) => w.artistName).join(" and ");
@@ -98,7 +116,7 @@ function names(ws: { artistName: string }[]) {
 
 /** Who it would reach and what it would say. Sends nothing. */
 export async function previewWinnerAnnounce(appUrl: string) {
-  const [{ winners, claimed }, people] = await Promise.all([pending(), recipients(appUrl)]);
+  const { winners, claimed } = await pending();
 
   if (!winners) {
     const latest = await prisma.chartWinner.findFirst({ orderBy: { weekStart: "desc" } });
@@ -114,11 +132,12 @@ export async function previewWinnerAnnounce(appUrl: string) {
           ? `Waiting on the write-up for ${missing
               .map((w) => `${w.artistName} (${w.kind === "ai" ? "AI Artists" : "Top Artists"})`)
               .join(" and ")}. The email goes out once every winner for the week has one.`
-          : "Everyone has already been told about the latest winners.",
-      recipients: people.length,
+          : "The latest winners have already been told.",
+      recipients: 0,
     };
   }
 
+  const people = await winnerRecipients(winners, appUrl);
   return {
     ready: true as const,
     artistName: names(winners),
@@ -165,9 +184,9 @@ export async function sendWinnerAnnounce(appUrl: string): Promise<WinnerAnnounce
   }
 
   if (!row) {
-    const people = await recipients(appUrl);
+    const people = await winnerRecipients(winners, appUrl);
     if (people.length === 0) {
-      return { total: 0, cursor: 0, sent: 0, failed: 0, done: true, skipped: "Nobody has an address." };
+      return { total: 0, cursor: 0, sent: 0, failed: 0, done: true, skipped: "Neither winner has an address we can email." };
     }
     try {
       row = await prisma.chartBlastSend.create({
@@ -184,14 +203,14 @@ export async function sendWinnerAnnounce(appUrl: string): Promise<WinnerAnnounce
     }
   }
 
-  let queue: { email: string; name: string; unsubscribe: string }[] | null = null;
+  let queue: Recipient[] | null = null;
   try {
     queue = row.queue ? JSON.parse(row.queue) : null;
   } catch {
     queue = null;
   }
   if (!queue) {
-    queue = await recipients(appUrl);
+    queue = await winnerRecipients(winners, appUrl);
     await prisma.chartBlastSend.update({
       where: { id: row.id },
       data: { queue: JSON.stringify(queue), recipients: queue.length },

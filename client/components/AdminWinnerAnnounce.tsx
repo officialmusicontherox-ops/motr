@@ -27,12 +27,10 @@ type Progress = {
 };
 
 /**
- * Telling everyone who won, with the article.
+ * Telling the week's winners they won, with the article. Nobody else gets it.
  *
- * Waits for the write-up link to be pasted into Chart winners, because the
- * article is the whole point of the email. Not fired by the paste itself: a
- * paste is also how a wrong link gets corrected, and a mailing to every
- * address cannot be the side effect of fixing a typo.
+ * Waits for the write-up links to be pasted into Chart winners, because the
+ * article is the whole point of the email.
  */
 export default function AdminWinnerAnnounce() {
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -95,7 +93,7 @@ export default function AdminWinnerAnnounce() {
   return (
     <AdminSection
       title="Sunday: winner announcement email"
-      description="Tells everyone who won the week. Goes to all listeners and artists, with a button to the write-up. Opens once both article links are pasted in Charts, Sunday: weekly winners."
+      description="Goes only to the week's winners, with a button to the write-up. Opens once both article links are pasted in Charts, Sunday: weekly winners."
       defaultOpen={false}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +112,7 @@ export default function AdminWinnerAnnounce() {
           >
             {unfinished
               ? `Resume (${unfinished.total - unfinished.cursor} left)`
-              : `Announce ${ready.artistName} to ${ready.recipients}`}
+              : `Email ${ready.artistName}`}
           </button>
         )}
 
@@ -158,7 +156,7 @@ export default function AdminWinnerAnnounce() {
               </p>
             </div>
           ))}
-          <p className="text-muted mt-2">Going to {ready.recipients} addresses</p>
+          <p className="text-muted mt-2">Going to the winners only: {ready.recipients} {ready.recipients === 1 ? "address" : "addresses"}</p>
         </div>
       )}
 
