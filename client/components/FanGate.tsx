@@ -113,14 +113,29 @@ export default function FanGate({
       return;
     }
 
-    fetch(`/api/fans/${savedId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.fan) setFan(data.fan);
-        else safeLocal.removeItem(STORAGE_KEY);
-      })
-      .catch(() => safeLocal.removeItem(STORAGE_KEY))
-      .finally(() => setChecked(true));
+    // Only "no such account" forgets who they are. A slow server or a
+    // dropped connection used to do the same, which signed people out for
+    // something that would have worked a second later.
+    void (async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(`/api/fans/${savedId}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.fan) setFan(data.fan);
+            break;
+          }
+          if (res.status === 404) {
+            safeLocal.removeItem(STORAGE_KEY);
+            break;
+          }
+        } catch {
+          // Try again below.
+        }
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      setChecked(true);
+    })();
   }, []);
 
   /** Emails a one-time sign-in link, for anyone without Google. */

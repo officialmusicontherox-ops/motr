@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { RetryPool } from "./dbPool";
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -18,13 +19,18 @@ const globalForPrisma = globalThis as unknown as {
  * It reduces the odds rather than removing them: a pool cannot run its idle
  * timer while the process is frozen. Both crons repeat on their own, so a
  * missed run costs nothing but the log line.
+ *
+ * A connection that will not open is tried once more; see RetryPool. Five
+ * seconds a try, so the two together wait no longer than one used to.
  */
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
-  max: 5,
-  idleTimeoutMillis: 10_000,
-  connectionTimeoutMillis: 10_000,
-});
+const adapter = new PrismaPg(
+  new RetryPool({
+    connectionString: process.env.DATABASE_URL,
+    max: 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 5_000,
+  })
+);
 
 export const prisma =
   globalForPrisma.prisma ?? new PrismaClient({ adapter });

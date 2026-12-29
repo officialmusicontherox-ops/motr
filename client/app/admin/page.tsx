@@ -9,8 +9,17 @@ export default function AdminPage() {
   const [checked, setChecked] = useState(false);
 
   const refresh = useCallback(async () => {
-    const res = await fetch("/api/admin/session");
-    setAdmin(res.ok ? (await res.json()).admin : null);
+    // A dropped connection used to leave this on "Loading..." for good, so
+    // keep asking quietly until there is an answer.
+    for (let attempt = 0; attempt < 20; attempt++) {
+      try {
+        const res = await fetch("/api/admin/session");
+        setAdmin(res.ok ? (await res.json()).admin : null);
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
     setChecked(true);
   }, []);
 

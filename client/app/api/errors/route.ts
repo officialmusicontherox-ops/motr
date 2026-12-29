@@ -29,6 +29,8 @@ export async function POST(req: NextRequest) {
       "NetworkError when attempting to fetch",
       "The operation was aborted",
       "cancelled",
+      // Brave and Firefox on iPhone: their own reader-view script.
+      "__firefox__",
     ];
     if (!message || noise.some((n) => message.toLowerCase().includes(n.toLowerCase()))) {
       return NextResponse.json({ ok: true });

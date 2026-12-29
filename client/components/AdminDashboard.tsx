@@ -133,8 +133,8 @@ export default function AdminDashboard({
  const recordsPage = useVisibleCount(10);
 
  const loadStats = useCallback(async () => {
- const res = await fetch("/api/admin/stats");
- if (res.ok) setStats(await res.json());
+ const res = await fetch("/api/admin/stats").catch(() => null);
+ if (res?.ok) setStats(await res.json());
  }, []);
 
  const loadToday = useCallback(async () => {

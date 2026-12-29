@@ -61,7 +61,11 @@ export default function ClientErrorReporter() {
     // Microsoft's link scanners: Outlook opens every link in an email in a
     // headless browser to check it is safe, and that browser's own script
     // fails this way. It arrived the day an outreach email went out.
-    const NOT_OURS = /Java object is gone|Error invoking postMessage|Object Not Found Matching Id/i;
+    //
+    // "__firefox__" is the reader-view script that Brave and Firefox on
+    // iPhone put into every page. It is theirs, and MOTR never uses the name.
+    const NOT_OURS =
+      /Java object is gone|Error invoking postMessage|Object Not Found Matching Id|__firefox__/i;
 
     const send = (message: string, stack?: string) => {
       if (NOT_OURS.test(message)) return;
