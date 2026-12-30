@@ -3,6 +3,7 @@ import { leadersBetween } from "./scoutData";
 import { weekOf, CHART_TZ } from "./weekWindow";
 import { sendEmail, weeklyChartEmail } from "./email";
 import { unsubscribeUrl, artistUnsubscribeUrl } from "./nudges";
+import { battlesForMidweek } from "./battleMail";
 
 /**
  * This week's charts, sent on demand.
@@ -16,7 +17,11 @@ import { unsubscribeUrl, artistUnsubscribeUrl } from "./nudges";
  * what the site says when somebody follows the link to check.
  */
 
-/** Which of the two chart mailings a send is. */
+/**
+ * Which of the two chart mailings a send is. "midweek" is the Wednesday email:
+ * the charts so far and the battle reminder together, with each artist's own
+ * battle link in it. It replaced the automatic battle reminder on 30 Dec 2026.
+ */
 export type ChartVariant = "weekly" | "midweek";
 
 /**
@@ -297,6 +302,10 @@ export async function sendChartBlast(
 
   while (cursor < total && cursor - row.cursor < BATCH_MAX) {
     const person = queue.people[cursor];
+    // Looked up as each one is sent, so a battle called off since the send
+    // began is not linked to.
+    const theirs =
+      variant === "midweek" ? (await battlesForMidweek([person.email], week.start)).get(person.email.trim().toLowerCase()) : undefined;
     const result = await sendEmail(
       person.email,
       weeklyChartEmail({
@@ -305,6 +314,9 @@ export async function sendChartBlast(
         weekLabel: row.weekLabel,
         unsubscribeUrl: person.unsubscribe,
         variant,
+        battles: Array.isArray(theirs)
+          ? theirs.map((b) => ({ title: b.title, artistName: b.artistName, url: `${appUrl}/battles?b=${b.battleId}&s=${b.side}` }))
+          : theirs,
       })
     );
     if (result.ok) sent += 1;

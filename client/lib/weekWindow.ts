@@ -84,6 +84,12 @@ function localDate(at: Date): { year: number; month: number; day: number; weekda
   };
 }
 
+/** Midnight Central at the start of the day an instant falls on. */
+export function dayStart(at: Date): Date {
+  const { year, month, day } = localDate(at);
+  return zonedMidnight(year, month, day);
+}
+
 export type Week = {
   /** Inclusive start: Sunday 00:00 Central, as a UTC instant. */
   start: Date;

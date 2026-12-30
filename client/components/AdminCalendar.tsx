@@ -23,7 +23,7 @@ const DAYS: { day: string; items: Item[] }[] = [
   {
     day: "Sunday",
     items: [
-      { title: "Battle results and new battles", who: "auto", to: "Artists in last week's and this week's battles", note: "Results go out as battles settle; the open-battle email goes out as soon as new pairs form." },
+      { title: "Battle results and new battles", who: "auto", to: "Artists in last week's and this week's battles", note: "Never two in one day: an artist in last week's battles gets the result Sunday and the new link Monday. New artists get their link Sunday." },
       { title: "Weekly chart placing email", who: "auto", to: "Artists who placed", note: "10 am Central." },
       { title: "Winner write-ups on Music On The Rox", who: "claude", to: "WordPress drafts, both winners", note: "Drafted with the Yoast keyphrase and meta description. You review and publish." },
       { title: "Sunday: weekly winners and article links", who: "you", to: "Paste both published article links", tab: "charts" },
@@ -35,8 +35,7 @@ const DAYS: { day: string; items: Item[] }[] = [
   {
     day: "Wednesday",
     items: [
-      { title: "Wednesday: midweek charts email", who: "you", to: "All listeners and artists", tab: "email", note: "Includes the Battles section asking people to vote." },
-      { title: "Battle reminder", who: "auto", to: "Artists in an open battle", note: "Their link again, voting closes Saturday. Goes out during the day, no button." },
+      { title: "Wednesday: charts and battles reminder email", who: "you", to: "All listeners and artists", tab: "email", note: "One email: the charts so far, and each artist's own battle link. Everyone else is asked to vote." },
     ],
   },
   {

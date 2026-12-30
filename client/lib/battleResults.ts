@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
-import { battleLostEmail, battleTieEmail, battleWonEmail, sendEmail } from "./email";
-import { isEmailAddress } from "./emailAddress";
+import { battleLostEmail, battleResultsEmail, battleTieEmail, battleWonEmail } from "./email";
 import { artistUnsubscribeUrl } from "./nudges";
+import { byAccount, emailedToday, mailAccounts, type MailOptions } from "./battleMail";
 
 /**
  * Tells each artist how their battle went, as soon as it is decided.
@@ -12,25 +12,17 @@ import { artistUnsubscribeUrl } from "./nudges";
  * has been answered, so it rides on traffic the app already has: no timer,
  * and no extra wake-ups for the database.
  *
- * Each side is claimed before it is sent, so two requests arriving
- * together cannot send the same result twice. A battle that closes with
- * no winner, a tie or one nobody voted in, gets the tie email on both
- * sides. A pulled song, an artist who has opted out and an address that
- * cannot receive mail are claimed and not written to.
+ * One email per account, however many of its songs were in a battle. A
+ * battle that closes with no winner, a tie or one nobody voted in, gets the
+ * tie email on both sides. A pulled song is marked done and not mentioned.
  *
- * Bounded per call, because a request has about ten seconds in all. On the
- * Sunday a week closes there are many to send, and the next few visits
- * finish them.
+ * Bounded per call, because a request has about ten seconds in all.
  */
 const BUDGET_MS = 4000;
-const PACE_MS = 550;
 const APP = "https://app.musicontherox.com";
 
-export async function sendBattleResults(): Promise<{ sent: number; skipped: number }> {
-  const started = Date.now();
-  let sent = 0;
-  let skipped = 0;
-
+/** Every settled side whose artist has not had the result. */
+async function pendingSides() {
   const battles = await prisma.battle.findMany({
     where: {
       settledAt: { not: null },
@@ -38,63 +30,61 @@ export async function sendBattleResults(): Promise<{ sent: number; skipped: numb
       OR: [{ resultSentAAt: null }, { resultSentBAt: null }],
     },
     orderBy: { settledAt: "asc" },
-    take: 15,
-    select: {
-      id: true,
-      trackAId: true,
-      trackBId: true,
-      winnerId: true,
-      resultSentAAt: true,
-      resultSentBAt: true,
-    },
+    select: { id: true, trackAId: true, trackBId: true, winnerId: true, resultSentAAt: true, resultSentBAt: true },
   });
-
-  for (const b of battles) {
-    for (const side of ["A", "B"] as const) {
-      if (Date.now() - started > BUDGET_MS) return { sent, skipped };
-      if (side === "A" ? b.resultSentAAt : b.resultSentBAt) continue;
-
-      const field = side === "A" ? "resultSentAAt" : "resultSentBAt";
-      const claimed = await prisma.battle.updateMany({
-        where: { id: b.id, [field]: null },
-        data: { [field]: new Date() },
-      });
-      if (claimed.count === 0) continue;
-
+  return battles.flatMap((b) =>
+    (["A", "B"] as const).flatMap((side) => {
+      if (side === "A" ? b.resultSentAAt : b.resultSentBAt) return [];
       const trackId = side === "A" ? b.trackAId : b.trackBId;
-      const track = await prisma.track.findUnique({
-        where: { id: trackId },
-        select: {
-          title: true,
-          status: true,
-          artist: { select: { id: true, email: true, emailOptOut: true } },
-        },
-      });
+      const outcome = !b.winnerId ? ("tie" as const) : b.winnerId === trackId ? ("won" as const) : ("lost" as const);
+      return [{ battleId: b.id, side, trackId, outcome }];
+    })
+  );
+}
 
-      const a = track?.artist;
-      if (
-        !track ||
-        track.status === "REJECTED" ||
-        !a ||
-        a.emailOptOut ||
-        !a.email ||
-        !isEmailAddress(a.email)
-      ) {
-        skipped += 1;
-        continue;
-      }
+/** Artists still owed a result, who hear that before anything newer. */
+export async function awaitingResult(): Promise<Set<string>> {
+  return new Set((await byAccount(await pendingSides())).map((a) => a.artistId));
+}
 
-      const unsubscribeUrl = artistUnsubscribeUrl(a.id, APP);
-      const template = !b.winnerId
-        ? battleTieEmail({ title: track.title, unsubscribeUrl })
-        : b.winnerId === trackId
-          ? battleWonEmail({ title: track.title, unsubscribeUrl })
-          : battleLostEmail({ title: track.title, unsubscribeUrl });
-      const result = await sendEmail(a.email, template, { artist: true });
-      if (result.ok) sent += 1;
-      else skipped += 1;
-      await new Promise((r) => setTimeout(r, PACE_MS));
-    }
+export async function sendBattleResults(
+  opts: { now?: Date; send?: MailOptions["send"]; budgetMs?: number } = {}
+): Promise<{ sent: number; skipped: number }> {
+  const pending = await pendingSides();
+  if (pending.length === 0) return { sent: 0, skipped: 0 };
+  const now = opts.now ?? new Date();
+
+  const all = await byAccount(pending);
+  // Marked done so they are not looked at again: a song that was pulled, and
+  // one with no account to write to.
+  const placed = new Set(all.flatMap((a) => a.songs.map((s) => s.battleId + s.side)));
+  const pulled = new Set(
+    all.flatMap((a) => a.songs.filter((s) => s.status === "REJECTED").map((s) => s.battleId + s.side))
+  );
+  // Epoch, not now: nothing was sent, so it must not count as today's email.
+  for (const s of pending.filter((p) => pulled.has(p.battleId + p.side) || !placed.has(p.battleId + p.side))) {
+    await prisma.battle.updateMany({
+      where: { id: s.battleId },
+      data: s.side === "A" ? { resultSentAAt: new Date(0) } : { resultSentBAt: new Date(0) },
+    });
   }
-  return { sent, skipped };
+
+  const had = await emailedToday(now);
+  const accounts = all
+    .map((a) => ({ ...a, songs: a.songs.filter((s) => s.status !== "REJECTED") }))
+    .filter((a) => a.songs.length > 0 && !had.has(a.artistId));
+
+  const { sent, skipped, failed } = await mailAccounts(
+    "resultSent",
+    accounts,
+    (a) => {
+      const unsubscribeUrl = artistUnsubscribeUrl(a.artistId, APP);
+      if (a.songs.length > 1) return battleResultsEmail({ songs: a.songs, unsubscribeUrl });
+      const { title, outcome } = a.songs[0];
+      const one = outcome === "tie" ? battleTieEmail : outcome === "won" ? battleWonEmail : battleLostEmail;
+      return one({ title, unsubscribeUrl });
+    },
+    { budgetMs: opts.budgetMs ?? BUDGET_MS, now, send: opts.send }
+  );
+  return { sent, skipped: skipped + failed };
 }

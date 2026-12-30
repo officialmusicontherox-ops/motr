@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import AdminSection from "./AdminSection";
 
-type Preview = { weekLabel: string; battles: number; toSend: number; unreachable: number };
+type Preview = { weekLabel: string; battles: number; toSend: number; unreachable: number; waiting?: number };
 type Progress = { remaining: number; sent: number; failed: number; skipped: number; done: boolean };
 
 /**
@@ -86,8 +86,15 @@ export default function AdminBattleNotice() {
                 {preview.toSend === 1 ? " has" : "s have"} not been told yet.
               </>
             ) : (
-              <>Everyone in a battle has been told.</>
+              <>{preview.waiting ? "Nobody else can be told today." : "Everyone in a battle has been told."}</>
             )}
+            {preview.waiting ? (
+              <span className="text-muted">
+                {" "}
+                {preview.waiting} already had a battle email today, or are owed last week&apos;s
+                result first, and get theirs on another day.
+              </span>
+            ) : null}
             {preview.unreachable > 0 && (
               <span className="text-muted">
                 {" "}

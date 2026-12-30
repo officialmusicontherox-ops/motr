@@ -1141,9 +1141,42 @@ export function weeklyChartEmail(params: {
    * opening line and subject: one template rather than two that drift.
    */
   variant?: "weekly" | "midweek";
+  /**
+   * Midweek only. An artist's own open battles, with their links, in place of
+   * the general nudge to vote. "none" leaves Battles out, for an artist who
+   * already had a battle email today.
+   */
+  battles?: { title: string; artistName: string; url: string }[] | "none";
 }) {
-  const { artists, aiArtists, weekLabel, unsubscribeUrl, variant = "weekly" } = params;
+  const { artists, aiArtists, weekLabel, unsubscribeUrl, variant = "weekly", battles } = params;
   const midweek = variant === "midweek";
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const box = (inner: string) =>
+    `<div style="margin:18px 0 0;padding:14px 16px;border:1px solid #262625;border-radius:12px;background:#0d0d0c">
+           <p style="margin:0 0 6px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">BATTLES</p>
+           ${inner}
+         </div>`;
+  const button = (url: string, label: string) =>
+    `<a href="${url}" style="display:inline-block;padding:9px 16px;border-radius:999px;background:#dcb55f;color:#0d0d0c;font-weight:700;text-decoration:none">${label}</a>`;
+  const own = Array.isArray(battles) && battles.length > 0 ? battles : null;
+  const battleBox =
+    battles === "none"
+      ? ""
+      : own
+        ? box(
+            `<p style="margin:0 0 12px">${own.length === 1 ? "Your battle is" : "Your battles are"} still open. Voting closes <strong style="color:#fff">Saturday at midnight Central</strong>. ${own.length === 1 ? "This is the link" : "These are the links"} to send to your listeners.</p>
+           ${own
+             .map(
+               (b) =>
+                 `<p style="margin:0 0 14px"><strong style="color:#fff">${esc(b.title)}</strong><br/><span style="color:#8b8b8b">${esc(b.artistName)}</span><br/><a href="${b.url}" style="color:#dcb55f;font-weight:600">${b.url}</a></p>`
+             )
+             .join("")}
+           ${button(own.length === 1 ? own[0].url : `${APP_URL}/battles`, own.length === 1 ? "Open your battle" : "Open Battles")}`
+          )
+        : box(
+            `<p style="margin:0 0 10px">This week's battles close Saturday. Have you voted?</p>
+           ${button(`${APP_URL}/battles`, "Vote in Battles")}`
+          );
 
   const rows = (items: string[]) =>
     items
@@ -1158,7 +1191,7 @@ export function weeklyChartEmail(params: {
 
   return {
     // Plain, and the same every week. Says what is inside and nothing else.
-    subject: midweek ? "Midweek Charts" : "This Week's Charts",
+    subject: midweek ? "Midweek Charts and Battles" : "This Week's Charts",
     html:
       shell(
         midweek ? "Where we stand midweek" : "This week's charts",
@@ -1178,11 +1211,7 @@ export function weeklyChartEmail(params: {
              ? `<p style="margin:16px 0 8px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">AI ARTISTS</p><p style="margin:0 0 8px;color:#8b8b8b;font-size:12px">Songs with AI vocals have a chart of their own, so neither kind is ranked against the other.</p>${rows(aiArtists.map((a) => a.name))}`
              : ""
          }
-         <div style="margin:18px 0 0;padding:14px 16px;border:1px solid #262625;border-radius:12px;background:#0d0d0c">
-           <p style="margin:0 0 6px;color:#dcb55f;font-size:13px;font-weight:700;letter-spacing:1px">BATTLES</p>
-           <p style="margin:0 0 10px">This week's battles close Saturday. Have you voted?</p>
-           <a href="${APP_URL}/battles" style="display:inline-block;padding:9px 16px;border-radius:999px;background:#dcb55f;color:#0d0d0c;font-weight:700;text-decoration:none">Vote in Battles</a>
-         </div>
+         ${battleBox}
          <p style="margin:18px 0 0"><strong style="color:#fff">Want your favorite higher before Saturday?</strong> Play their track and swipe right. That is the only thing that moves this list, and a listener who hears the full thirty seconds counts double.</p>`,
         { label: "Open the charts", url: `${APP_URL}/charts` }
       ) +
@@ -1469,56 +1498,6 @@ export function battleOpenEmail(params: {
   };
 }
 
-
-/**
- * Wednesday, to every artist whose battle is still open: the link again.
- *
- * No numbers and no hint of who is ahead. Telling someone they are behind
- * puts them off sharing, and telling them they are ahead makes it look done.
- */
-export function battleReminderEmail(params: {
-  songs: { title: string; artistName: string; url: string }[];
-  unsubscribeUrl: string;
-}) {
-  const { songs, unsubscribeUrl } = params;
-  const one = songs.length === 1;
-  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-  const list = songs
-    .map(
-      (s) => `
-      <p style="margin:0 0 12px;padding:14px 16px;border:1px solid #262625;border-radius:14px">
-        <strong style="color:#fff">${esc(s.title)}</strong><br/>
-        <span style="color:#8b8b8b">${esc(s.artistName)}</span><br/>
-        <a href="${s.url}" style="color:#dcb55f;font-weight:600">${s.url}</a>
-      </p>`
-    )
-    .join("");
-
-  const body = `
-      <p style="margin:0 0 14px">Hi,</p>
-
-      <p style="margin:0 0 14px">${
-        one ? "Your battle on MOTR is still open." : "Your battles on MOTR are still open."
-      } Voting closes <strong style="color:#fff">Saturday at midnight Central</strong>. Here's your link again.</p>
-
-      ${list}
-
-      <p style="margin:0">${
-        one ? "That link opens" : "Each link opens"
-      } straight on the battle, so it is the one to send to your listeners if you want them to vote.</p>
-  `;
-
-  return {
-    subject: one ? "Your MOTR battle closes Saturday" : "Your MOTR battles close Saturday",
-    html:
-      shell(one ? "Your battle is still open" : "Your battles are still open", body, {
-        label: one ? "Open your battle" : "Open Battles",
-        url: one ? songs[0].url : "https://app.musicontherox.com/battles",
-      }) +
-      `<p style="max-width:520px;margin:10px auto 0;color:#6b6b6b;font-size:12px;text-align:center"><a href="${unsubscribeUrl}" style="color:#6b6b6b">Unsubscribe</a></p>`,
-  };
-}
 
 /**
  * Sent by hand when a Battle Win is added to an artist's record after the
@@ -1925,6 +1904,43 @@ export function battleTieEmail(params: { title: string; unsubscribeUrl: string }
   };
 }
 
+/** The same news for an account with several songs in battles, in one email. */
+export function battleResultsEmail(params: {
+  songs: { title: string; artistName: string; outcome: "won" | "lost" | "tie" }[];
+  unsubscribeUrl: string;
+}) {
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const said = { won: "Won its battle", lost: "Didn't take the win", tie: "Ended in a tie" };
+  const list = params.songs
+    .map(
+      (s) => `
+      <p style="margin:0 0 12px;padding:14px 16px;border:1px solid #262625;border-radius:14px">
+        <strong style="color:#fff">${esc(s.title)}</strong><br/>
+        <span style="color:#8b8b8b">${esc(s.artistName)}</span><br/>
+        <span style="color:#dcb55f;font-weight:600">${said[s.outcome]}</span>
+      </p>`
+    )
+    .join("");
+  const body = `
+      <p style="margin:0 0 14px">Hi,</p>
+
+      <p style="margin:0 0 14px">Here is how your songs did in their battles on MOTR.</p>
+
+      ${list}
+
+      <p style="margin:0">A new week of battles starts every Sunday, with new matchups. If your songs are paired this week, you will get a separate email with the links to your battles.</p>
+  `;
+  return {
+    subject: "Your MOTR battle results",
+    html:
+      shell("Your battle results", body, {
+        label: "Open Battles",
+        url: "https://app.musicontherox.com/battles",
+      }) +
+      `<p style="max-width:520px;margin:10px auto 0;color:#6b6b6b;font-size:12px;text-align:center"><a href="${params.unsubscribeUrl}" style="color:#6b6b6b">Unsubscribe</a></p>`,
+  };
+}
+
 /** Sent the moment a battle is decided, to the artist whose song lost. */
 export function battleLostEmail(params: { title: string; unsubscribeUrl: string }) {
   const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2293,8 +2309,8 @@ export const EMAIL_GROUP_MAX = 100;
  * Up to 100 different artist emails in one request.
  *
  * One at a time, with a pause and five lookups each, a scheduled run got
- * through about eleven before its time was up: the Wednesday reminder of 23
- * Dec 2026 reached 100 of 1,688 songs. The checks are the same ones
+ * through about eleven before its time was up: a battle mailing of 23 Dec
+ * 2026 reached 100 of 1,688 songs. The checks are the same ones
  * sendEmail makes, asked once for the whole group.
  */
 export async function sendArtistGroup(
