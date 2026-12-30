@@ -56,6 +56,6 @@ export async function sendDailySubmissions(now = new Date()) {
     refused: refused.map((r) => ({ url: r.spotifyUrl, artistEmail: r.artistEmail, reason: r.reason })),
     reports,
   });
-  const result = await sendEmail(to, mail, { transactional: true });
+  const result = await sendEmail(to, mail, { transactional: true, operator: true });
   return { sent: result.ok, tracks: tracks.length, refused: refused.length };
 }

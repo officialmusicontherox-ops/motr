@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     if (to !== "/") url.searchParams.set("next", to);
     // Sent even to someone who unsubscribed: they asked for this one.
     await sendEmail(result.email, fanLoginLinkEmail({ url: url.toString(), minutes: FAN_LINK_MINUTES }), {
-      transactional: true,
+      transactional: true, signIn: true,
     });
   }
 

@@ -91,8 +91,8 @@ export default function AdminBattleNotice() {
             {preview.waiting ? (
               <span className="text-muted">
                 {" "}
-                {preview.waiting} already had a battle email today, or are owed last week&apos;s
-                result first, and get theirs on another day.
+                {preview.waiting} already had their one email today, or are owed another one
+                first, and get theirs on another day.
               </span>
             ) : null}
             {preview.unreachable > 0 && (

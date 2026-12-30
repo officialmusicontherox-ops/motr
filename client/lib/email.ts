@@ -1,3 +1,4 @@
+import { claimDay, releaseDay } from "./emailDay";
 import crypto from "node:crypto";
 import { Resend } from "resend";
 import { prisma } from "./prisma";
@@ -82,7 +83,13 @@ export function senderProblem(): string | null {
  */
 const APP_URL = CANONICAL_APP_URL;
 
-export type SendResult = { ok: boolean; id?: string; error?: string };
+export type SendResult = {
+  ok: boolean;
+  id?: string;
+  error?: string;
+  /** They already had an email today. Try again on another day. */
+  later?: boolean;
+};
 
 /** A file to travel with the message, for when a link to it isn't enough. */
 export type Attachment = { filename: string; content: Buffer };
@@ -1143,10 +1150,9 @@ export function weeklyChartEmail(params: {
   variant?: "weekly" | "midweek";
   /**
    * Midweek only. An artist's own open battles, with their links, in place of
-   * the general nudge to vote. "none" leaves Battles out, for an artist who
-   * already had a battle email today.
+   * the general nudge to vote.
    */
-  battles?: { title: string; artistName: string; url: string }[] | "none";
+  battles?: { title: string; artistName: string; url: string }[];
 }) {
   const { artists, aiArtists, weekLabel, unsubscribeUrl, variant = "weekly", battles } = params;
   const midweek = variant === "midweek";
@@ -1158,11 +1164,8 @@ export function weeklyChartEmail(params: {
          </div>`;
   const button = (url: string, label: string) =>
     `<a href="${url}" style="display:inline-block;padding:9px 16px;border-radius:999px;background:#dcb55f;color:#0d0d0c;font-weight:700;text-decoration:none">${label}</a>`;
-  const own = Array.isArray(battles) && battles.length > 0 ? battles : null;
-  const battleBox =
-    battles === "none"
-      ? ""
-      : own
+  const own = battles && battles.length > 0 ? battles : null;
+  const battleBox = own
         ? box(
             `<p style="margin:0 0 12px">${own.length === 1 ? "Your battle is" : "Your battles are"} still open. Voting closes <strong style="color:#fff">Saturday at midnight Central</strong>. ${own.length === 1 ? "This is the link" : "These are the links"} to send to your listeners.</p>
            ${own
@@ -2269,8 +2272,15 @@ export async function sendEmail(
      * is held, because the roundup already covers it.
      */
     company?: boolean;
+    /**
+     * A sign-in link somebody just asked for. Holding it would lock them out,
+     * so it goes, and it uses up their day: nothing else follows it.
+     */
+    signIn?: boolean;
+    /** To the person running MOTR, about MOTR: errors and the daily recap. */
+    operator?: boolean;
   } = {}
-) {
+): Promise<SendResult & { suppressed?: true; held?: true }> {
   // Before everything, transactional included: a blocked address gets nothing.
   if (isBlockedEmail(to)) {
     console.log(`[email blocked] ${to} is blocked from MOTR. subject="${template.subject}"`);
@@ -2296,11 +2306,32 @@ export async function sendEmail(
   const html = template.html.replace(/<!--artist-extras:(dark|light|letter)-->/g, (_, style) =>
     toArtist ? artistExtras(style) : ""
   );
-  return send(to, template.subject, html, template.attachments, opts.scheduledAt, opts.replyable === true);
+  const go = () => send(to, template.subject, html, template.attachments, opts.scheduledAt, opts.replyable === true);
+  if (opts.operator) return go();
+
+  // One email per address per day, taken before it is sent.
+  const day = opts.scheduledAt ? new Date(opts.scheduledAt) : new Date();
+  if (opts.signIn) {
+    await claimDay([to], template.subject, day).catch(() => {});
+    return go();
+  }
+  if (!(await claimDay([to], template.subject, day)).size) {
+    console.log(`[email later] ${to} already had one today. subject="${template.subject}"`);
+    return { ok: false, error: "already had an email today", later: true };
+  }
+  const result = await go();
+  // Kept when nobody can say whether it went: better none than two.
+  if (!result.ok && !/fetch|internal|timeout|socket|network/i.test(result.error ?? "")) {
+    await releaseDay([to], day).catch(() => {});
+  }
+  return result;
 }
 
-/** What became of one email in a group. "retry" was certainly not sent. */
-export type GroupOutcome = "sent" | "skipped" | "failed" | "retry";
+/**
+ * What became of one email in a group. "retry" was certainly not sent, and
+ * "later" was not either: that address has had its one email today.
+ */
+export type GroupOutcome = "sent" | "skipped" | "failed" | "retry" | "later";
 
 /** The most Resend takes in one request. */
 export const EMAIL_GROUP_MAX = 100;
@@ -2342,10 +2373,18 @@ export async function sendArtistGroup(
   ]);
   const held = new Set(lists.flat().map((r) => low(r.email)));
 
-  const going: number[] = [];
+  const able: number[] = [];
   items.forEach((item, i) => {
     if (isBlockedEmail(item.to) || held.has(low(item.to))) out[i] = "skipped";
-    else going.push(i);
+    else able.push(i);
+  });
+  // One email per address per day. Each address won is used once, so the same
+  // one twice in a group still gets a single email.
+  const free = able.length ? await claimDay(able.map((i) => items[i].to), items[able[0]].template.subject) : new Set<string>();
+  const going = able.filter((i) => {
+    if (free.delete(low(items[i].to))) return true;
+    out[i] = "later";
+    return false;
   });
   if (going.length === 0) return out;
 
@@ -2371,6 +2410,7 @@ export async function sendArtistGroup(
           continue;
         }
         for (const i of going) out[i] = "retry";
+        await releaseDay(going.map((i) => items[i].to));
         return out;
       }
       for (const i of going) out[i] = "sent";
@@ -2386,5 +2426,7 @@ export async function sendArtistGroup(
       for (const i of going) out[i] = "failed";
     }
   }
+  // Asked three times and turned away each time: not sent, so not their one.
+  await releaseDay(going.filter((i) => out[i] === "retry").map((i) => items[i].to));
   return out;
 }

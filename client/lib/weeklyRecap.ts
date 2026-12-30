@@ -1,3 +1,4 @@
+import { emailedToday, low } from "./emailDay";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { lastCompleteWeek, CHART_TZ, type Week } from "./weekWindow";
@@ -71,6 +72,21 @@ export type Recap = {
   track: { id: string; title: string; artworkUrl: string | null } | null;
 };
 
+/**
+ * Who has not had the Sunday recap yet, while it can still go out: from the
+ * start of Sunday to Monday afternoon. Other automatic emails wait for it.
+ */
+export async function recapsOwed(now = new Date()): Promise<string[]> {
+  const week = lastCompleteWeek(now);
+  if (week.start < RECAP_START || now.getTime() > week.end.getTime() + 39 * 60 * 60 * 1000) return [];
+  const [rows, already] = await Promise.all([
+    weekStandings(week),
+    prisma.weeklyRecapSend.findMany({ where: { weekStart: week.start }, select: { artistId: true } }),
+  ]);
+  const sent = new Set(already.map((a) => a.artistId));
+  return rows.filter((r) => !sent.has(r.artistId)).map((r) => r.email);
+}
+
 /** The better of an artist's two chart places, and which chart it is on. */
 function placeFor(regular: number | null, ai: number | null): { position: number | null; chart: "regular" | "ai" } {
   if (ai !== null && (regular === null || ai < regular)) return { position: ai, chart: "ai" };
@@ -136,7 +152,8 @@ export function recapDue(now = new Date()): { due: boolean; week: Week; why: str
   const weekday = parts.find((p) => p.type === "weekday")?.value;
   const hour = Number(parts.find((p) => p.type === "hour")?.value ?? -1) % 24;
 
-  if (weekday !== "Sun") return { due: false, week, why: `Recaps go out on Sunday (it is ${weekday}).` };
+  // Monday finishes anybody who had already had an email on Sunday.
+  if (weekday !== "Sun" && weekday !== "Mon") return { due: false, week, why: `Recaps go out on Sunday (it is ${weekday}).` };
   // From 10am, with the next few hourly runs finishing anything the first
   // one did not reach. Each run skips whoever already has theirs.
   if (hour < 10 || hour > 14) return { due: false, week, why: `Recaps go out from 10am Central (it is ${hour}:00).` };
@@ -172,7 +189,8 @@ export async function sendWeeklyRecaps(appUrl: string, opts: { force?: boolean }
   const { due, week, why } = recapDue();
   if (!due && !opts.force) return { skipped: why, week: week.label, eligible: 0, sent: 0, failed: 0 };
 
-  const recaps = await recapsFor(week);
+  const had = await emailedToday();
+  const recaps = (await recapsFor(week)).filter((r) => !had.has(low(r.email)));
   let sent = 0;
   let failed = 0;
   const started = Date.now();
@@ -198,7 +216,7 @@ export async function sendWeeklyRecaps(appUrl: string, opts: { force?: boolean }
     );
 
     if (!result.ok) {
-      failed += 1;
+      if (!result.later) failed += 1;
       continue;
     }
     sent += 1;

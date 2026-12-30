@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         minutes: 15,
       }),
       // A sign-in link somebody asked for, not a mailing.
-      { transactional: true }
+      { transactional: true, signIn: true }
     );
     invited = sent.ok;
   }
@@ -107,7 +107,7 @@ export async function PATCH(req: NextRequest) {
         url: `${appUrl}/scout/verify?token=${encodeURIComponent(link.token)}`,
         minutes: 15,
       }),
-      { transactional: true }
+      { transactional: true, signIn: true }
     );
     return NextResponse.json({ sent: sent.ok });
   }

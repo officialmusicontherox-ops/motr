@@ -43,6 +43,11 @@ export async function sendSubmissionConfirmation(
     { transactional: true, artist: true }
   );
 
+  // They already had an email today. Unmarked, so the hourly artist page email
+  // picks these songs up tomorrow and nothing is lost.
+  if (result.later && artist) {
+    await prisma.artist.update({ where: { id: artist.id }, data: { sharePageEmailAt: null } }).catch(() => {});
+  }
   if (result.ok && artist && !artist.sharePageEmailAt) {
     await prisma.artist
       .update({ where: { id: artist.id }, data: { sharePageEmailAt: new Date() } })

@@ -67,7 +67,7 @@ export async function sendAlbumLinkFixes(appUrl: string) {
   for (const a of due) {
     const result = await sendEmail(a.email, albumLinkFixEmail({ name: a.name, count: a.count, appUrl }), { artist: true });
     if (!result.ok) {
-      failed += 1;
+      if (!result.later) failed += 1;
       continue;
     }
     sent += 1;

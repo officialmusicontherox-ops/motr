@@ -66,6 +66,7 @@ export async function sendSpotlightReminder(
       spotlightReminderEmail({ credits: f.spotlightCredits, unsubscribeUrl: unsubscribeUrl(f.id, appUrl) })
     );
     if (result.ok) sent += 1;
+    else if (result.later) skipped += 1;
     else failed += 1;
     await new Promise((r) => setTimeout(r, PACE_MS));
   }

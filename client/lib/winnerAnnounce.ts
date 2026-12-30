@@ -3,6 +3,7 @@ import { CHART_TZ, weekOf } from "./weekWindow";
 import { sendEmail, chartWinnerEmail } from "./email";
 import type { Recipient } from "./chartBlast";
 import { artistUnsubscribeUrl } from "./nudges";
+import { winnersWaiting } from "./winnersWaiting";
 
 /**
  * Telling the week's winners they won, once their write-ups exist.
@@ -13,10 +14,6 @@ import { artistUnsubscribeUrl } from "./nudges";
  * Goes out once a week. The claim row is what stops a corrected link, or a
  * second press, from mailing them again.
  */
-
-const BATCH_MAX = 10;
-const BATCH_BUDGET_MS = 4500;
-const PACE_MS = 550;
 
 /** One send per week, naming every winner that week. No schema change needed. */
 function claimKey(weekStart: Date): string {
@@ -152,7 +149,7 @@ export async function previewWinnerAnnounce(appUrl: string) {
   };
 }
 
-/** Send one batch, and say how far along it is. Called until done. */
+/** Send it, and say how it went. */
 export async function sendWinnerAnnounce(appUrl: string): Promise<WinnerAnnounceProgress> {
   const { winners } = await pending();
   if (!winners) {
@@ -217,14 +214,12 @@ export async function sendWinnerAnnounce(appUrl: string): Promise<WinnerAnnounce
     });
   }
 
-  const total = queue.length;
-  let cursor = row.cursor;
-  let sent = row.sent;
-  let failed = row.failed;
-  const startedAt = Date.now();
-
-  while (cursor < total && cursor - row.cursor < BATCH_MAX) {
-    const person = queue[cursor];
+  // At most two, so all in one go. A winner who has already had an email today
+  // stays in the queue, and the hourly job sends theirs the next day.
+  let { sent, failed } = row;
+  const told = queue.slice(0, row.cursor);
+  const waiting: Recipient[] = [];
+  for (const person of queue.slice(row.cursor)) {
     const result = await sendEmail(
       person.email,
       chartWinnerEmail({
@@ -233,18 +228,39 @@ export async function sendWinnerAnnounce(appUrl: string): Promise<WinnerAnnounce
         unsubscribeUrl: person.unsubscribe,
       })
     );
+    if (result.later) {
+      waiting.push(person);
+      continue;
+    }
+    told.push(person);
     if (result.ok) sent += 1;
     else failed += 1;
-    cursor += 1;
-    if (cursor >= total || Date.now() - startedAt > BATCH_BUDGET_MS) break;
-    await new Promise((r) => setTimeout(r, PACE_MS));
   }
 
-  const done = cursor >= total;
+  const cursor = told.length;
+  const done = waiting.length === 0;
   await prisma.chartBlastSend.update({
     where: { id: row.id },
-    data: { cursor, sent, failed, doneAt: done ? new Date() : null },
+    data: { cursor, sent, failed, queue: JSON.stringify([...told, ...waiting]), doneAt: done ? new Date() : null },
   });
 
-  return { total, cursor, sent, failed, done, artistName };
+  return {
+    total: queue.length,
+    cursor,
+    sent,
+    failed,
+    done,
+    artistName,
+    ...(done
+      ? {}
+      : {
+          skipped: `${sent} sent. ${waiting.map((p) => p.name).join(" and ")} already had an email today, so theirs goes out by itself tomorrow.`,
+        }),
+  };
+}
+
+/** From the hourly job: finish an announcement that had to wait a day. */
+export async function finishWinnerAnnounce(appUrl: string) {
+  if ((await winnersWaiting()).length === 0) return { waiting: 0 };
+  return sendWinnerAnnounce(appUrl);
 }

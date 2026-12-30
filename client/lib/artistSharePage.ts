@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { sendEmail, artistSharePageEmail, type Attachment } from "./email";
 import { renderShareCard } from "./shareCard";
+import { emailedToday, low } from "./emailDay";
 
 /**
  * Telling artists their page exists, with the card attached.
@@ -108,7 +109,9 @@ export type SharePageSendResult = {
 export async function sendSharePageEmails(
   opts: { limit?: number } = {}
 ): Promise<SharePageSendResult> {
-  const due = await pendingSharePageArtists();
+  // Whoever has had their email today waits, and does not hold up the rest.
+  const had = await emailedToday();
+  const due = (await pendingSharePageArtists()).filter((a) => !had.has(low(a.email)));
   const batch = opts.limit ? due.slice(0, opts.limit) : due;
 
   let sent = 0;

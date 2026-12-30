@@ -150,6 +150,12 @@ export default function AdminShareBlast() {
               {(progress?.failed ?? 0) > 0 && (
                 <span className="text-nope"> · {progress?.failed} failed</span>
               )}
+              {progress && progress.cursor - progress.sent - progress.failed > 0 && (
+                <span className="text-muted">
+                  {" "}
+                  · {progress.cursor - progress.sent - progress.failed} already had an email today
+                </span>
+              )}
             </span>
             <span className="text-muted text-xs tabular-nums">{pct}%</span>
           </div>

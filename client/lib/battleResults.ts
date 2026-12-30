@@ -1,7 +1,8 @@
 import { prisma } from "./prisma";
 import { battleLostEmail, battleResultsEmail, battleTieEmail, battleWonEmail } from "./email";
 import { artistUnsubscribeUrl } from "./nudges";
-import { byAccount, emailedToday, mailAccounts, type MailOptions } from "./battleMail";
+import { low } from "./emailDay";
+import { busy, byAccount, mailAccounts, type MailOptions } from "./battleMail";
 
 /**
  * Tells each artist how their battle went, as soon as it is decided.
@@ -61,7 +62,7 @@ export async function sendBattleResults(
   const pulled = new Set(
     all.flatMap((a) => a.songs.filter((s) => s.status === "REJECTED").map((s) => s.battleId + s.side))
   );
-  // Epoch, not now: nothing was sent, so it must not count as today's email.
+  // Epoch, not now: nothing was sent.
   for (const s of pending.filter((p) => pulled.has(p.battleId + p.side) || !placed.has(p.battleId + p.side))) {
     await prisma.battle.updateMany({
       where: { id: s.battleId },
@@ -69,10 +70,10 @@ export async function sendBattleResults(
     });
   }
 
-  const had = await emailedToday(now);
+  const wait = await busy(now);
   const accounts = all
     .map((a) => ({ ...a, songs: a.songs.filter((s) => s.status !== "REJECTED") }))
-    .filter((a) => a.songs.length > 0 && !had.has(a.artistId));
+    .filter((a) => a.songs.length > 0 && !wait.has(low(a.email ?? "")));
 
   const { sent, skipped, failed } = await mailAccounts(
     "resultSent",

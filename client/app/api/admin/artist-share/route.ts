@@ -102,7 +102,8 @@ export async function POST(req: NextRequest) {
         name: result.name,
         url: `${APP_URL}/artist/verify?token=${encodeURIComponent(result.token)}`,
         minutes: 30,
-      })
+      }),
+      { transactional: true, signIn: true }
     );
     return NextResponse.json({ ok: true, sentTo: result.email });
   }

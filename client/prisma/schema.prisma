@@ -1165,6 +1165,17 @@ model ChartWinner {
   @@index([weekStart])
 }
 
+/// One email per address per day: taken before anything is sent. See
+/// lib/emailDay.ts.
+model EmailDay {
+  email     String
+  day       String
+  subject   String?
+  createdAt DateTime @default(now())
+
+  @@id([day, email])
+}
+
 /// An email that did not reach someone, so the admin panel can show which
 /// artists cannot be reached. "refused" is Resend declining it at send time;
 /// "bounced", "complained", "failed" and "suppressed" come back later from

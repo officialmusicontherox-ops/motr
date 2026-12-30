@@ -155,7 +155,7 @@ export async function sendComeBackEmails(appUrl: string): Promise<NudgeResult> {
         data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } },
       });
     } else {
-      result.failed += 1;
+      if (!mail.later) result.failed += 1;
       result.skipped.push(`${fan.email}: ${mail.error ?? "send failed"}`);
     }
   }

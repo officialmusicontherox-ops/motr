@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
         url: `${appUrl}/scout/verify?token=${encodeURIComponent(result.token)}`,
         minutes: 15,
       }),
-      { transactional: true }
+      { transactional: true, signIn: true }
     );
   }
 

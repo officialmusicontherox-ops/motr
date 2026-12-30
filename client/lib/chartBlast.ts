@@ -3,7 +3,8 @@ import { leadersBetween } from "./scoutData";
 import { weekOf, CHART_TZ } from "./weekWindow";
 import { sendEmail, weeklyChartEmail } from "./email";
 import { unsubscribeUrl, artistUnsubscribeUrl } from "./nudges";
-import { battlesForMidweek } from "./battleMail";
+import { battlesForMidweek, markTold } from "./battleMail";
+import { emailedToday } from "./emailDay";
 
 /**
  * This week's charts, sent on demand.
@@ -302,10 +303,14 @@ export async function sendChartBlast(
 
   while (cursor < total && cursor - row.cursor < BATCH_MAX) {
     const person = queue.people[cursor];
+    // One email a day: whoever already had theirs is passed over.
+    if ((await emailedToday(new Date(), [person.email])).size) {
+      cursor += 1;
+      continue;
+    }
     // Looked up as each one is sent, so a battle called off since the send
     // began is not linked to.
-    const theirs =
-      variant === "midweek" ? (await battlesForMidweek([person.email], week.start)).get(person.email.trim().toLowerCase()) : undefined;
+    const theirs = variant === "midweek" ? await battlesForMidweek(person.email, week.start) : [];
     const result = await sendEmail(
       person.email,
       weeklyChartEmail({
@@ -314,13 +319,17 @@ export async function sendChartBlast(
         weekLabel: row.weekLabel,
         unsubscribeUrl: person.unsubscribe,
         variant,
-        battles: Array.isArray(theirs)
-          ? theirs.map((b) => ({ title: b.title, artistName: b.artistName, url: `${appUrl}/battles?b=${b.battleId}&s=${b.side}` }))
-          : theirs,
+        battles: theirs.map((b) => ({
+          title: b.title,
+          artistName: b.artistName,
+          url: `${appUrl}/battles?b=${b.battleId}&s=${b.side}`,
+        })),
       })
     );
-    if (result.ok) sent += 1;
-    else failed += 1;
+    if (result.ok) {
+      sent += 1;
+      await markTold(theirs);
+    } else if (!result.later) failed += 1;
     cursor += 1;
 
     // Stop on the budget rather than only on the count, so a slow batch

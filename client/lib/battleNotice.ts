@@ -3,8 +3,9 @@ import { battleOpenEmail } from "./email";
 import { isEmailAddress } from "./emailAddress";
 import { artistUnsubscribeUrl } from "./nudges";
 import { battleHousekeeping, battleWeek } from "./battles";
-import { byAccount, emailedToday, mailAccounts, type MailOptions } from "./battleMail";
+import { busy, byAccount, mailAccounts, type MailOptions } from "./battleMail";
 import { awaitingResult } from "./battleResults";
+import { low } from "./emailDay";
 
 /**
  * Telling artists their song is in a battle this week.
@@ -20,7 +21,7 @@ import { awaitingResult } from "./battleResults";
  * manager who submits for several artists hears once.
  *
  * An artist who was in last week's battles hears how that went first, and
- * gets this one the day after; see lib/battleMail.ts.
+ * gets this one another day; see lib/emailDay.ts.
  */
 
 const BATCH_BUDGET_MS = 4500;
@@ -48,8 +49,8 @@ export async function pendingBattleNotices(now = new Date()) {
 async function readyToday(now: Date) {
   const pending = await pendingBattleNotices(now);
   if (pending.length === 0) return { ready: pending, waiting: 0 };
-  const [had, owed] = await Promise.all([emailedToday(now), awaitingResult()]);
-  const ready = pending.filter((p) => !had.has(p.artistId) && !owed.has(p.artistId));
+  const [wait, owed] = await Promise.all([busy(now), awaitingResult()]);
+  const ready = pending.filter((p) => !wait.has(low(p.email ?? "")) && !owed.has(p.artistId));
   return { ready, waiting: pending.length - ready.length };
 }
 

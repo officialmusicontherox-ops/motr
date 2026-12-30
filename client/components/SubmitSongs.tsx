@@ -347,8 +347,8 @@ export default function SubmitSongs({
           )}
 
           <p className="text-muted max-w-sm text-xs leading-relaxed">
-            We&apos;ve emailed {artistEmail} your story graphic, {many ? "these links" : "this link"}{" "}
-            and a button that signs you straight into your artist page.
+            Your story graphic{many ? "s are" : " is"} also on the way to {artistEmail}. We send one
+            email a day at most, so it may arrive tomorrow.
           </p>
 
           <div className="mt-1 flex flex-wrap justify-center gap-3">

@@ -146,7 +146,7 @@ export async function sendMilestoneEmails(appUrl: string): Promise<MilestoneSend
     );
 
     if (!result.ok) {
-      failed += 1;
+      if (!result.later) failed += 1;
       continue;
     }
 

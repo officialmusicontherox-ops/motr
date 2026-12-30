@@ -1,3 +1,4 @@
+import { emailedToday } from "./emailDay";
 import { prisma } from "./prisma";
 import { CHART_TZ } from "./weekWindow";
 import { sendEmail, artistSharePageEmail } from "./email";
@@ -199,6 +200,11 @@ export async function sendShareBlast(): Promise<ShareBlastProgress> {
 
   while (cursor < total && cursor - row.cursor < BATCH_MAX) {
     const artist = queue[cursor];
+    // One email a day: whoever already had theirs is passed over.
+    if ((await emailedToday(new Date(), [artist.email])).size) {
+      cursor += 1;
+      continue;
+    }
     const attachments = await cardsFor(artist, ATTACH_CARDS);
     const result = await sendEmail(
       artist.email,
@@ -213,7 +219,7 @@ export async function sendShareBlast(): Promise<ShareBlastProgress> {
       await prisma.artist
         .update({ where: { id: artist.artistId }, data: { sharePageEmailAt: new Date() } })
         .catch(() => {});
-    } else {
+    } else if (!result.later) {
       failed += 1;
     }
     cursor += 1;

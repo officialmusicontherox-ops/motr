@@ -118,7 +118,7 @@ export async function sendArtistNudges(appUrl: string): Promise<ArtistNudgeResul
     );
 
     if (!result.ok) {
-      failed += 1;
+      if (!result.later) failed += 1;
       continue;
     }
 

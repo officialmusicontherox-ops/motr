@@ -82,7 +82,7 @@ export async function sendRefusalFollowUps(appUrl: string) {
     );
 
     if (!result.ok) {
-      failed += 1;
+      if (!result.later) failed += 1;
       continue;
     }
     sent += 1;

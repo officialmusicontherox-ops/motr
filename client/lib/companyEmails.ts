@@ -74,7 +74,7 @@ export async function sendCompanyWelcomes(opts: { limit?: number; appUrl?: strin
       sent += 1;
       await new Promise((x) => setTimeout(x, 150));
     } else {
-      failed += 1;
+      if (!result.later) failed += 1;
       // Not sent, so not welcomed: the next run tries again.
       await prisma.artist.update({ where: { id: c.id }, data: { companyWelcomeAt: null } }).catch(() => {});
     }
@@ -199,7 +199,7 @@ export async function sendCompanyRoundups(opts: { force?: boolean; appUrl?: stri
         { artist: true, company: true }
       );
       if (!result.ok) {
-        failed += 1;
+        if (!result.later) failed += 1;
         continue;
       }
       sent += 1;

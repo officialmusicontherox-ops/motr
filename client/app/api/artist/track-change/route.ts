@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     await sendEmail(
       process.env.EMAIL_REPLY_TO,
       trackChangeRequestEmail({ artistName: session.name, title: track.title, changes }),
-      { transactional: true }
+      { transactional: true, operator: true }
     ).catch(() => {});
   }
 

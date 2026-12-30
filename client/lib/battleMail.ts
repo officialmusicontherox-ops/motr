@@ -2,19 +2,19 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { EMAIL_GROUP_MAX, sendArtistGroup } from "./email";
 import { isEmailAddress } from "./emailAddress";
-import { dayStart } from "./weekWindow";
+import { emailedToday, low } from "./emailDay";
+import { recapsOwed } from "./weeklyRecap";
+import { winnersWaiting } from "./winnersWaiting";
 
 /**
- * How every battle email goes out: the link when a battle opens, the result,
- * and the battle part of the Wednesday email Jerrett sends (lib/chartBlast.ts).
+ * How the battle emails go out: the link when a battle opens, and the result.
+ * The Wednesday reminder is part of the email Jerrett sends by button (see
+ * lib/chartBlast.ts), and nothing sends it automatically.
  *
- * One rule covers all three: an artist gets at most one battle email a day.
- * On Wednesday 30 December 2026 more than 500 got two or three. The opening
- * email had gone out a few at a time since Sunday and was still going when an
- * automatic reminder, since removed, went to everybody at once.
- *
- * So these go in groups of a hundred, and all of them claim through here,
- * where anybody who already had one today is left for another day.
+ * In groups of a hundred. They used to go a few at a time, and on Wednesday 30
+ * December 2026 Sunday's were still going when a reminder went to everybody:
+ * more than 500 artists got two or three emails that day. Nobody can now, see
+ * lib/emailDay.ts; whoever has had their one today is left for another day.
  */
 
 export type Side = { battleId: string; side: "A" | "B" };
@@ -24,52 +24,38 @@ export type Account<S extends Side = Side> = {
   optedOut: boolean;
   songs: S[];
 };
-type Kind = "notified" | "reminded" | "resultSent";
+type Kind = "notified" | "resultSent";
 
 const column = (kind: Kind, side: "A" | "B") => Prisma.raw(`"${kind}${side}At"`);
 const of = (sides: Side[], side: "A" | "B") => sides.filter((s) => s.side === side).map((s) => s.battleId);
 
-type Db = Pick<typeof prisma, "$queryRaw">;
-
-/** Every artist who has had a battle email since midnight Central. */
-export async function emailedToday(now = new Date(), db: Db = prisma): Promise<Set<string>> {
-  const since = dayStart(now);
-  const side = (s: "A" | "B", track: Prisma.Sql) => Prisma.sql`
-    SELECT t."artistId" AS id FROM "Battle" b JOIN "Track" t ON t."id" = b.${track}
-    WHERE t."artistId" IS NOT NULL
-      AND GREATEST(b.${column("notified", s)}, b.${column("reminded", s)}, b.${column("resultSent", s)}) >= ${since}`;
-  const rows = await db.$queryRaw<{ id: string }[]>(
-    Prisma.sql`${side("A", Prisma.raw('"trackAId"'))} UNION ${side("B", Prisma.raw('"trackBId"'))}`
-  );
-  return new Set(rows.map((r) => r.id));
+/**
+ * Addresses to leave alone for now: those with their one email today already,
+ * and those something with a fixed day is still owed to. The Sunday recap has
+ * two days to go out, so it goes before a battle email, and so does a winner's
+ * announcement.
+ */
+export async function busy(now = new Date()): Promise<Set<string>> {
+  const [had, owed, winners] = await Promise.all([emailedToday(now), recapsOwed(now), winnersWaiting()]);
+  return new Set([...had, ...owed, ...winners].map(low));
 }
 
-/**
- * Take these accounts' songs for this run, and return what was won.
- *
- * Under a lock, because the result and the opening email can be sent by two
- * requests at the same moment and each has to see what the other has taken.
- */
-export async function claim<S extends Side>(kind: Kind, accounts: Account<S>[], now: Date): Promise<Account<S>[]> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('battle-mail'))`;
-    const had = await emailedToday(now, tx);
-    const free = accounts.filter((a) => !had.has(a.artistId));
-    const sides = free.flatMap((a) => a.songs);
-    const won = new Set<string>();
-    for (const s of ["A", "B"] as const) {
-      const ids = of(sides, s);
-      if (ids.length === 0) continue;
-      const col = column(kind, s);
-      const rows = await tx.$queryRaw<{ id: string }[]>(
-        Prisma.sql`UPDATE "Battle" SET ${col} = ${now} WHERE "id" IN (${Prisma.join(ids)}) AND ${col} IS NULL RETURNING "id"`
-      );
-      rows.forEach((r) => won.add(r.id + s));
-    }
-    return free
-      .map((a) => ({ ...a, songs: a.songs.filter((x) => won.has(x.battleId + x.side)) }))
-      .filter((a) => a.songs.length > 0);
-  });
+/** Take these accounts' songs for this run, and return what was won. */
+async function claim<S extends Side>(kind: Kind, accounts: Account<S>[], now: Date): Promise<Account<S>[]> {
+  const sides = accounts.flatMap((a) => a.songs);
+  const won = new Set<string>();
+  for (const s of ["A", "B"] as const) {
+    const ids = of(sides, s);
+    if (ids.length === 0) continue;
+    const col = column(kind, s);
+    const rows = await prisma.$queryRaw<{ id: string }[]>(
+      Prisma.sql`UPDATE "Battle" SET ${col} = ${now} WHERE "id" IN (${Prisma.join(ids)}) AND ${col} IS NULL RETURNING "id"`
+    );
+    rows.forEach((r) => won.add(r.id + s));
+  }
+  return accounts
+    .map((a) => ({ ...a, songs: a.songs.filter((x) => won.has(x.battleId + x.side)) }))
+    .filter((a) => a.songs.length > 0);
 }
 
 /** Hand sides back for the next run, when their email certainly did not go. */
@@ -116,7 +102,8 @@ export async function mailAccounts<S extends Side>(
       return due.map(() => "retry" as const);
     });
     const again = due.filter((_, n) => outcomes[n] === "retry");
-    if (again.length) await release(kind, again.flatMap((a) => a.songs));
+    const later = due.filter((_, n) => outcomes[n] === "later");
+    await release(kind, [...again, ...later].flatMap((a) => a.songs));
 
     sent += outcomes.filter((o) => o === "sent").length;
     failed += outcomes.filter((o) => o === "failed").length;
@@ -128,50 +115,27 @@ export async function mailAccounts<S extends Side>(
   return { sent, failed, skipped, remaining: accounts.length - handled };
 }
 
-/**
- * The battle part of the Wednesday email, for these addresses: an artist's
- * own open battles, or "none" where they already had a battle email today.
- * Anybody missing from the map is in no open battle.
- *
- * Takes the songs as it goes, so no other battle email follows the same day,
- * and marks them told: the link is in this one.
- */
-export async function battlesForMidweek(
-  emails: string[],
-  weekStart: Date,
-  now = new Date()
-): Promise<Map<string, { battleId: string; side: "A" | "B"; title: string; artistName: string }[] | "none">> {
-  const low = [...new Set(emails.map((e) => e.trim().toLowerCase()))];
-  const out = new Map<string, { battleId: string; side: "A" | "B"; title: string; artistName: string }[] | "none">();
-  if (low.length === 0) return out;
+export type OpenBattle = { battleId: string; side: "A" | "B"; title: string; artistName: string };
+
+/** The battle part of the Wednesday email: this address's own open battles. */
+export async function battlesForMidweek(email: string, weekStart: Date): Promise<OpenBattle[]> {
   const side = (s: "A" | "B") => Prisma.sql`
-    SELECT b."id" AS "battleId", ${s} AS side, t."title", t."artistName", ar."id" AS "artistId", ar."email"
+    SELECT b."id" AS "battleId", ${s} AS side, t."title", t."artistName"
     FROM "Battle" b
     JOIN "Track" t ON t."id" = b.${Prisma.raw(`"track${s}Id"`)}
     JOIN "Artist" ar ON ar."id" = t."artistId"
     WHERE b."weekStart" = ${weekStart} AND b."settledAt" IS NULL AND b."cancelledAt" IS NULL AND b."forfeitAt" IS NULL
-      AND t."status" <> 'REJECTED' AND LOWER(TRIM(ar."email")) IN (${Prisma.join(low)})`;
-  const rows = await prisma.$queryRaw<
-    { battleId: string; side: "A" | "B"; title: string; artistName: string; artistId: string; email: string }[]
-  >(Prisma.sql`${side("A")} UNION ALL ${side("B")}`);
+      AND t."status" <> 'REJECTED' AND LOWER(TRIM(ar."email")) = ${low(email)}`;
+  return prisma.$queryRaw<OpenBattle[]>(Prisma.sql`${side("A")} UNION ALL ${side("B")}`);
+}
 
-  const accounts = new Map<string, Account<(typeof rows)[number]>>();
-  for (const r of rows) {
-    const cur = accounts.get(r.artistId) ?? { artistId: r.artistId, email: r.email, optedOut: false, songs: [] };
-    cur.songs.push(r);
-    accounts.set(r.artistId, cur);
-    out.set(r.email.trim().toLowerCase(), "none");
-  }
-  if (accounts.size === 0) return out;
-
-  const won = await claim("reminded", [...accounts.values()], now);
+/** Their link was in the Wednesday email, so the opening email is not needed. */
+export async function markTold(battles: OpenBattle[]) {
   for (const s of ["A", "B"] as const) {
-    const ids = of(won.flatMap((a) => a.songs), s);
+    const ids = of(battles, s);
     const field = `notified${s}At`;
-    if (ids.length) await prisma.battle.updateMany({ where: { id: { in: ids }, [field]: null }, data: { [field]: now } });
+    if (ids.length) await prisma.battle.updateMany({ where: { id: { in: ids }, [field]: null }, data: { [field]: new Date() } });
   }
-  for (const a of won) out.set(a.email!.trim().toLowerCase(), a.songs);
-  return out;
 }
 
 /** Put battle sides under the account their song belongs to. */

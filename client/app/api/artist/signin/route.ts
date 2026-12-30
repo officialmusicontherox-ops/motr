@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       }),
       // Blocking this would lock an artist out of the account they are
       // trying to come back to.
-      { transactional: true }
+      { transactional: true, signIn: true }
     );
   }
 

@@ -178,6 +178,12 @@ export default function AdminChartBlast({
               {(progress?.failed ?? 0) > 0 && (
                 <span className="text-nope"> · {progress?.failed} failed</span>
               )}
+              {progress && progress.cursor - progress.sent - progress.failed > 0 && (
+                <span className="text-muted">
+                  {" "}
+                  · {progress.cursor - progress.sent - progress.failed} already had an email today
+                </span>
+              )}
             </span>
             <span className="text-muted tabular-nums text-xs">{pct}%</span>
           </div>
