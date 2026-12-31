@@ -321,18 +321,25 @@ async function main() {
     // Result emails: the winner is claimed and told once; the pulled side is
     // claimed and not written to.
     const { sendBattleResults } = await import("../lib/battleResults.ts");
+    // Stands in for the real sender, which never sends from a test database.
+    const sentTo: string[] = [];
+    const send = async (list: { to: string }[]) => {
+      sentTo.push(...list.map((m) => m.to));
+      return list.map(() => "sent" as const);
+    };
     // Bounded per run, so keep going until a run has nothing left, the
     // way successive visits would.
     for (let i = 0; i < 40; i++) {
-      const r = await sendBattleResults();
+      const r = await sendBattleResults({ send });
       if (r.sent + r.skipped === 0) break;
     }
     const told = await prisma.battle.findUnique({ where: { id: doomed.id } });
     check(!!told?.resultSentAAt && !!told?.resultSentBAt, "both sides of a decided battle are dealt with");
     const stamp = told!.resultSentBAt!.getTime();
-    await sendBattleResults();
+    const mailed = sentTo.length;
+    await sendBattleResults({ send });
     const again2 = await prisma.battle.findUnique({ where: { id: doomed.id } });
-    check(again2!.resultSentBAt!.getTime() === stamp, "and nobody is told twice");
+    check(again2!.resultSentBAt!.getTime() === stamp && sentTo.length === mailed, "and nobody is told twice");
 
     // A song that breaks through is still on MOTR and finishes its battle.
     const G4 = "Breakout Genre " + id();
