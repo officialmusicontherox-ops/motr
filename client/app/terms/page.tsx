@@ -309,7 +309,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
           <li>
             <strong className="text-ink">It is an ordinary battle.</strong> The same blind vote,
             the same Saturday close and the same rules as every other battle. Boosted battles are
-            shown to listeners before other battles. A win is a Battle
+            moved toward the front for listeners, taking turns with regular battles. A win is a Battle
             Win like any other. A Battle Boost promises no outcome.
           </li>
           <li>

@@ -75,7 +75,7 @@ const FAQS = [
   {
     id: "battle-boost",
     q: "What is a Battle Boost?",
-    a: "An extra battle for one of your songs, for $5. Artists buy it on their artist page and choose which of their songs goes in before paying. The boosted song is matched with another artist, in any genre, so a boost battle can be Rock vs Country, and listeners are shown boosted battles first. AI songs face other AI songs, except now and then when no match is available, and then a human song may face an AI one. It is an ordinary blind battle with the same vote and the same Saturday close, so a win is not guaranteed, and if your song wins it is a Battle Win like any other. There is no limit on how many you buy.",
+    a: "An extra battle for one of your songs, for $5. Artists buy it on their artist page and choose which of their songs goes in before paying. The boosted song is matched with another artist, in any genre, so a boost battle can be Rock vs Country, and it moves toward the front for listeners, with boosted and regular battles taking turns. AI songs face other AI songs, except now and then when no match is available, and then a human song may face an AI one. It is an ordinary blind battle with the same vote and the same Saturday close, so a win is not guaranteed, and if your song wins it is a Battle Win like any other. There is no limit on how many you buy.",
   },
   {
     q: "When does a Battle Boost start, and can I get a refund?",

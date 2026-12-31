@@ -655,8 +655,10 @@ export async function revealBattle(battle: BattleRow, pick: "A" | "B" | null): P
  * follows a link to a battle should always land on that battle.
  *
  * Otherwise a boosted battle they have not answered comes first, because that
- * is what the artist paid for. After those it is the open battle with the
- * fewest votes that they have not answered, so the votes there are get spread evenly instead of piling
+ * is what the artist paid for, then a regular one, then the next boosted one,
+ * so an artist who buys several is not heard five times running. Among the
+ * regular ones it is the open battle with the fewest votes that they have not
+ * answered, so the votes there are get spread evenly instead of piling
  * onto whichever battle was listed first.
  *
  * Favourite genres get a gentle head start, never a filter. A listener's
@@ -733,6 +735,15 @@ export async function nextBattle(
       HAVING COUNT(*) >= ${FAVOURITE_MIN_SAVES}
       ORDER BY COUNT(*) DESC
       LIMIT 3
+    ),
+    -- Whether the last battle they answered this week was a boosted one.
+    last AS (
+      SELECT (lb."boostTrackId" IS NOT NULL) AS boosted
+      FROM "BattleVote" lv
+      JOIN "Battle" lb ON lb."id" = lv."battleId"
+      WHERE lv."fanId" = ${fanId} AND lb."weekStart" = ${week.start}
+      ORDER BY lv."createdAt" DESC
+      LIMIT 1
     )
     SELECT b.*
     FROM "Battle" b
@@ -751,14 +762,14 @@ export async function nextBattle(
       AND NOT EXISTS (
         SELECT 1 FROM "BattleVote" v WHERE v."battleId" = b."id" AND v."fanId" = ${fanId}
       )
-    -- Boosted battles go to the front, for every listener, until answered.
-    -- Then level battles, so the next listener breaks the tie: a battle
+    -- Boosted and regular take turns, a boosted one first. When one kind runs
+    -- out the other carries on. Within each, level battles, so the next listener breaks the tie: a battle
     -- that closes level gives nobody a win, and last week 11 of 97 did.
     -- That includes one nobody has voted in yet. Then the fewest votes, so
     -- votes still spread across every battle, and chance within that.
     -- A favourite-genre battle counts as a couple of votes lighter, a nudge
     -- that runs out as soon as it pulls ahead of the rest.
-    ORDER BY (b."boostTrackId" IS NOT NULL) DESC,
+    ORDER BY ((b."boostTrackId" IS NOT NULL) <> COALESCE((SELECT boosted FROM last), false)) DESC,
       (b."votesA" = b."votesB") DESC,
       (b."votesA" + b."votesB")
         - CASE WHEN b."genre" IN (SELECT "genre" FROM fav)

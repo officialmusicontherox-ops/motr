@@ -48,21 +48,24 @@ try {
   let first = true;
   for (let i = 0; i < 12; i++) {
     const f = await prisma.fan.create({ data: { username: "t-" + rid() } }); fans.push(f.id);
-    for (let k = 0; k < 2; k++) {
+    let order = "";
+    for (let k = 0; k < 10; k++) {
       const { battle } = await B.nextBattle(f.id, false);
-      const id = battle ? B.openBattleTicket(battle.ticket) : null;
-      if (!mine.some((b) => b.id === id)) first = false;
-      if (battle) await B.decideBattle(f.id, battle.ticket, i % 2 ? "A" : "B");
+      if (!battle) break;
+      const id = B.openBattleTicket(battle.ticket);
+      order += mine.some((b) => b.id === id) ? "B" : "r";
+      // Every third listener skips, which has to keep the turns going too.
+      await B.decideBattle(f.id, battle.ticket, i % 3 === 0 ? "SKIP" : i % 2 ? "A" : "B");
     }
-    const { battle } = await B.nextBattle(f.id, false);
-    if (!battle || mine.some((b) => b.id === B.openBattleTicket(battle.ticket))) first = false;
+    // Two boosted, five regular: turns, then what is left, each one once.
+    if (order !== "BrBrrrr") { first = false; console.log("   order was", order); }
   }
-  check(first, "12 listeners: both boosted battles first, then the rest");
+  check(first, "12 listeners: boosted, regular, boosted, then the rest, nothing missed");
   const f = await prisma.fan.create({ data: { username: "t-" + rid() } }); fans.push(f.id);
   const h = await B.nextBattle(f.id, true);
   check(!!h.battle && !h.battle.a.ai && !h.battle.b.ai, "a listener hiding AI vocals still gets a human battle");
   const row = (await listBoosts()).find((b) => b.trackId === me.id)!;
-  check(row.battle?.result === "open" && row.battle.votesFor + row.battle.votesAgainst === 12 && mine.some((m) => row.battle!.url.endsWith(m.id)), "admin row: live, link and 12 votes");
+  check(row.battle?.result === "open" && row.battle.votesFor + row.battle.votesAgainst === 8 && mine.some((m) => row.battle!.url.endsWith(m.id)), "admin row: live, link and 8 votes");
 
   // Thursday: one bought Wednesday 11:59 PM still goes in, one bought Thursday waits for Sunday.
   await clear();

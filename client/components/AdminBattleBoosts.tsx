@@ -106,7 +106,7 @@ export default function AdminBattleBoosts() {
   return (
     <AdminSection
       title="Battle Boosts"
-      description="Give a song a free extra battle. Every boost, bought or given, is listed below with a link to its battle. Boosts bought Sunday to Wednesday are matched right away, in any genre, with AI against AI unless there is no AI artist left to face. Bought Thursday to Saturday, they start Sunday. Listeners see boosted battles first."
+      description="Give a song a free extra battle. Every boost, bought or given, is listed below with a link to its battle. Boosts bought Sunday to Wednesday are matched right away, in any genre, with AI against AI unless there is no AI artist left to face. Bought Thursday to Saturday, they start Sunday. Listeners get a boosted battle first, then boosted and regular take turns."
     >
       <form onSubmit={search} className="flex gap-2">
         <input

@@ -731,7 +731,7 @@ function BoostCard({ me }: { me: Me }) {
       <p className="font-display text-gold text-lg uppercase tracking-wide">Battle Boost</p>
       <p className="text-muted mt-1 text-sm leading-relaxed">
         Want another battle this week? Put a song into an extra battle for $5. It&apos;s matched
-        with another artist, in any genre, and listeners see it first. It&apos;s still a blind
+        with another artist, in any genre, and moved toward the front for listeners. It&apos;s still a blind
         vote, so a win isn&apos;t guaranteed.
       </p>
       <p className="text-muted mt-2 text-xs">
