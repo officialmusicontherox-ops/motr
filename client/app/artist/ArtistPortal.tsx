@@ -731,13 +731,13 @@ function BoostCard({ me }: { me: Me }) {
       <p className="font-display text-gold text-lg uppercase tracking-wide">Battle Boost</p>
       <p className="text-muted mt-1 text-sm leading-relaxed">
         Want another battle this week? Put a song into an extra battle for $5. It&apos;s matched
-        with an artist who is still waiting for a battle, in any genre. It&apos;s still a blind
+        with another artist, in any genre, and listeners see it first. It&apos;s still a blind
         vote, so a win isn&apos;t guaranteed.
       </p>
       <p className="text-muted mt-2 text-xs">
         {me.boost.thisWeek
-          ? "Bought now, it's matched this week."
-          : "Bought Thursday to Saturday, it's matched next week."}
+          ? "Bought now, it's matched right away."
+          : "Bought Thursday to Saturday, it starts Sunday."}
       </p>
 
       {justBought && (
@@ -748,7 +748,7 @@ function BoostCard({ me }: { me: Me }) {
 
       {me.boost.pending.map((p, i) => (
         <p key={`${i}-${p.id}`} className="text-ink mt-2 text-sm">
-          Boost waiting: <span className="font-semibold">{p.title}</span>. Finding an opponent.
+          Boost bought: <span className="font-semibold">{p.title}</span>. Its battle starts Sunday.
         </p>
       ))}
 
@@ -776,6 +776,9 @@ function BoostCard({ me }: { me: Me }) {
         </button>
       </div>
       {problem && <p className="text-nope mt-2 text-xs">{problem}</p>}
+      <p className="text-ink mt-3 text-xs font-semibold">
+        All sales are final. Battle Boosts are non-refundable.
+      </p>
       <a href="/faq#battle-boost" className="text-muted hover:text-ink mt-3 inline-block text-xs underline underline-offset-4">
         How Battle Boost works
       </a>

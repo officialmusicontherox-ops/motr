@@ -497,7 +497,7 @@ export function submissionReceivedEmail(params: {
        <p style="margin:0 0 12px">Both are optional. Submitting and listening stay free, and neither one counts toward the charts or the weekly winners.</p>
        <div style="margin:0 0 10px;padding:14px;background:#0d0d0c;border:1px solid #262625;border-radius:10px">
          <strong style="color:#fff">Battle Boost: $5</strong>
-         <p style="margin:6px 0 0;font-size:14px">An extra battle for a song you choose, on top of your one battle a week. You're matched with an artist waiting for a battle, and it's the same blind vote as every other battle, so a win is earned. Boosts bought Sunday to Wednesday (Central) are matched that week; Thursday to Saturday, the next week. Non-refundable.</p>
+         <p style="margin:6px 0 0;font-size:14px">An extra battle for a song you choose, on top of your one battle a week. You're matched with another artist, listeners see your battle first, and it's the same blind vote as every other battle, so a win is earned. Boosts bought Sunday to Wednesday (Central) are matched right away; Thursday to Saturday, they start Sunday. Non-refundable.</p>
          <p style="margin:8px 0 0;font-size:14px"><strong style="color:#fff">How to get one:</strong> open your artist page, find Battle Boost, pick a song and pay.</p>
          <p style="margin:8px 0 0;font-size:14px"><a href="${pageUrl ?? `${APP_URL}/artist`}" style="color:#dcb55f;font-weight:600">Boost a song</a> &nbsp;·&nbsp; <a href="${APP_URL}/faq#battle-boost" style="color:#dcb55f">How Battle Boost works</a></p>
        </div>
@@ -2246,8 +2246,8 @@ function artistExtras(style: "dark" | "light" | "letter") {
   const from = price(BUNDLES[0].cents);
   return `
 <div style="margin-top:24px;${pad};${c.box};color:${c.text};font-size:13px;line-height:1.55">
-  <p style="margin:0 0 8px"><strong style="color:${c.strong}">Battle Boost.</strong> Put one of your songs into an extra battle for $5. It's still a blind vote. <a href="${APP_URL}/artist" style="color:${c.link};font-weight:600">Boost a song</a></p>
-  <p style="margin:0"><strong style="color:${c.strong}">Spotlight.</strong> Put your music on the Spotlight tab for ${SPOTLIGHT_SPAN}, named, with your links. From ${from}. <a href="${APP_URL}/spotlight" style="color:${c.link};font-weight:600">See Spotlight</a></p>
+  <p style="margin:0 0 8px"><strong style="color:${c.strong}">Battle Boost.</strong> Put one of your songs into an extra battle for $5. It's still a blind vote. Non-refundable. <a href="${APP_URL}/artist" style="color:${c.link};font-weight:600">Boost a song</a></p>
+  <p style="margin:0"><strong style="color:${c.strong}">Spotlight.</strong> Put your music on the Spotlight tab for ${SPOTLIGHT_SPAN}, named, with your links. From ${from}. Non-refundable. <a href="${APP_URL}/spotlight" style="color:${c.link};font-weight:600">See Spotlight</a></p>
 </div>`;
 }
 

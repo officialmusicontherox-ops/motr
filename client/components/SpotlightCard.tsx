@@ -219,6 +219,10 @@ export default function SpotlightCard({
                 Artists: Spotlight your own song.
               </p>
 
+              <p className="text-ink mt-2 text-xs font-semibold">
+                All sales are final. Spotlights are non-refundable.
+              </p>
+
               {/* No separate "see who's in the Spotlight" link: the gold
                   Spotlight button under the card goes to the same place. */}
               <p className="text-muted/80 mt-2 max-w-xs text-[0.65rem] leading-snug">

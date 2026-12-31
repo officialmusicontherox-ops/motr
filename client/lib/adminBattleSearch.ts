@@ -153,8 +153,8 @@ export async function cancelBattle(id: string): Promise<{ ok: boolean; error?: s
   // A boost battle called off by hand puts its boost back in the queue, so
   // the artist still gets the battle they paid for.
   await prisma.battleBoost.updateMany({ where: { battleId: id }, data: { battleId: null, matchedAt: null } });
-  const repaired = await pairThisWeek();
   await matchBoosts();
+  const repaired = await pairThisWeek();
   return { ok: true, repaired };
 }
 

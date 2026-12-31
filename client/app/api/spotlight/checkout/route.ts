@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     custom_text: {
       submit: {
         message:
-          "We'll save your Spotlights to this email, so you still have them if you come back on another phone or browser.",
+          "All sales are final. Spotlights are non-refundable. We'll save your Spotlights to this email, so you still have them if you come back on another phone or browser.",
       },
     },
     success_url: `${base}${back}${back.includes("?") ? "&" : "?"}spotlights=${credits}`,

@@ -236,8 +236,9 @@ export async function pairThisWeek(now = new Date()): Promise<number> {
 
 /**
  * Days of the week a boost can be matched: Sunday to Wednesday Central.
- * Bought Thursday to Saturday, or not matched by Wednesday, it waits for
- * the next week, so every boost battle has days of voting ahead of it.
+ * Bought Thursday to Saturday it starts the next week, so every boost battle
+ * has days of voting ahead of it. One bought in the window is matched there
+ * and then, and never waits for an opponent to turn up.
  */
 export const BOOST_MATCH_DAYS = 4;
 
@@ -246,27 +247,88 @@ export function boostsMatchNow(now = new Date()) {
 }
 
 /**
+ * Who a boost can face when nobody is waiting: the artists with the fewest
+ * battles this week, by a song of theirs that is not in one where they have
+ * it, and not somebody this artist is already up against.
+ */
+async function inBattleAlready(
+  tx: Prisma.TransactionClient,
+  weekStart: Date,
+  boosted: { key: string },
+  ai: boolean,
+  now: Date
+): Promise<Candidate[]> {
+  const rows = await tx.$queryRaw<Array<Candidate & { week: number; song: number; facing: boolean }>>(Prisma.sql`
+    WITH played AS (
+      SELECT b."id" AS battle, x."id" AS track, ${KEY("x")} AS key
+      FROM "Battle" b JOIN "Track" x ON x."id" IN (b."trackAId", b."trackBId")
+      WHERE b."weekStart" = ${weekStart} AND b."cancelledAt" IS NULL
+    ),
+    per_artist AS (SELECT key, COUNT(*)::int AS n FROM played GROUP BY key),
+    per_song AS (SELECT track, COUNT(*)::int AS n FROM played GROUP BY track),
+    faced AS (
+      SELECT DISTINCT o.key FROM played me JOIN played o ON o.battle = me.battle AND o.key <> me.key
+      WHERE me.key = ${boosted.key}
+    )
+    SELECT t."id", t."genre", ${KEY("t")} AS key, COALESCE(t."aiGenerated", false) AS ai,
+           t."battles", 0 AS "artistBattles",
+           COALESCE(a.n, 0) AS week, COALESCE(s.n, 0) AS song, (f.key IS NOT NULL) AS facing
+    FROM "Track" t
+    LEFT JOIN per_artist a ON a.key = ${KEY("t")}
+    LEFT JOIN per_song s ON s.track = t."id"
+    LEFT JOIN faced f ON f.key = ${KEY("t")}
+    WHERE t."status" = 'DISCOVERY'::"TrackStatus"
+      AND t."artistId" IS NOT NULL
+      AND t."genre" IS NOT NULL
+      ${inSeason("t", now)}
+      AND COALESCE(t."aiGenerated", false) = ${ai}
+      AND ${KEY("t")} <> ${boosted.key}
+  `);
+  if (rows.length === 0) return [];
+  const rank = (r: (typeof rows)[number]) => Number(r.facing) * 1000 + r.week;
+  const best = Math.min(...rows.map(rank));
+  const top = rows.filter((r) => rank(r) === best);
+  const byArtist = new Map<string, (typeof rows)[number]>();
+  for (const r of shuffle(top)) {
+    const cur = byArtist.get(r.key);
+    if (!cur || r.song < cur.song || (r.song === cur.song && r.battles < cur.battles)) byArtist.set(r.key, r);
+  }
+  return [...byArtist.values()];
+}
+
+/**
  * Turn waiting boosts into battles, oldest first.
  *
  * Each boosted song is paired with an artist still waiting for a battle
  * this week, in any genre, AI only against AI, never the same artist. That
- * battle is the waiting artist's battle for the week. Runs after ordinary
- * pairing, so the pool is only the artists ordinary pairing left over.
+ * battle is the waiting artist's battle for the week. Runs before ordinary
+ * pairing, so a boost somebody paid for has first pick instead of whoever is
+ * left. An artist in a group with an odd number is picked first, because one
+ * of that group was going to sit the week out anyway. When nobody is waiting,
+ * it faces an artist who already has a battle, as an extra one for them:
+ * somebody who paid does not wait for other people to pair.
  * Under the same lock as pairing, so the two never take the same artist.
  */
 export async function matchBoosts(now = new Date()): Promise<number> {
-  if (!boostsMatchNow(now)) return 0;
-  const waiting = await prisma.battleBoost.count({ where: { matchedAt: null } });
-  if (waiting === 0) return 0;
   const week = battleWeek(now);
+  // Outside the window, only a boost that was bought inside it is still owed
+  // its battle this week.
+  const due: Prisma.BattleBoostWhereInput = boostsMatchNow(now)
+    ? { matchedAt: null }
+    : {
+        matchedAt: null,
+        createdAt: { gte: week.start, lt: new Date(week.start.getTime() + BOOST_MATCH_DAYS * 86_400_000) },
+      };
+  const waiting = await prisma.battleBoost.count({ where: due });
+  if (waiting === 0) return 0;
 
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"motr-battles:" + week.start.toISOString()}))`;
     const boosts = await tx.battleBoost.findMany({
-      where: { matchedAt: null },
+      where: due,
       orderBy: { createdAt: "asc" },
     });
-    let pool = onePerArtist(await tx.$queryRaw<Candidate[]>(unpairedSql(week.start, now)));
+    let pool = await tx.$queryRaw<Candidate[]>(unpairedSql(week.start, now));
     let made = 0;
     for (const boost of boosts) {
       const [t] = await tx.$queryRaw<Array<{ id: string; genre: string | null; key: string; ai: boolean; status: string }>>(Prisma.sql`
@@ -275,9 +337,19 @@ export async function matchBoosts(now = new Date()): Promise<number> {
       `);
       // A pulled song keeps its boost unmatched; it is not refunded.
       if (!t || t.status !== "DISCOVERY" || !t.genre) continue;
-      const options = pool.filter((c) => c.ai === t.ai && c.key !== t.key);
-      if (options.length === 0) continue;
-      const opp = options[Math.floor(Math.random() * options.length)];
+      // The right kind of song first, then one per artist: an artist with both
+      // AI and human songs can answer either kind of boost.
+      const options = onePerArtist(pool.filter((c) => c.ai === t.ai && c.key !== t.key));
+      const group = (c: Candidate) => `${c.genre}|${c.ai}`;
+      const size = new Map<string, number>();
+      for (const c of onePerArtist(pool)) size.set(group(c), (size.get(group(c)) ?? 0) + 1);
+      const spare = options.filter((c) => (size.get(group(c)) ?? 0) % 2 === 1);
+      let from = spare.length ? spare : options;
+      if (from.length === 0) from = await inBattleAlready(tx, week.start, t, t.ai, now);
+      // Human against AI, only when no other artist has a song of its kind.
+      if (from.length === 0) from = await inBattleAlready(tx, week.start, t, !t.ai, now);
+      if (from.length === 0) continue;
+      const opp = from[Math.floor(Math.random() * from.length)];
       pool = pool.filter((c) => c.key !== opp.key);
       // Which goes on the left is a coin toss, as in ordinary pairing.
       const boostLeft = Math.random() < 0.5;
@@ -365,8 +437,9 @@ export async function cancelBrokenBattles(): Promise<number> {
 export async function battleHousekeeping() {
   await settleFinishedWeeks();
   await cancelBrokenBattles();
-  await pairThisWeek();
+  // Paid boosts pick first; ordinary pairing takes everybody else.
   await matchBoosts();
+  await pairThisWeek();
 }
 
 /**
@@ -581,8 +654,9 @@ export async function revealBattle(battle: BattleRow, pick: "A" | "B" | null): P
  * this listener has already answered, or that has closed: somebody who
  * follows a link to a battle should always land on that battle.
  *
- * Otherwise it is the open battle with the fewest votes that they have not
- * answered, so the votes there are get spread evenly instead of piling
+ * Otherwise a boosted battle they have not answered comes first, because that
+ * is what the artist paid for. After those it is the open battle with the
+ * fewest votes that they have not answered, so the votes there are get spread evenly instead of piling
  * onto whichever battle was listed first.
  *
  * Favourite genres get a gentle head start, never a filter. A listener's
@@ -677,13 +751,15 @@ export async function nextBattle(
       AND NOT EXISTS (
         SELECT 1 FROM "BattleVote" v WHERE v."battleId" = b."id" AND v."fanId" = ${fanId}
       )
-    -- Level battles first, so the next listener breaks the tie: a battle
+    -- Boosted battles go to the front, for every listener, until answered.
+    -- Then level battles, so the next listener breaks the tie: a battle
     -- that closes level gives nobody a win, and last week 11 of 97 did.
     -- That includes one nobody has voted in yet. Then the fewest votes, so
     -- votes still spread across every battle, and chance within that.
     -- A favourite-genre battle counts as a couple of votes lighter, a nudge
     -- that runs out as soon as it pulls ahead of the rest.
-    ORDER BY (b."votesA" = b."votesB") DESC,
+    ORDER BY (b."boostTrackId" IS NOT NULL) DESC,
+      (b."votesA" = b."votesB") DESC,
       (b."votesA" + b."votesB")
         - CASE WHEN b."genre" IN (SELECT "genre" FROM fav)
                  OR b."genreB" IN (SELECT "genre" FROM fav)

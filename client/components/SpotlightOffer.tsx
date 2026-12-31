@@ -135,15 +135,19 @@ export default function SpotlightOffer({
           </div>
         )}
 
+        <p className="text-ink mt-4 text-sm font-semibold">
+          All sales are final. Spotlights are non-refundable.
+        </p>
+
         {/* The one thing that must be said plainly, because the whole app
             rests on it. */}
         {/* The things somebody is owed before they pay. The cap belongs
             here rather than in a surprise after: spending another on the
             same artist queues it instead of putting it up. */}
-        <p className="text-muted mt-4 text-xs leading-relaxed">
+        <p className="text-muted mt-2 text-xs leading-relaxed">
           A Spotlight is promotion, not a vote. It never counts toward the
           charts. An artist can hold {CAP_PLACES} at a time, so another
-          one for the same artist waits and starts when theirs ends. Purchases are non-refundable.
+          one for the same artist waits and starts when theirs ends.
         </p>
       </div>
     </div>

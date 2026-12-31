@@ -22,8 +22,8 @@ export async function POST(req: NextRequest) {
 
   const base = process.env.APP_URL ?? "https://app.musicontherox.com";
   const when = boostLandsThisWeek()
-    ? "Matched this week with an artist who is waiting for a battle."
-    : "Bought Thursday to Saturday, so it is matched next week.";
+    ? "Matched right away with another artist."
+    : "Bought Thursday to Saturday, so its battle starts Sunday.";
 
   const checkout = await stripe.checkout.sessions.create({
     mode: "payment",
@@ -42,6 +42,8 @@ export async function POST(req: NextRequest) {
     ],
     client_reference_id: session.artistId,
     metadata: { kind: "boost", artistId: session.artistId, trackId: track.id },
+    // Beside the pay button, where it cannot be missed.
+    custom_text: { submit: { message: "All sales are final. Battle Boosts are non-refundable." } },
     success_url: `${base}/artist?boost=1`,
     cancel_url: `${base}/artist`,
   });

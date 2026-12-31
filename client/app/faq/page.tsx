@@ -62,11 +62,11 @@ const FAQS = [
   },
   {
     q: "What are Battles?",
-    a: "A second way to judge music. You get two songs from the same genre with no names on them, play each one as often as you like, and choose the one you would play again. Once you vote, both artists are revealed along with how the vote is going, and the song you picked goes into your Saved list. Everybody gets the same battles. New ones open every Sunday and they all close Saturday at midnight Central, when the song with the bigger share of the vote takes the win. If you can't stand either song, skip it and nobody is counted.",
+    a: "A second way to judge music. You get two songs, usually from the same genre, with no names on them, play each one as often as you like, and choose the one you would play again. Once you vote, both artists are revealed along with how the vote is going, and the song you picked goes into your Saved list. Everybody gets the same battles. New ones open every Sunday and they all close Saturday at midnight Central, when the song with the bigger share of the vote takes the win. If you can't stand either song, skip it and nobody is counted.",
   },
   {
     q: "How are battles put together?",
-    a: "At random, inside a genre. Each artist gets one battle a week, so a bigger catalogue can't win more, and nobody ever faces their own song. An artist can add extra battles with a Battle Boost. Songs with AI vocals are paired with each other. If a genre has an odd number of artists, one sits out that week and goes in first the next. If a song is taken off MOTR during its battle, the other song wins that battle there and then. When a battle is decided, both artists get an email with their result. You can share any battle you have voted in with the Copy link button.",
+    a: "At random, normally inside a genre, with AI songs facing AI songs. Now and then, when there aren't enough artists available for a match, a song may be paired with one from another genre, or a human song with an AI one. Each artist gets one battle a week, so a bigger catalogue can't win more, and nobody ever faces their own song. An artist can add extra battles with a Battle Boost, and may get an extra one by being picked to face a boosted song. If a genre has an odd number of artists, one sits out that week and goes in first the next. If a song is taken off MOTR during its battle, the other song wins that battle there and then. When a battle is decided, both artists get an email with their result. You can share any battle you have voted in with the Copy link button.",
   },
   {
     q: "Do Battles affect the charts or the weekly winner?",
@@ -75,11 +75,11 @@ const FAQS = [
   {
     id: "battle-boost",
     q: "What is a Battle Boost?",
-    a: "An extra battle for one of your songs, for $5. Artists buy it on their artist page and choose which of their songs goes in before paying. The boosted song is matched with an artist who is still waiting for a battle that week, in any genre, so a boost battle can be Rock vs Country. Songs with AI vocals are still only matched with each other. It is an ordinary blind battle with the same vote and the same Saturday close, so a win is not guaranteed, and if your song wins it is a Battle Win like any other. There is no limit on how many you buy.",
+    a: "An extra battle for one of your songs, for $5. Artists buy it on their artist page and choose which of their songs goes in before paying. The boosted song is matched with another artist, in any genre, so a boost battle can be Rock vs Country, and listeners are shown boosted battles first. AI songs face other AI songs, except now and then when no match is available, and then a human song may face an AI one. It is an ordinary blind battle with the same vote and the same Saturday close, so a win is not guaranteed, and if your song wins it is a Battle Win like any other. There is no limit on how many you buy.",
   },
   {
     q: "When does a Battle Boost start, and can I get a refund?",
-    a: "Boosts are matched Sunday to Wednesday, Central time. A boost bought Thursday to Saturday is matched the next week, so every boost battle has days of voting ahead of it. If nobody is waiting for a battle by Wednesday, the boost rolls on to the next week and is matched from the artists waiting then. Battle Boosts are non-refundable. If the boosted song is taken off MOTR, or turns out to be AI marked as human, its battle is forfeited and the boost is not refunded.",
+    a: "A boost bought Sunday to Wednesday, Central time, is matched right away. A boost bought Thursday to Saturday starts that Sunday, so every boost battle has days of voting ahead of it. Battle Boosts are non-refundable. If the boosted song is taken off MOTR, or turns out to be AI marked as human, its battle is forfeited and the boost is not refunded.",
   },
   {
     q: "What happens if a song's AI label is wrong?",

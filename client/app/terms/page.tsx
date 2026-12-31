@@ -220,7 +220,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         <p>
-          A <strong className="text-ink">Battle</strong> puts two songs from the same genre in
+          A <strong className="text-ink">Battle</strong> puts two songs, usually from the same genre, in
           front of listeners with no names attached. A listener chooses one, and only then are
           both artists shown. Battles are free to take part in, for listeners and for artists. An
           artist may also buy extra battles with a Battle Boost, described below.
@@ -228,9 +228,14 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         <ul>
           <li>
             <strong className="text-ink">Any song in the feed can be drawn into a battle.</strong>{" "}
-            By submitting music you agree it may be. Songs are paired at random within a genre,
+            By submitting music you agree it may be. Songs are normally paired at random within a genre,
             each artist is given one battle a week, and an artist is never matched against their
-            own song. Songs declared as having AI vocals are paired with each other.
+            own song. Songs declared as having AI vocals are normally paired with each other.
+          </li>
+          <li>
+            <strong className="text-ink">Some pairings may differ.</strong> Occasionally, when
+            there are not enough artists available to make a match, a song may be paired with one
+            from another genre, or a song with human vocals with one that has AI vocals.
           </li>
           <li>
             <strong className="text-ink">A wrong AI label forfeits the battle.</strong> If a song
@@ -288,20 +293,23 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         </p>
         <ul>
           <li>
-            <strong className="text-ink">Who it is matched with.</strong> An artist who is still
-            waiting for a battle that week, in any genre. Songs declared as having AI vocals are
-            only matched with each other, and an artist is never matched against their own song.
-            For the other artist, it is their battle for the week.
+            <strong className="text-ink">Who it is matched with.</strong> Another artist, in any
+            genre: one still waiting for a battle that week, or if there is none, one who already
+            has a battle. Songs declared as having AI vocals are matched with each other, except
+            when no such match is available, and then a song with human vocals may face one with
+            AI vocals. An artist is never matched against their own song.
+            For the other artist, it is their battle for the week, or an extra one.
           </li>
           <li>
-            <strong className="text-ink">When it is matched.</strong> Boosts are matched Sunday to
-            Wednesday, Central time. A boost bought Thursday to Saturday is matched the following
-            week. If nobody is waiting by Wednesday, the boost rolls on to the next week and is
-            matched from the artists waiting then. It waits until it is matched.
+            <strong className="text-ink">When it is matched.</strong> A boost bought Sunday to
+            Wednesday, Central time, is matched right away. A boost bought Thursday to Saturday is
+            matched when the next week opens on Sunday. If there is no other artist in the
+            feed to match it with, it waits until there is.
           </li>
           <li>
             <strong className="text-ink">It is an ordinary battle.</strong> The same blind vote,
-            the same Saturday close and the same rules as every other battle. A win is a Battle
+            the same Saturday close and the same rules as every other battle. Boosted battles are
+            shown to listeners before other battles. A win is a Battle
             Win like any other. A Battle Boost promises no outcome.
           </li>
           <li>

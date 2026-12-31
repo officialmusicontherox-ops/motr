@@ -267,7 +267,7 @@ export default function ChartsView() {
             <section className={board === "battles" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
               <h2 className="chart-board-label motr-label text-gold mb-1.5 shrink-0">Battle wins</h2>
               <p className="chart-desc text-muted mb-2.5 shrink-0 text-xs leading-relaxed">
-                Two songs from one genre, no names, and listeners pick one. Whoever has the
+                Two songs, usually from one genre, no names, and listeners pick one. Whoever has the
                 bigger share when the week closes takes the win. This board stands alone: it has
                 no effect on either artist chart or on the weekly winners.
               </p>

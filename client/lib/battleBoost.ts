@@ -6,11 +6,10 @@ import { holidayHidden, isHolidaySong } from "./genres";
  * Battle Boost: an artist pays for one extra battle for a song they choose.
  *
  * It is an ordinary blind battle and guarantees nothing. The opponent is an
- * artist who was still waiting for a battle that week, in any genre, AI
- * only against AI, so nobody is put in a second battle they did not ask
- * for. Matching happens Sunday to Wednesday Central (see matchBoosts in
- * lib/battles.ts); bought Thursday to Saturday, or not matched by
- * Wednesday, a boost rolls on to the next week. No refunds, and no limit
+ * artist still waiting for a battle that week, or when there is none, one
+ * who already has a battle, in any genre, AI only against AI. Bought Sunday
+ * to Wednesday Central it is matched straight away (see matchBoosts in
+ * lib/battles.ts); bought Thursday to Saturday it starts the next week. No refunds, and no limit
  * on how many an artist buys.
  */
 export const BOOST_CENTS = 500;
@@ -56,7 +55,7 @@ export async function addBoost(data: {
       cents: data.cents ?? 0,
     },
   });
-  // Best effort. If nobody is waiting yet, the next Battles visit tries again.
+  // Best effort. If this fails, the next Battles visit tries again.
   await matchBoosts().catch(() => 0);
   return boost;
 }
@@ -69,7 +68,15 @@ export type BoostRow = {
   source: string;
   createdAt: string;
   matchedAt: string | null;
-  battleId: string | null;
+  /** The battle it became, with the score. Null while it waits. */
+  battle: {
+    url: string;
+    opponent: string;
+    opponentTitle: string;
+    votesFor: number;
+    votesAgainst: number;
+    result: "open" | "won" | "lost" | "tied" | "off";
+  } | null;
 };
 
 /** Boosts still waiting, and the latest matched, for the admin. */
@@ -78,13 +85,20 @@ export async function listBoosts(): Promise<BoostRow[]> {
     orderBy: [{ matchedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
     take: 40,
   });
+  const battles = await prisma.battle.findMany({
+    where: { id: { in: rows.flatMap((r) => (r.battleId ? [r.battleId] : [])) } },
+  });
+  const battleOf = new Map(battles.map((b) => [b.id, b]));
   const tracks = await prisma.track.findMany({
-    where: { id: { in: rows.map((r) => r.trackId) } },
+    where: { id: { in: [...rows.map((r) => r.trackId), ...battles.flatMap((b) => [b.trackAId, b.trackBId])] } },
     select: { id: true, title: true, artistName: true, appleArtistName: true },
   });
   const byId = new Map(tracks.map((t) => [t.id, t]));
   return rows.map((r) => {
     const t = byId.get(r.trackId);
+    const b = r.battleId ? battleOf.get(r.battleId) : undefined;
+    const left = b?.trackAId === r.trackId;
+    const opp = b ? byId.get(left ? b.trackBId : b.trackAId) : undefined;
     return {
       id: r.id,
       trackId: r.trackId,
@@ -93,7 +107,24 @@ export async function listBoosts(): Promise<BoostRow[]> {
       source: r.source,
       createdAt: r.createdAt.toISOString(),
       matchedAt: r.matchedAt?.toISOString() ?? null,
-      battleId: r.battleId,
+      battle: b
+        ? {
+            url: `https://app.musicontherox.com/battles?b=${b.id}`,
+            opponent: opp ? (opp.appleArtistName ?? opp.artistName) : "(removed)",
+            opponentTitle: opp?.title ?? "",
+            votesFor: left ? b.votesA : b.votesB,
+            votesAgainst: left ? b.votesB : b.votesA,
+            result: b.cancelledAt
+              ? "off"
+              : !b.settledAt
+                ? "open"
+                : !b.winnerId
+                  ? "tied"
+                  : b.winnerId === r.trackId
+                    ? "won"
+                    : "lost",
+          }
+        : null,
     };
   });
 }

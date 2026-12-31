@@ -63,10 +63,13 @@ export default function BoostCard({
             </p>
             <p className="text-muted mt-2 max-w-xs text-sm leading-snug md:max-w-sm">
               Battle Boost puts one of your songs into an extra battle for $5. It&apos;s matched with
-              an artist who is still waiting for a battle, in any genre.
+              another artist, in any genre, and listeners see it first.
             </p>
             <p className="text-muted/80 mt-3 max-w-xs text-[0.65rem] leading-snug">
               Still a blind vote, so a win isn&apos;t guaranteed. Pick your song on your artist page.
+            </p>
+            <p className="text-ink mt-2 text-[0.7rem] font-semibold leading-snug">
+              All sales are final. Battle Boosts are non-refundable.
             </p>
           </div>
         </div>

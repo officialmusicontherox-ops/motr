@@ -27,7 +27,7 @@ export default function ScoutBattles() {
     <section className="mb-8">
       <h2 className="font-display border-edge mb-2 border-t pt-6 text-xl uppercase tracking-wide">Battles</h2>
       <p className="text-muted mb-4 max-w-2xl text-sm leading-relaxed">
-        Two songs from the same genre, played to every listener as the same pair with no names attached. The
+        Two songs, usually from the same genre, played to every listener as the same pair with no names attached. The
         listener picks the one they would play again. A week of battles closes Saturday at midnight Central.
       </p>
 

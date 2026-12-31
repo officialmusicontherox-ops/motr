@@ -11,8 +11,17 @@ type Boost = {
   source: string;
   createdAt: string;
   matchedAt: string | null;
-  battleId: string | null;
+  battle: {
+    url: string;
+    opponent: string;
+    opponentTitle: string;
+    votesFor: number;
+    votesAgainst: number;
+    result: "open" | "won" | "lost" | "tied" | "off";
+  } | null;
 };
+
+const RESULT = { open: "Live now", won: "Won", lost: "Lost", tied: "Tied", off: "Called off" } as const;
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" });
@@ -28,6 +37,14 @@ export default function AdminBattleBoosts() {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<Song | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  async function copy(b: Boost) {
+    if (!b.battle) return;
+    await navigator.clipboard.writeText(b.battle.url);
+    setCopied(b.id);
+    setTimeout(() => setCopied(null), 2000);
+  }
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/admin/battles/boosts", { cache: "no-store" });
@@ -70,8 +87,8 @@ export default function AdminBattleBoosts() {
     setNote(
       res.ok
         ? d.matched
-          ? `Boost given to ${s.title}. It's already matched with a waiting artist.`
-          : `Boost given to ${s.title}. It's waiting for an opponent.`
+          ? `Boost given to ${s.title}. It's already in a battle.`
+          : `Boost given to ${s.title}. It starts Sunday.`
         : (d.error ?? "Couldn't give the boost")
     );
     void refresh();
@@ -89,7 +106,7 @@ export default function AdminBattleBoosts() {
   return (
     <AdminSection
       title="Battle Boosts"
-      description="Give a song a free extra battle. Also shows every boost waiting or matched. They are matched Sunday to Wednesday with an artist still waiting, in any genre, and AI only against AI."
+      description="Give a song a free extra battle. Every boost, bought or given, is listed below with a link to its battle. Boosts bought Sunday to Wednesday are matched right away, in any genre, with AI against AI unless there is no AI artist left to face. Bought Thursday to Saturday, they start Sunday. Listeners see boosted battles first."
     >
       <form onSubmit={search} className="flex gap-2">
         <input
@@ -160,8 +177,26 @@ export default function AdminBattleBoosts() {
                 </p>
                 <p className="text-muted text-xs">
                   {b.source === "admin" ? "Given" : "Bought"} {day(b.createdAt)} ·{" "}
-                  {b.matchedAt ? `Matched ${day(b.matchedAt)}` : "Waiting for an opponent"}
+                  {b.battle ? RESULT[b.battle.result] : "Starts Sunday"}
                 </p>
+                {b.battle && (
+                  <>
+                    <p className="mt-1 text-xs">
+                      vs {b.battle.opponent} · {b.battle.opponentTitle}
+                    </p>
+                    <p className="text-muted text-xs">
+                      Votes: {b.battle.votesFor} for this song, {b.battle.votesAgainst} against
+                    </p>
+                    <p className="mt-1.5 flex gap-4 text-xs">
+                      <a href={b.battle.url} target="_blank" rel="noreferrer" className="text-gold underline underline-offset-4">
+                        Open battle
+                      </a>
+                      <button onClick={() => void copy(b)} className="text-gold underline underline-offset-4">
+                        {copied === b.id ? "Copied" : "Copy link"}
+                      </button>
+                    </p>
+                  </>
+                )}
               </div>
               {!b.matchedAt && b.source === "admin" && (
                 <button onClick={() => void takeBack(b.id)} className="text-nope/80 hover:text-nope shrink-0 text-xs underline">
