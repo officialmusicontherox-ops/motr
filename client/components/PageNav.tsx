@@ -17,7 +17,7 @@ export default function PageNav() {
         className="border-edge bg-surface text-gold hover:border-gold flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold uppercase tracking-widest transition"
       >
         <span aria-hidden>←</span>{" "}
-        Discover
+        Home
       </Link>
 
       <Link href="/" aria-label="MOTR home" className="shrink-0">

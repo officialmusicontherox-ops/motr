@@ -135,7 +135,7 @@ export default function SavedList({ fan }: { fan: Fan }) {
               named.
             </p>
             <Link
-              href="/"
+              href="/discover"
               className="border-gold/50 text-gold mt-2 rounded-full border px-5 py-2 text-sm font-semibold"
             >
               Start discovering

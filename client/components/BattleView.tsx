@@ -437,7 +437,7 @@ export default function BattleView() {
                   Keep going in Discover, with hundreds of songs and no names attached.
                 </p>
                 <Link
-                  href="/"
+                  href="/discover"
                   className="bg-gold text-bg mt-1 rounded-full px-6 py-3 text-sm font-bold"
                 >
                   Go to Discover <span aria-hidden>&rarr;</span>
@@ -555,7 +555,7 @@ export default function BattleView() {
                       <span className="bg-edge h-px flex-1" />
                     </div>
                     <Link
-                      href={`/?genre=${encodeURIComponent(
+                      href={`/discover?genre=${encodeURIComponent(
                         reveal.genreB && reveal.pick === "B" ? reveal.genreB : reveal.genre
                       )}`}
                       className="battle-more border-edge text-ink hover:border-gold hover:text-gold mt-4 flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold transition"

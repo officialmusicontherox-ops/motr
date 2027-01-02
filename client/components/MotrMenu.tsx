@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowOut, Disc, Doc, Info, Mail, Plus, Shield, User } from "./icons";
+import { ArrowOut, Bolt, Doc, Info, Mail, Plus, Shield, User } from "./icons";
 import InstallApp from "./InstallApp";
 import { canVibrate, feedbackEnabled, setFeedbackEnabled, swipeFeedback } from "@/lib/feedback";
 import { safeLocal } from "@/lib/storage";
@@ -12,7 +12,7 @@ const LINKS = [
   // First, so the menu is always a way back to the main screen from
   // anywhere, including pages reached from the menu itself.
   // Each with its own icon, so the list can be scanned rather than read.
-  { href: "/", label: "Home", note: "Back to Discover", Icon: Disc },
+  { href: "/", label: "Home", note: "Back to Battles", Icon: Bolt },
   { href: "/submit", label: "Submit your song", note: "Free. Spotify or Apple Music link", Icon: Plus },
   { href: "/artist", label: "Your artist page", note: "Your songs, stats and battle", Icon: User },
   { href: "/faq", label: "How it works", note: "Thirty seconds, no names, your call", Icon: Info },

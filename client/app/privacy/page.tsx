@@ -326,7 +326,7 @@ export default function PrivacyPage() {
 
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link
-            href="/"
+            href="/discover"
             className="bg-gold text-bg rounded-full px-6 py-3 text-sm font-bold uppercase tracking-wide"
           >
             Back to the feed

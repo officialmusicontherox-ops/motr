@@ -27,11 +27,11 @@ const ADSENSE_RAIL_LEFT = process.env.NEXT_PUBLIC_ADSENSE_RAIL_LEFT;
 // Only what a fan can actually use. Curating needs an approved account, so
 // it sits in the menu rather than taking a quarter of the main navigation.
 const TABS = [
-  { href: "/", label: "Discover", Icon: Disc },
-  // Second, next to the other way of judging music. Six items is the most
-  // a phone's bottom bar holds, which is why the labels below are set a
-  // little tighter than they were at five.
-  { href: "/battles", label: "Battles", Icon: Bolt },
+  // First, and the front page: what people see when they sign in. Six items
+  // is the most a phone's bottom bar holds, which is why the labels below are
+  // set a little tighter than they were at five.
+  { href: "/", label: "Battles", Icon: Bolt },
+  { href: "/discover", label: "Discover", Icon: Disc },
   { href: "/saved", label: "Saved", Icon: Bookmark },
   { href: "/charts", label: "Charts", Icon: Waveform },
   { href: "/spotlight", label: "Spotlight", Icon: Note },
@@ -72,6 +72,10 @@ function SavedBadge({ count }: { count: number }) {
   );
 }
 
+/** Battles is at "/" and, for shared battles, at /battles: one tab for both. */
+const tabActive = (href: string, pathname: string) =>
+  href === "/" ? pathname === "/" || pathname.startsWith("/battles") : pathname.startsWith(href);
+
 /** One tab in the phone toolbar. The current one sits on a soft highlight. */
 const tabClass = (active: boolean) =>
   `flex h-[50px] w-full flex-col items-center justify-center gap-1 rounded-full text-[0.625rem] leading-none font-semibold transition-colors ${
@@ -92,7 +96,7 @@ export default function MotrShell({
   /**
    * False on a page that carries its own lettering. Battles has the BATTLES
    * mark in the same neon, and the two stacked one above the other was one
-   * piece of neon too many. Discover, first in the nav, is the way home.
+   * piece of neon too many.
    */
   logo?: boolean;
   clip?: { currentTime: number; duration: number } | null;
@@ -175,7 +179,7 @@ export default function MotrShell({
             logo ? "mt-3 border-t pt-2" : ""
           }`}>
           {TABS.map(({ href, label, Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            const active = tabActive(href, pathname);
             return (
               <Link
                 key={href}
@@ -286,7 +290,7 @@ export default function MotrShell({
       <nav aria-label="Main" className="motr-tabbar-wrap pointer-events-none fixed inset-x-0 z-20 flex justify-center px-3 md:hidden">
         <ul className="motr-tabbar pointer-events-auto flex w-full max-w-md items-stretch rounded-full p-1">
           {TABS.map(({ href, label, Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            const active = tabActive(href, pathname);
             return (
               <li key={href} className="min-w-0 flex-1">
                 <Link href={href} aria-current={active ? "page" : undefined} className={tabClass(active)}>

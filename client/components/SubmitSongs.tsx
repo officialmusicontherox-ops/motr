@@ -364,7 +364,7 @@ export default function SubmitSongs({
               Submit {MAX_SONGS} more
             </button>
             <Link
-              href="/"
+              href="/discover"
               className="bg-gold text-bg rounded-full px-6 py-3 text-sm font-bold uppercase tracking-wide"
             >
               Go swipe
