@@ -4,9 +4,8 @@ import { safeLocal } from "@/lib/storage";
 import { Bolt, Cross } from "./icons";
 
 /**
- * Which of MOTR's own cards the Battles tab shows this visit. It takes
- * turns with the Spotlight card from one visit to the next, so a listener
- * still sees at most one card a visit, never two.
+ * Which of MOTR's own cards the Battles tab shows next. The Battle Boost card
+ * and the Spotlight card take turns, and the turn carries over between visits.
  */
 const TURN_KEY = "motr_battles_card_turn";
 

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import MotrShell from "./MotrShell";
 import SponsoredCard from "./SponsoredCard";
-import SpotlightCard, { markSpotlightCardSeen, spotlightCardSeen } from "./SpotlightCard";
+import SpotlightCard from "./SpotlightCard";
 import BoostCard, { nextBattlesCard } from "./BoostCard";
 import AiBadge from "./AiBadge";
 import { AppleMusicMark, SpotifyMark } from "./ServiceMarks";
@@ -67,8 +67,11 @@ const ADSENSE_SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT;
 
 /** An ad after every this many battles answered. */
 const BATTLES_PER_AD = 5;
-/** The Spotlight card, once per visit, after this many battles. */
-const SPOT_CARD_AFTER = 3;
+/**
+ * One of MOTR's own cards after this many battles, counted from the start and
+ * again from each ad: after battles 3, 8, 13, 18, with the ads at 5, 10, 15.
+ */
+const HOUSE_CARD_AFTER = 3;
 
 /** How long the finished battle takes to slide off before the next comes in. */
 const LEAVE_MS = 220;
@@ -145,10 +148,10 @@ export default function BattleView() {
   /** Battles answered, vote or skip, since the last ad. */
   const sinceAd = useRef(0);
   const [showAd, setShowAd] = useState(false);
-  /** Battles answered this visit, for the Spotlight card after the third. */
-  const answered = useRef(0);
+  /** Whether MOTR's own card has been shown since the last ad. */
+  const houseShown = useRef(false);
   const [showSpot, setShowSpot] = useState(false);
-  /** Which of MOTR's own cards this visit shows: they take turns by visit. */
+  /** Which of MOTR's own cards is up: they take turns. */
   const [houseCard, setHouseCard] = useState<"spotlight" | "boost">("spotlight");
 
   const stop = useCallback(() => {
@@ -332,17 +335,16 @@ export default function BattleView() {
    */
   function next() {
     if (leaving) return;
-    answered.current += 1;
     let adNow = false;
     let spotNow = false;
-    if (ADSENSE_CLIENT && ADSENSE_SLOT && sinceAd.current >= BATTLES_PER_AD) {
+    if (sinceAd.current >= BATTLES_PER_AD) {
       sinceAd.current = 0;
-      adNow = true;
-    }
-    // Once per visit, after the third battle; never on top of an ad. The
-    // Spotlight card and the Battle Boost card take turns by visit.
-    if (!adNow && answered.current >= SPOT_CARD_AFTER && !spotlightCardSeen("battles")) {
-      markSpotlightCardSeen("battles");
+      houseShown.current = false;
+      adNow = Boolean(ADSENSE_CLIENT && ADSENSE_SLOT);
+    } else if (sinceAd.current >= HOUSE_CARD_AFTER && !houseShown.current) {
+      // Between two ads, never on top of one. The Spotlight card and the
+      // Battle Boost card take turns.
+      houseShown.current = true;
       setHouseCard(nextBattlesCard());
       spotNow = true;
     }

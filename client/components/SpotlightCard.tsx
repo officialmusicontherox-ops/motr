@@ -16,12 +16,12 @@ const SWIPE_THRESHOLD = 100;
 const EXIT_DISTANCE = 600;
 
 /**
- * Once per visit, per page. Session storage, so a new visit shows it again
- * and moving between tracks or battles in the same visit never does.
+ * Once per visit on Discover. Session storage, so a new visit shows it again
+ * and moving between tracks in the same visit never does. Battles shows it
+ * more often, on its own count (BattleView).
  */
 const SEEN_KEY = {
   discover: "motr_spotcard_discover",
-  battles: "motr_spotcard_battles",
 } as const;
 
 export function spotlightCardSeen(where: keyof typeof SEEN_KEY) {
