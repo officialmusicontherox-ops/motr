@@ -28,6 +28,8 @@ try {
     ["1", "Holiday", "Snowfall", null], ["2", "Holiday", "Bells", null],
     ["3", "Pop", "Last Christmas", null], ["4", "Pop", "Sleigh Ride", "Christmas Without You - EP"],
     ["5", "Pop", "Merry Go Round", null], ["6", "Pop", "Holiday", null],
+    ["7", "Country / Americana", "Auld Lang Syne", "December - EP"], ["8", "Electronic / Dance", "Happy New Year", null],
+    ["9", "Pop", "December Fire", "Hidden Feelings of December"],
   ];
   for (const [n, genre, title, albumName] of songs) {
     await prisma.artist.create({ data: { id: `hh_a${n}`, name: `HH ${n}`, email: `hh_${n}@example.invalid` } });
@@ -35,7 +37,7 @@ try {
   }
   const open = await prisma.battle.create({ data: { weekStart: battleWeek(before).start, genre: "Holiday", trackAId: "hh_1", trackBId: "hh_2", votesA: 3, votesB: 1 } });
   const seen = async (at: Date) => (await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`SELECT t."id" FROM "Track" t WHERE t."id" LIKE 'hh_%' ${inSeason("t", at)} ORDER BY 1`)).map((r) => r.id);
-  check("11:59 PM: every song still in the feed", (await seen(before)).length, 6);
+  check("11:59 PM: every song still in the feed", (await seen(before)).length, 9);
   check("11:59 PM: Holiday still in the menu", genresNow(before).includes("Holiday"), true);
   await settleFinishedWeeks(before);
   check("11:59 PM: the holiday battle is still open", (await prisma.battle.findUnique({ where: { id: open.id } }))?.settledAt, null);
@@ -49,10 +51,10 @@ try {
   await pairThisWeek(after);
   const next = await prisma.battle.findMany({ where: { weekStart: battleWeek(after).start } });
   const inNext = next.flatMap((b) => [b.trackAId, b.trackBId]);
-  check("next week: no holiday song is paired", ["hh_1", "hh_2", "hh_3", "hh_4"].filter((i) => inNext.includes(i)), []);
+  check("next week: no holiday song is paired", ["hh_1", "hh_2", "hh_3", "hh_4", "hh_7", "hh_8", "hh_9"].filter((i) => inNext.includes(i)), []);
   check("next week: no Holiday battles at all", next.filter((b) => b.genre === "Holiday").length, 0);
   check("next week: ordinary songs are paired", inNext.includes("hh_5") || inNext.includes("hh_6"), true);
-  check("songs and artists all still there", [await prisma.track.count({ where: { id: { startsWith: "hh_" }, status: "DISCOVERY" } }), await prisma.artist.count({ where: { id: { startsWith: "hh_" } } })], [6, 6]);
+  check("songs and artists all still there", [await prisma.track.count({ where: { id: { startsWith: "hh_" }, status: "DISCOVERY" } }), await prisma.artist.count({ where: { id: { startsWith: "hh_" } } })], [9, 9]);
   const xmas = { genre: "Pop", title: "Last Christmas", albumName: null };
   check("a boost bought tonight can't be for a Christmas song", boostInSeason(xmas, before), false);
   check("other songs can still be boosted", boostInSeason({ ...xmas, title: "Song" }, after), true);

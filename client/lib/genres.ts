@@ -49,10 +49,11 @@ export function holidayHidden(now: Date = new Date()): boolean {
 
 /**
  * Words that make a song a holiday song whatever genre it was filed under.
- * About twenty Christmas songs sit in Pop, Country and others. Plain words
- * only, because lib/holiday.ts hands the same list to Postgres.
+ * About twenty Christmas and New Year songs sit in Pop, Country and others. Plain words
+ * only, because lib/holiday.ts hands the same list to Postgres. The last is a
+ * Christmas album (Vinya Alonso) whose own name does not say so.
  */
-export const HOLIDAY_WORDS = "christmas|xmas|holidays|dear santa|santa claus";
+export const HOLIDAY_WORDS = "christmas|xmas|holidays|dear santa|santa claus|auld lang syne|happy new year|hidden feelings of december";
 const HOLIDAY_RE = new RegExp(`\\b(${HOLIDAY_WORDS})\\b`, "i");
 
 export function isHolidaySong(t: { genre: string | null; title: string; albumName?: string | null }): boolean {
